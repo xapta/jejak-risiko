@@ -1,1 +1,0 @@
-{"name":"jejak-risiko","private":true,"scripts":{"build":"mkdir -p dist && cp index.html node_modules/three/build/three.module.min.js node_modules/three/LICENSE dist/"},"dependencies":{"three":"0.169.0"}}
