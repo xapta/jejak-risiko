@@ -1,149 +1,39 @@
-<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no"><title>Jejak Risiko • Kota Aruna</title>
+<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no"><title>Jejak Risiko • Desa Aruna</title>
 <style>
 *{box-sizing:border-box;touch-action:manipulation}body{margin:0;background:#0b1520;color:white;font:15px Arial,sans-serif;overflow:hidden;user-select:none;--lime:#e1fe59}#world,.shade{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}.shade{background:linear-gradient(#09091b66,transparent 28%,transparent 68%,#061020bd)}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;justify-content:space-between}header{top:4%}footer{bottom:5%;align-items:end}strong,h1,h2{font-weight:1000;letter-spacing:-1.3px;margin:0}strong{font-size:clamp(20px,2vw,34px);font-style:italic;filter:drop-shadow(0 2px 5px #25213188)}i,b{color:var(--lime)}small{font:bold 11px monospace;letter-spacing:1.5px}button,.glass{border:1px solid #ffffff35;background:#0c1625e8;color:white;border-radius:14px;padding:13px 17px;font:bold 14px Arial;cursor:pointer}button:hover,button:active,.main{background:var(--lime);color:#111924}.main:hover{background:white}#job{position:fixed;left:3%;top:calc(4% + 66px);background:linear-gradient(95deg,#091628ee,#122336af);border-left:4px solid var(--lime);padding:15px 22px 15px 16px;border-radius:3px 13px 13px 3px;max-width:90%}h2{font-size:23px;margin:6px 0}#route{font-size:13px;color:#e7edf4}#map{width:clamp(138px,15vw,215px);border-radius:50%;border:3px solid #ffffffa0;box-shadow:0 5px 25px #0006;cursor:pointer}#speed{font:bold italic clamp(46px,6vw,84px)/1 Arial;letter-spacing:-4px}.bar{width:100%;height:5px;background:#fff5;margin-top:8px}.bar div{height:100%;background:var(--lime)}#hint{position:fixed;bottom:6%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;cursor:default}kbd{background:#ffffff25;padding:4px 6px;border-radius:4px;margin-right:4px}#veil{position:fixed;inset:0;background:#02081895;backdrop-filter:blur(6px);display:grid;place-items:center}#card{width:min(520px,94vw);max-height:92dvh;overflow:auto;background:#0e1b29f7;border:1px solid #fff3;border-radius:22px;padding:26px;line-height:1.5}#card button{display:block;margin-top:9px;width:100%;text-align:left;line-height:1.4}#card button:not(.main,:hover){background:#203345}h1{line-height:1.08;margin:10px 0}p{color:#dae4f2}#pad,[hidden]{display:none!important}#pad{position:fixed;bottom:10px;width:100%;padding:0 3%;justify-content:space-between}#pad button{touch-action:none;font-size:23px;padding:12px 19px}#tip{position:fixed;top:28%;left:50%;transform:translateX(-50%);text-align:center;color:var(--lime);text-shadow:0 2px 6px black;font:bold 18px monospace}
 @media(pointer:coarse),(max-width:760px){#pad{display:flex!important}#hint{display:none}footer{bottom:80px}#map{width:112px}#job{padding:9px;top:65px}h2{font-size:18px}header{top:10px}header button{font-size:12px;padding:10px}#tip{top:32%}}
 @media(max-height:500px){#map{width:85px}#job{top:48px;padding:6px}h2{margin:1px 0}footer{bottom:66px}#speed{font-size:31px}}
 </style><link rel=stylesheet href="game.css">
 <canvas id=world></canvas><div class=shade></div>
-<header><strong>JEJAK <i>RISIKO</i></strong><div><button id=foot>Jalan</button> <button id=reset title="Kembali ke jalan">↻</button> <button id=menu>☰ Ponsel <span id=count></span></button></div></header>
+<header><strong>JEJAK <i>RISIKO</i></strong><div><button id=residents>Warga</button> <button id=reset title="Kembali ke jalan">↻</button> <button id=menu>☰ Ponsel <span id=count></span></button></div></header>
 <div id=weather></div><button hidden id=talk></button><div id=job></div><div id=tip></div>
-<footer><canvas id=map width=400 height=400></canvas><div><div id=speed>000</div><small id=gear></small>　<small>KM/J</small><div class=bar><div id=rpm></div></div></div></footer>
-<div id=hint class=glass><kbd>W S</kbd> Gas / mundur　 <kbd>A D</kbd> Belok　 <kbd>Spasi</kbd> Rem　 <kbd>R</kbd> Pulihkan</div>
+<footer><canvas id=map width=400 height=400></canvas></footer>
+<div id=hint class=glass><kbd>W S</kbd> Jalan　<kbd>A D</kbd> Putar　<kbd>E</kbd> Sapa　<kbd>M</kbd> Ponsel</div>
 <div id=pad><div><button data-k=a>◀</button> <button data-k=d>▶</button></div><div><button data-k=s>▼</button> <button data-k=w>▲</button></div></div>
 <div id=veil hidden><div role=dialog aria-modal=true id=card></div></div>
 <script type=module>
 import * as T from './three.module.min.js'
 import {people,titles,dates,opening,cliff,chapters,sides,tasks} from './story.js'
 const $=id=>document.getElementById(id),M=[
-[0,0,'Balai Kota','Pasokan terputus','Risiko sektor publik','Target kota adalah mengantar 95% paket pangan tepat waktu. Hujan bisa menutup akses gudang. Apa risiko yang perlu dicatat?','Penutupan akses dapat membuat ketepatan pengiriman turun di bawah 95%.','Curah hujan rata-rata di atas normal.','Petugas perlu menambah kendaraan.','Hubungkan sumber ketidakpastian dengan peristiwa dan dampaknya pada sasaran layanan.'],
-[60,0,'Terminal Timur','Rute baru','Prinsip, kerangka dan proses','Besok jalur distribusi dipindahkan. Warga pasar belum diajak bicara. Bagaimana menerapkan ISO 31000 dalam keputusan ini?','Libatkan warga dan sopir, nilai rute sebelum disahkan, lalu tinjau hasil uji coba.','Tetapkan rute termurah dan konsultasikan saat evaluasi tahunan.','Serahkan seluruh keputusan rute kepada auditor.','Manajemen risiko menyatu dengan pengambilan keputusan. Konsultasi dan pembaruan berlangsung sepanjang proses.'],
+[0,0,'Balai Desa','Pasokan terputus','Risiko sektor publik','Target desa adalah mengantar 95% paket pangan tepat waktu. Hujan bisa menutup akses gudang. Apa risiko yang perlu dicatat?','Penutupan akses dapat membuat ketepatan pengiriman turun di bawah 95%.','Curah hujan rata-rata di atas normal.','Petugas perlu menambah kendaraan.','Hubungkan sumber ketidakpastian dengan peristiwa dan dampaknya pada sasaran layanan.'],
+[60,0,'Lumbung Timur','Rute baru','Prinsip, kerangka dan proses','Besok jalur distribusi dipindahkan. Warga pasar belum diajak bicara. Bagaimana menerapkan ISO 31000 dalam keputusan ini?','Libatkan warga dan sopir, nilai rute sebelum disahkan, lalu tinjau hasil uji coba.','Tetapkan rute termurah dan konsultasikan saat evaluasi tahunan.','Serahkan seluruh keputusan rute kepada auditor.','Manajemen risiko menyatu dengan pengambilan keputusan. Konsultasi dan pembaruan berlangsung sepanjang proses.'],
 [60,-60,'Gudang Pangan','Siapa bertanggung jawab?','Kepemilikan risiko','Keterlambatan bongkar mengancam layanan. Manajer gudang memegang target, jadwal dan anggaran. Siapa pemilik risikonya?','Manajer gudang dengan mandat memperbaiki jadwal.','Pengawas yang menilai efektivitas jadwal.','Petugas yang mengetik laporan bulanan.','Pemilik harus punya kewenangan dan akuntabilitas untuk mengelola risiko. Pengawas tetap dapat menguji tindakannya.'],
 [0,-60,'Kantor Kas','Garis merah','Batas risiko','Simulasi piutang macet. Kapasitas Rp80 juta, selera Rp40 juta dan batas atas toleransi Rp48 juta. Eksposur kini Rp51 juta.','Eskalasi pelampauan dan batasi penambahan piutang.','Tunggu sampai eksposur menembus Rp80 juta.','Ubah selera menjadi Rp51 juta agar laporan hijau.','Kapasitas adalah kemampuan maksimum. Eksposur sudah Rp3 juta di atas toleransi sehingga perlu tindakan.'],
-[-60,-60,'Inspektorat','Laporan yang hilang','Pengawasan dan pelaporan','Laporan bulanan masih dua minggu lagi. Pelanggaran batas harus dilaporkan hari ini. Apa isi pesan ke pengawas?','Besaran pelampauan, dampak, tindakan, penanggung jawab dan tenggat.','Rata-rata tahunan agar fluktuasi harian tidak mendominasi.','Daftar seluruh transaksi tanpa penjelasan batas.','Eskalasi tepat waktu memberi pengawas dasar untuk menantang keputusan dan memeriksa tindak lanjut.'],
+[-60,-60,'Pos Pengawas','Laporan yang hilang','Pengawasan dan pelaporan','Laporan bulanan masih dua minggu lagi. Pelanggaran batas harus dilaporkan hari ini. Apa isi pesan ke pengawas?','Besaran pelampauan, dampak, tindakan, penanggung jawab dan tenggat.','Rata-rata tahunan agar fluktuasi harian tidak mendominasi.','Daftar seluruh transaksi tanpa penjelasan batas.','Eskalasi tepat waktu memberi pengawas dasar untuk menantang keputusan dan memeriksa tindak lanjut.'],
 [-60,0,'Koperasi Aruna','Sebelum pukul sembilan','Studi kasus A • Tata kelola','Pak Darman menagih Rp78 juta. Kas Rp34,2 juta dan minimum Rp23 juta. Pemasok meminta pembayaran awal. Pilih usulan sesuai memo Bab VI.','Bayar Rp11 juta hari ini, Rp45 juta pada 26 Agustus dan Rp22 juta pada 4 September secara bersyarat.','Bayar Rp15 juta sekarang dan sisanya setelah penagihan.','Janjikan Rp78 juta hari ini dari kas dan semua fasilitas tanpa persetujuan.','Kas tersisa Rp23,2 juta. Hentikan tempo baru, tagih minimal Rp10,5 juta sebelum 2 September dan bawa keputusan ke rapat pengurus.'],
 [-60,60,'Pasar Selatan','Batas penugasan','Lingkup, konteks dan kriteria','Tim akan menyusun register distribusi pangan untuk tiga bulan. Data keterlambatan tersebar dan musim hujan mendekat. Apa langkah awal?','Sepakati sasaran, periode, pihak terkait, faktor musim dan ukuran dampak serta kemungkinan.','Salin seluruh skor risiko tahun lalu sebelum menetapkan lingkup.','Catat hanya transaksi paling mahal di pasar.','Lingkup menentukan apa yang dinilai, konteks menjelaskan kondisi, dan kriteria membuat penilaian konsisten.'],
-[0,60,'Pusat Data','Bukti di balik skor','Penilaian risiko','Dari 50 faktur, 12 terlambat. SOP mengharuskan pengingat, tetapi log pelaksanaan kosong. Bagaimana menilai risiko setelah pengendalian?','Uji pelaksanaan dengan bukti lain dan tandai ketidakpastian sebelum mengakui penurunan risiko.','Turunkan kemungkinan dua tingkat karena SOP telah disahkan.','Gunakan 24% sebagai nilai kerugian rupiah.','Frekuensi historis berbeda dari dampak. Keberadaan SOP belum membuktikan efektivitasnya. Bandingkan hasil analisis dengan kriteria.'],
+[0,60,'Rumah Data','Bukti di balik skor','Penilaian risiko','Dari 50 faktur, 12 terlambat. SOP mengharuskan pengingat, tetapi log pelaksanaan kosong. Bagaimana menilai risiko setelah pengendalian?','Uji pelaksanaan dengan bukti lain dan tandai ketidakpastian sebelum mengakui penurunan risiko.','Turunkan kemungkinan dua tingkat karena SOP telah disahkan.','Gunakan 24% sebagai nilai kerugian rupiah.','Frekuensi historis berbeda dari dampak. Keberadaan SOP belum membuktikan efektivitasnya. Bandingkan hasil analisis dengan kriteria.'],
 [60,60,'Unit Distribusi','Alarm tunggakan','Perlakuan dan pemantauan','Batas tunggakan simulasi 10%. Kinerja kini 14%. Pilih rencana yang dapat diuji bulan depan.','Manajer menagih tiap pekan, mengarsipkan bukti dan melapor bila rasio tetap di atas 10% pada akhir bulan.','Tulis “optimalkan penagihan” dan tutup risiko hari ini.','Alihkan semua tugas penagihan kepada pengawas.','Tindakan perlu pemilik, jadwal, indikator, bukti dan pemicu eskalasi. Nilai kembali risiko yang tersisa.'],
 [60,120,'Aula Koperasi','Rapat 8 Oktober','Studi kasus C • Register','Ambu Haseum dan Cepot punya satu minggu untuk menyusun register. Kriteria masih sementara. Apa syarat penugasan agar register dapat dipercaya?','Dokumentasikan asumsi, minta pemilik melampirkan bukti, tugaskan penguji terpisah dan tetapkan jadwal tinjauan.','Biarkan penyusun mengesahkan bukti sendiri agar cepat selesai.','Bekukan skor sementara sebagai angka final dan hentikan pembaruan.','Pisahkan penyusun dan penguji. Kaitkan setiap entri dengan bukti, pemilik, pemantauan dan pelaporan agar register dipakai dalam keputusan.']]
-const liteMode=!$('world').getContext('webgl2',{antialias:true})
-const scene=new T.Scene,cam=new T.PerspectiveCamera(58,1,.15,650),renderer=!liteMode?new T.WebGLRenderer({canvas:$('world'),antialias:true}):lite()
-function lite(){
-let c=$('world').getContext('2d'),W,H,F,Y
-function poly(arr,color){c.fillStyle=color;c.beginPath();for(let [x,y] of arr)c.lineTo(x,y);c.closePath();c.fill()}
-function draw(){
-let pan=$('card').className==='cinema'&&!$('veil').hidden?.24*sin(time*.4):0;let X=W/2,U=cos(yaw+pan),V=sin(yaw+pan)
-let sky=c.createLinearGradient(0,0,0,Y);sky.addColorStop(0,'#425787');sky.addColorStop(.53,'#db7792');sky.addColorStop(1,'#ffd48f');c.fillStyle=sky;c.fillRect(0,0,W,Y+1)
-let sx=X+sin(.2-yaw)*F;c.fillStyle='#fff7c2';c.shadowColor='#ffcb68';c.shadowBlur=55;c.beginPath();c.arc(sx,Y-H*.12,H*.055,0,7);c.fill();c.shadowBlur=0
-c.fillStyle='#423d50';c.fillRect(0,Y,W,H)
-function pt(x,z){return [(x-p.x)*U+(z-p.z)*V,7.4+(x-p.x)*V-(z-p.z)*U]}
-function proj([x,d],h){return [X+x*F/d,Y+(3.25-h)*F/d]}
-function face(a,h,col){let b=[];for(let i=0;i<a.length;i++){let u=a[i],v=a[(i+1)%a.length];if(u[1]>=.8)b.push(u);if((u[1]>=.8)!=(v[1]>=.8))b.push([u[0]+(v[0]-u[0])*(.8-u[1])/(v[1]-u[1]),.8])}if(b.length>2)poly(b.map(t=>proj(t,h)),col)}
-function rect(x,z,w,d,col){face([pt(x-w,z-d),pt(x+w,z-d),pt(x+w,z+d),pt(x-w,z+d)],0,col)}
-for(let i=-120;i<=120;i+=60)for(let j=-150;j<=150;j+=6)if(Math.abs(j-Math.round(j/60)*60)>8){
-for(let s of [-1,1]){rect(i+s*.16,j,.06,3,'#efb061');rect(j,i+s*.16,3,.06,'#efb061');rect(i+s*4,j,.08,1.5,'#dcd8ce');rect(j,i+s*4,1.5,.08,'#dcd8ce')}}
-let list=[]
-for(let i=-150;i<=150;i+=60)for(let j=-150;j<=150;j+=60){rect(i,j,22.5,22.5,'#908088')
-for(let x of [i-10,i+10])for(let z of [j-10,j+10]){
-let [q,d]=pt(x,z);if(d< -12||Math.abs(q)>d*W/F*.5+24)continue
-let h=9+Math.abs(sin(x*12+z*33))*32
-for(let s of [-1,1])for(let r of [0,1]){
-if(s*((r?p.x-V*7.4:p.z+U*7.4)-(r?x:z))<9)continue
-let edge=a=>pt(x+(r?s*9:a),z+(r?a:s*9)),A=edge(-9),B=edge(9)
-if(Math.min(A[1],B[1])<.4){let C=A[1]<B[1]?A:B,D=C===A?B:A;if(D[1]<.4)continue;C[0]+=(D[0]-C[0])*(.4-C[1])/(D[1]-C[1]);C[1]=.4}
-list.push([d,()=>{function pane(a,b,l,t,col){poly([proj(a,l),proj(b,l),proj(b,t),proj(a,t)],col)}
-pane(A,B,0,h,r?'#293049':'#764d5d')
-for(let y=1;y<h-2;y+=3.6)for(let k=-8;k<8;k+=3){let a=edge(k),b=edge(k+2.5);if(Math.min(a[1],b[1])>.4)pane(a,b,y,y+2.5,sin(k*y+x+z)>.59?'#ffbd7d':r?'#485670':'#c67a74')}
-pane(A,B,2.9,3.08,'#ffe3a8');pane(A,B,0,h,'rgba(255,176,150,'+Math.min(.82,d/195)+')')}])
-}}}
-for(let [x,z] of traffic.map(o=>[o.position.x,o.position.z])){let a=pt(x,z),d=a[1];if(d>11)list.push([d,()=>{let [l,t]=proj(a,0);c.fillStyle='#1c2738';c.fillRect(l-F/d,t-F/d,2*F/d,F/d);c.fillRect(l-.7*F/d,t-1.5*F/d,1.4*F/d,F/d);c.fillStyle='#ff8b65';c.fillRect(l-.8*F/d,t-.7*F/d,1.6*F/d,.13*F/d)}])}
-people2d(c,pt,proj,F,list)
-list.sort((a,b)=>b[0]-a[0]).forEach(a=>a[1]())
-if(target){let a=pt(...target.slice(0,2));if(a[1]>1){let [l,t]=proj(a,diamond.position.y),k=F/a[1];poly([[l-k,t],[l,t-1.7*k],[l+k,t],[l,t+1.7*k]],'#dcff47');c.strokeStyle='#dcff47';c.lineWidth=4;c.beginPath();c.ellipse(l,Y+3.25*k,4*k,.55*k,0,0,7);c.stroke()}}
-if(walk){sprite(c,X,H*.79,H*.118,'#ff982f',sin(time*9)*Math.min(1,Math.abs(v)*.22));return}
-c.save();c.translate(X,H*.765);let k=Math.min(W/680,H/560);c.scale(k,k);c.fillStyle='#120f22a8';c.beginPath();c.ellipse(0,12,126,23,0,0,7);c.fill()
-for(let s of [-1,1]){c.fillStyle='#161722';c.fillRect(s*83-14,-32,28,49);c.fillRect(s*102-12,-75,24,10)}
-poly([[-100,-48],[-72,-104],[-58,-109],[58,-109],[72,-104],[100,-48],[92,0],[-92,0]],'#ff8528')
-poly([[-83,-62],[-62,-101],[62,-101],[83,-62]],'#253248');poly([[-78,-66],[-60,-98],[60,-98]],'#48516b')
-poly([[-100,-50],[-68,-56],[68,-56],[100,-50],[96,-21],[-96,-21]],'#a23317')
-c.fillStyle='#171727';c.fillRect(-93,-49,186,25);c.fillRect(-86,-13,172,15);c.fillRect(-96,-61,192,5)
-c.shadowColor='red';c.shadowBlur=13;c.fillStyle='#ff3632';c.fillRect(-89,-45,178,3);for(let s of [-1,1])c.fillRect(s*62-26,-39,52,6)
-c.shadowBlur=0;c.fillStyle='#eee6dc';c.fillRect(-24,-29,48,15);c.fillStyle='#10131e';c.font='bold 9px Arial';c.fillText('B 10 RSK',-20,-18);c.restore()
-}
-return {shadowMap:{},setPixelRatio(){},setSize(w,h){W=c.canvas.width=w;H=c.canvas.height=h;Y=H*.36;F=H*.9},render:draw}}
-
-function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)}
-onresize=resize;resize()
-let seed=71;const rand=()=> (seed=seed*16807%2147483647)/2147483647,pi=Math.PI,cos=Math.cos,sin=Math.sin
-scene.fog=new T.FogExp2(0xf1b7a2,.008)
-const sky=new T.Mesh(new T.SphereGeometry(520,40,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 d;
-float hash(vec2 p){return fract(sin(dot(p,vec2(37.,91.)))*4287.);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-void main(){vec3 v=normalize(d);float y=max(0.,v.y);vec3 c=mix(vec3(1.,.66,.43),vec3(.9,.49,.54),smoothstep(.0,.22,y));c=mix(c,vec3(.15,.29,.53),smoothstep(.12,.64,y));vec2 p=v.xz/(y+.04)*vec2(1.,3.);float n=noise(p)*.56+noise(p*2.)*.25+noise(p*5.)*.14+noise(p*10.)*.05;c=mix(c,vec3(1.,.74,.64),smoothstep(.47,.77,n)*.53);float s=length(v-normalize(vec3(.19,.125,-1.)));c+=vec3(1.,.71,.32)*(.14/(s+.08)+1.-smoothstep(.044,.047,s));gl_FragColor=vec4(c,1.);}`}))
-scene.add(sky,new T.HemisphereLight(0xffeefb,0x96768a,1.65))
-let sun=new T.DirectionalLight(0xffcf94,2.55);sun.position.set(42,36,-70);scene.add(sun,sun.target);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-49,right:49,top:49,bottom:-49,near:1,far:180});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035
-const cube=new T.BoxGeometry,cache={},batch=new Map()
-function mat(c){return c.isMaterial?c:cache[c]??=new T.MeshStandardMaterial({color:c})}
-function obj(g,c,x,y,z,parent,rx=0,ry=0,rz=0){
-let o=new T.Mesh(g,mat(c));o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=o.receiveShadow=true;if(parent)parent.add(o);return o}
-function box(x,y,z,w,h,d,c,parent,rx=0,ry=0,rz=0){let o=obj(cube,c,x,y,z,parent,rx,ry,rz);o.scale.set(w,h,d);if(!parent){o.updateMatrix();if(!batch.has(o.material))batch.set(o.material,[]);batch.get(o.material).push(o.matrix)}return o}
-function texture(w,h,paint){let a=document.createElement('canvas');a.width=w;a.height=h;paint(a.getContext('2d'));let t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
-const asphalt=texture(512,512,c=>{for(let i=0;i<262144;i++){let a=45+rand()*38;c.fillStyle='rgb('+a+','+(a+1)+','+(a+9)+')';c.fillRect(i%512,i>>9,1,1)}});asphalt.repeat.set(44,44)
-box(0,-.11,0,370,.2,370,new T.MeshStandardMaterial({map:asphalt,roughness:.63}))
-const light=c=>new T.MeshBasicMaterial({color:c}),white=light(0xffe2ac),gold=light(0xffbc54),dark=0x192333
-const walls=[['#344459','#7594a7'],['#554659','#c9846c'],['#1c3041','#596481'],['#314155','#dfb3a0']].map(([a,b])=>new T.MeshStandardMaterial({map:texture(256,512,c=>{c.fillStyle=a;c.fillRect(0,0,256,512);for(let j=0;j<16;j++)for(let i=0;i<8;i++){c.fillStyle=rand()<.18?'#ffcc85':b;c.globalAlpha=.35+.65*rand();c.fillRect(i*32+2,j*32+3,28,23);c.fillStyle='#172137';c.fillRect(i*32+15,j*32+3,1,23)}}),emissive:0x140d0b}))
-for(let a=-120;a<=120;a+=60){
-for(let j=-150;j<=150;j+=6)if(Math.abs(j%60)>9&&Math.abs(j%60)<51)for(let r of [-1,1]){
-box(a+r*.15,.008,j,.095,.015,5.99,0xf4b751);box(j,.008,a+r*.15,5.99,.015,.095,0xf4b751)
-box(a+r*4,.012,j,.12,.02,2.9,0xffffff);box(j,.012,a+r*4,2.9,.02,.12,0xffffff)}
-for(let b=-120;b<=120;b+=60)for(let i=-6;i<=6;i++)for(let r of [-8,8]){box(a+i,.015,b+r,.5,.015,1.6,0xeae1d0);box(a+r,.015,b+i,1.6,.015,.5,0xeae1d0)}}
-for(let x=-150;x<=150;x+=60)for(let z=-150;z<=150;z+=60){
-box(x,.08,z,45,.18,45,0xb0a6a0);box(x,.17,z,40,.14,40,0x65724a)
-for(let i of [-10,10])for(let j of [-10,10]){
-let h=5+rand()**2*39,w=14+rand()*4,X=x+i,Z=z+j
-box(X,h/2+3,Z,w,h,w,walls[Math.floor(rand()*4)]);box(X,1.6,Z,w+.4,3.1,w+.4,dark)
-for(let k=0;k<h;k+=4)box(X,k+3,Z,w+.32,.24,w+.32,0xb5a69b)
-box(X,h+3,Z,w+.5,.6,w+.5,0xd7c6bd);box(X,h+4,Z,w*.6,2,w*.6,0x72737b)
-for(let s of [-1,1]){box(X,2.6,Z+s*(w/2+.25),w,.12,.12,white);box(X+s*(w/2+.25),2.6,Z,.12,.12,w,gold)}
-}
-for(let s of [-1,1]){
-let X=x+21.8*s;box(X,3,z,.13,6,.13,dark);box(X+s,6,z,2.1,.13,.16,dark);box(X+s*2,5.92,z,1.3,.09,.35,white)
-for(let j of [-15,14]){
-let Z=z+j,H=5+rand()*4
-for(let k=0;k<9;k++)box(X+.22*sin(k*.3),H*(k+.5)/9,Z,.32-k*.014,H/9+.04,.32-k*.014,0x635047)
-for(let k=0;k<11;k++){let f=k*2.4,u=rand()*1.5;for(let l=0;l<5;l++){let t=l*.7;box(X+t*sin(f),H+u*t*.68-.25*t*t,Z+t*cos(f),.72-l*.12,.12,.89,k%2?0x254735:0x456134,undefined,Math.atan(.5*t-.68*u),f);}}
-}
-}}
-for(let k=0;k<100;k++){let f=rand()*6.28,h=15+rand()*80;box(205*cos(f),h/2,205*sin(f),14,h,15,walls[k%4])}
-for(let [m,ms] of batch){let inst=new T.InstancedMesh(cube,m,ms.length);ms.forEach((v,i)=>inst.setMatrixAt(i,v));inst.castShadow=inst.receiveShadow=true;scene.add(inst)}
-function car(color,hero){
-let g=new T.Group;scene.add(g)
-let body=new T.MeshStandardMaterial({color,roughness:.24,metalness:.25})
-function shell(rows,m){let pts=[],ix=[];rows.forEach(([y,w,front,rear],i)=>{for(let [x,z] of [[-w+.22,front],[w-.22,front],[w,front+.26],[w,rear-.23],[w-.2,rear],[-w+.2,rear],[-w,rear-.23],[-w,front+.26]])pts.push(x,y,z);if(i)for(let a=0;a<8;a++){let b=(i-1)*8+a,c=(i-1)*8+(a+1)%8;ix.push(b,b+8,c,c,b+8,c+8)}});let n=pts.length/3-8;for(let i=1;i<7;i++)ix.push(n,n+i+1,n+i);let geo=new T.BufferGeometry;geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setIndex(ix);geo.computeVertexNormals();obj(geo,m,0,0,0,g)}
-shell([[.19,.93,-2.16,2.18],[.48,1,-2.26,2.25],[.83,1.01,-2.2,2.22],[.98,.93,-1.25,2.14]],body)
-shell([[.94,.94,-1.13,1.69],[1.47,.72,-.33,.8]],new T.MeshStandardMaterial({color:0x23344e,metalness:.32,roughness:.13}))
-shell([[1.46,.75,-.36,.84],[1.52,.68,-.32,.76]],body)
-box(0,.68,2.235,1.72,.28,.05,0x111522,g);box(0,.3,2.2,1.7,.19,.12,0x131721,g)
-const red=light(0xff202c);g.red=red
-box(0,.78,2.27,1.61,.026,.02,red,g)
-for(let s of [-1,1]){
-box(s*.58,.702,2.275,.45,.07,.02,red,g);box(s*.58,.609,2.275,.45,.026,.02,red,g);box(s*.65,.74,-2.22,.48,.08,.08,white,g)
-box(s*.97,1.045,-.67,.31,.112,.17,body,g);box(s*.8,1.19,1.23,.13,.12,1.05,body,g,.55)
-box(s*.61,.27,2.28,.29,.1,.05,0x85858a,g)
-for(let z of [-1.44,1.39]){obj(new T.CylinderGeometry(.38,.38,.27,24),0x101017,s*.916,.383,z,g,0,0,pi/2);obj(new T.CylinderGeometry(.255,.255,.28,16),0x666877,s*.92,.383,z,g,0,0,pi/2)}}
-if(hero){let plate=texture(256,64,c=>{c.fillStyle='#f2eedc';c.fillRect(0,0,256,64);c.fillStyle='#10151b';c.font='bold 46px monospace';c.fillText('B 10 RSK',16,49)});box(0,.49,2.28,.54,.14,.01,new T.MeshBasicMaterial({map:plate}),g)
-box(0,1.04,2.13,1.8,.055,.21,dark,g);for(let s of [-.6,.6])box(s,.977,2.1,.06,.14,.08,dark,g)
-for(let x of [-.65,.65]){let l=new T.PointLight(0xff1805,2,2);l.position.set(x,.58,2.42);g.add(l)}}
-return g}
-let player=car(0xff841f,true),traffic=Array.from({length:10},(_,i)=>car([0x92bbcf,0xb13428,0xeeeeea,0x234772][i%4]))
-let beacon=new T.Group;scene.add(beacon)
-let acid=light(0xe2ff52);obj(new T.RingGeometry(4.8,5,64),acid,0,.06,0,beacon,-pi/2)
-obj(new T.CylinderGeometry(4.85,4.85,2,64,1,true),new T.MeshBasicMaterial({color:0xd8ff46,transparent:true,opacity:.17,side:T.DoubleSide}),0,1,0,beacon)
-let diamond=obj(new T.OctahedronGeometry(1.28),acid,0,4,0,beacon);diamond.scale.y=1.45
-let keys={},v=0,yaw=0,time=0,p=player.position,prev=0,ctx=$('map').getContext('2d'),audio
+import {createWorld,clearPath,plots} from './village.js'
+import {profile,reply} from './dialog.js'
+const p=new T.Vector3(),beacon={position:new T.Vector3()},{sin,cos,PI:pi}=Math
+let keys={},v=0,yaw=0,time=0,prev=0,ctx=$('map').getContext('2d'),audio,focus=-1,voiceEnd=0
+function silence(){focus=-1;voiceEnd=0;window.speechSynthesis?.cancel();if(recognition){recognition.abort();recognition=null}}
 function beep(freq){if(!window.AudioContext)return;audio??=new AudioContext;let a=audio.createOscillator(),g=audio.createGain();a.frequency.value=freq;a.connect(g);g.connect(audio.destination);g.gain.value=.08;g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.32);a.start();a.stop(audio.currentTime+.35)}
-function show(html){keys={};v=0;$('veil').hidden=false;$('card').innerHTML=html;$('card').scrollTop=0}
+function show(html){silence();keys={};v=0;$('veil').hidden=false;$('card').innerHTML=html;$('card').scrollTop=0}
 function btn(label,fn,main=false){let b=document.createElement('button');b.textContent=label;b.onclick=fn;if(main)b.className='main';$('card').append(b);return b}
-function closePanel(){$('veil').hidden=true}
+function closePanel(){silence();$('veil').hidden=true}
 const briefs=[
 ['Surat tugas • 03/VIII','Mandat pendamping','KKMP Sadar Sejahtera • dampingi pengurus, dengarkan anggota, serahkan rekomendasi.','Target ketepatan 95%. Tiga keluhan perlu diverifikasi.','Periksa catatan kedatangan, bukan jam berangkat saja.'],
 ['Rekonsiliasi • simulasi','Rekap penjualan','Penjualan Rp48 juta • penerimaan Rp31 juta. Selisih Rp17 juta belum tentu rugi.','Faktur 12 dan 12A perlu dicocokkan dengan bank dan surat jalan.','Ekspansi dengan pembayaran tempo menambah kebutuhan kas.'],
@@ -169,9 +59,10 @@ const answers=[
 function reaction(i,code){
 let r=answers[i]?.['adtspx'.indexOf(code)]
 return r||({a:'Saya akan bantu mencari catatan pendukungnya.',d:'Kalau begitu, mari kita duduk bersama.',t:'Saya paham batasnya. Saya perlu menjelaskannya kepada yang lain.',s:'Terima kasih untuk kelonggarannya.',p:'Saya catat permintaan ini. Kita lihat dampaknya nanti.',x:'Saya keberatan. Tolong catat juga keberatan saya.'})[code]}
-function speak(text){if(!window.speechSynthesis)return;window.speechSynthesis.cancel();let line=new SpeechSynthesisUtterance(text);line.lang='id-ID';line.rate=.98;window.speechSynthesis.speak(line)}
+function speak(text){if(!window.speechSynthesis)return;window.speechSynthesis.cancel();let line=new SpeechSynthesisUtterance(text);line.lang='id-ID';line.rate=.94;line.pitch=[1,2,5,9,10].includes(focus)?1.13:.92;window.speechSynthesis.speak(line)}
 
 const loc=M.map(x=>x.slice(0,3)).concat([[120,-60,'Depot Darman'],[-120,0,'Kedai Senja'],[-120,-60,'Bukit Aruna'],[-120,60,'Kampung Warung']])
+for(let a of loc){a[0]*=.4;a[1]*=.4}
 loc[5][2]='KKMP Sadar Sejahtera'
 const metrics=['Keuangan','Pengendalian','Kepercayaan publik','Tata kelola','Operasional','Integritas'],traits=['Kepercayaan','Respek','Stres','Kerja sama','Kecurigaan']
 const effects={
@@ -183,7 +74,7 @@ const effects={
  x:['Pelanggaran',[-2,-3,-4,-4,-1,-6],[-9,-8,10,-6,9],'Jejak keputusan diragukan. Pengawas meminta klarifikasi.']}
 const blank=()=>({ch:0,k:0,side:-1,done:{},stats:[65,40,75,45,70,100],rel:people.map(()=>[54,50,25,50,20]),history:[],hints:{},budget:[],elapsed:0,delay:0,wrong:0,started:false,ending:-1,checks:[],met:[],batch:0})
 const slot='arunaStory3',clamp=x=>Math.min(100,Math.max(0,x)),copy=x=>JSON.parse(JSON.stringify(x))
-let S=blank(),walk=false,target,who,near=-1,stored=true
+let S=blank(),target,who,near=-1,stored=true
 try{let a=JSON.parse(localStorage.getItem(slot));if(a?.stats&&a.rel.length===12)S=a}catch{}
 function save(){try{localStorage.setItem(slot,JSON.stringify(S))}catch{stored=false}}
 function snapshot(){let {checks,...rest}=S;S.checks[S.ch]=copy(rest);save()}
@@ -204,20 +95,18 @@ function row(){
 }
 function sceneName(){return side()?sides[S.side][0]:S.ch===10?'Jelajah bebas':titles[ch()]}
 function day(){return S.ch===10?'3 Nov':S.ch===5&&S.k>=3?'21 Agu':S.ch===9&&S.k>=4?'9 Okt':dates[ch()]}
-function portrait(i){
-let [name,role,col]=people[i],elder=i===3||i===7,f=[1,2,5,9,10].includes(i),hair=elder?'#bbb7ac':'#24212b',skin=['#bd7854','#e4aa79','#d89162','#c88459'][i%4],glasses=[1,3,4,5,10,11].includes(i)
-return `<div class="speaker portrait"><svg width="76" height="84" viewBox="0 0 80 88" aria-hidden="true"><rect width="80" height="88" fill="${col}"/><path d="M0 0L80 88H0" fill="#0002"/><path d="M3 91Q5 65 40 64Q75 65 77 91" fill="#182d40"/><path d="M28 65L40 84L53 65" fill="#eee8ce"/><path d="M31 50V68L40 74L49 68V50" fill="${skin}"/><path d="M13 62Q10 8 40 8Q70 8 67 62L51 69H27Z" fill="${f?col:'none'}"/><rect x="19" y="12" width="42" height="51" rx="${f?21:16}" fill="${skin}"/><path d="${f?'M13 53Q5 4 39 5Q71 5 65 58L56 31L32 19L21 34Z':i===0?'M16 26L18 6H61L64 26Z':'M18 35Q8 8 35 7L61 11L62 33L52 21L25 26Z'}" fill="${hair}"/><path d="M24 33l10 -1m12 0l10 1" stroke="#553a30" stroke-width="2"/><circle cx="30" cy="39" r="2"/><circle cx="50" cy="39" r="2"/>${glasses?'<g stroke="#152435" fill="none" stroke-width="1.7"><circle cx="30" cy="39" r="8"/><circle cx="50" cy="39" r="8"/><path d="M38 39h4"/></g>':''}<path d="M32 52 Q40 ${S.rel[i][2]>50?47:57} 48 52" stroke="#703f35" fill="none" stroke-width="2"/>${elder?'<path d="M29 51q11-9 22 0" fill="#cac5ba"/>':''}</svg><div><small>${role}</small><h2>${name}</h2><span class="mini">${mood(i)} · Kepercayaan ${S.rel[i][0]}</span></div></div>`}
+function portrait(i){return '<div class="speaker"><div><small>'+people[i][1]+'</small><h2>'+people[i][0]+'</h2><span class=mini>'+mood(i)+' · Kepercayaan '+S.rel[i][0]+'</span></div></div>'}
 function mood(i){let [a,b,c,d,e]=S.rel[i];return c>=48?'Tertekan':e>40?'Curiga':a>65?'Akrab':d<43?'Menahan informasi':b>60?'Menghargai Anda':'Tenang'}
 function panel(label,title,body=''){window.speechSynthesis?.cancel();$('card').className='';show('<small><b>'+label+'</b></small>'+(title?'<h1>'+title+'</h1>':'')+body)}
 function append(html){$('card').insertAdjacentHTML('beforeend',html)}
 function grid(entries){let g=document.createElement('div');g.className='grid';$('card').append(g);for(let [title,fn] of entries)g.append(btn(title,fn))}
 function home(){
-panel('KOTA ARUNA　 /　 EDISI CERITA','',`<h1>JEJAK<i>RISIKO</i></h1><small>THE PRICE OF TRUST</small><p>Anda Ahmad, pendamping koperasi. Tiga warung terlambat menerima pasokan. Di laporan, semua target tercapai. Siapa yang akan Anda percaya?</p><span class="pill">10 BAB</span> <span class="pill">20 MISI SAMPINGAN</span> <span class="pill">5 AKHIR</span>`)
+panel('DESA ARUNA　 /　 SIMULASI INTERAKTIF','',`<h1>JEJAK<i>RISIKO</i></h1><small>KOPERASI SADAR SEJAHTERA</small><p>Tiga warung terlambat menerima pasokan. Pengurus melaporkan semua target tercapai. Susuri desa sebagai Ahmad dan dengarkan kedua sisi cerita.</p><span class="pill">10 BAB</span> <span class="pill">20 MISI SAMPINGAN</span> <span class="pill">64 WARGA</span>`)
 $('card').className='intro'
 btn(S.started?S.ch===10?'Lihat hasil kampanye →':'Lanjutkan • '+sceneName()+' →':'Mulai cerita　→',()=>{if(!S.started){S.started=true;snapshot();brief()}else if(S.ch===10)finish();else resume()},true)
-grid([['Cara bermain',()=>help(home)],['Versi klasik ↗',()=>location.href='classic.html']])
+grid([['Panduan',()=>help(home)],['Temui warga →',()=>{if(!S.started){S.started=true;snapshot()}villageList()}]])
 if(!stored)append('<p>Penyimpanan perangkat tidak tersedia.</p>')}
-function help(back){panel('PANDUAN','Di jalan dan di meja rapat','<p>Ikuti penanda hijau. Gunakan W/S untuk gas dan mundur, A/D untuk berbelok, spasi untuk rem. Sentuh panah di ponsel. Tekan F untuk berjalan atau kembali berkendara, E untuk menyapa warga dan M untuk membuka ponsel.</p><p>Ketuk kartu tujuan untuk langsung ke lokasi. Misi sampingan dapat dijeda. Janji cerita mengalahkan jadwal rutin. Jam bergerak mengikuti adegan, kecuali tenggat krisis yang juga menghitung waktu aktif.</p><p>Pilihan dialog mengubah hubungan dan enam indikator. Tugas praktik dan verifikasi harus benar. Gunakan Jurnal untuk mengulang bab. Progres disimpan di browser ini.</p><p class="mini">Adaptasi fiksi buku Manajemen Risiko Sektor Publik. Ratna, Raka, warga, angka simulasi, cabang dan akhir cerita adalah dramatisasi.</p>');btn('Kembali',back,true)}
+function help(back){panel('PANDUAN','Jelajahi Desa Aruna','<p>Gunakan W/S untuk berjalan, A/D atau geser layar untuk menoleh. Tahan Shift untuk berlari. Tekan E di dekat warga, atau pilih Warga untuk langsung berbicara dengan siapa saja.</p><p>Ketuk kartu misi untuk berpindah ke tujuan. Di percakapan misi, buka Diskusi sebelum menentukan tindakan. Ketik pertanyaan, tanggapi jawaban, atau gunakan tombol topik. Avatar memahami topik kasus melalui aturan percakapan lokal.</p><p>Melalui Ponsel (M), pilih berkas, misi sampingan atau ulangi bab. Progres dan riwayat disimpan di browser ini. Gunakan R jika tersesat.</p>');btn('Kembali',back,true)}
 function brief(){hud();panel('BAB '+(S.ch+1)+'　 /　 '+day()+' 2026',titles[ch()],'<small>'+M[ch()][4]+'</small><blockquote>'+opening[ch()]+'</blockquote><p>'+people[who][0]+' menunggu di '+addr(+row()[1])+'.</p>');$('card').className='cinema';btn('Ikuti rute　→',resume,true);btn('Langsung ke lokasi',jump);btn('Buka ponsel',menu)}
 function schedule(){return ['Pagi','Siang','Sore','Malam'][period()]}
 function hud(){
@@ -228,18 +117,13 @@ $('job').innerHTML='<small><b>'+(side()?'SAMPINGAN '+(S.side+1):S.ch===10?'EPILO
 $('weather').className=[5,9].includes(S.ch)?'rain':''
 document.querySelector('.shade').className='shade '+(period()===3?'night':period()===2?'late':'')
 $('tip').textContent='';save()}
-function orient(){if(target)yaw=Math.atan2(target[0]-p.x,p.z-target[1]);v=0}
-function reset(){hud();let [x,z]=target||[0,0];p.set(x,0,z>=120?z-60:z+60);orient()}
-function resume(){hud();if(target){let x=Math.round(p.x/60)*60,z=Math.round(p.z/60)*60;if(Math.abs(p.x-x)<6&&Math.abs(p.z-z)<6){p.set(x,0,z);if(x===target[0]&&z===target[1])return arrive();yaw=x!==target[0]?Math.sign(target[0]-x)*pi/2:(z>target[1]?0:pi)}}closePanel()}
-function jump(){hud();if(!target)return closePanel();p.set(target[0],0,target[1]);arrive()}
-function arrive(){v=0;keys={};$('tip').textContent='';if(!target)return closePanel();p.set(target[0],0,target[1]);if(!side()&&stage()>=6)return stage()===6?practice():exam();talk()}
 function menu(){
 panel('PONSEL AHMAD　 /　 '+schedule().toUpperCase()+' '+stamp(clock()),sceneName(),'<p>'+(target?people[who][0]+' · '+target[2]:'Cerita selesai')+'</p>')
 if(target){btn('Langsung ke lokasi　→',jump,true);btn('Berkas bab • '+briefs[ch()][1],()=>dossier(menu))}
 if(side())btn('Jeda misi sampingan • kembali ke cerita',()=>{S.side=-1;S.delay=0;resume()})
 grid([['Misi sampingan · '+Object.values(S.done).filter(n=>n===2).length+'/20',sideMenu],['Kontak · 12 NPC',contacts],['Kondisi koperasi',stats],['Jurnal · '+S.history.length,journal],['Daftar bab',book],['Panduan',()=>help(menu)]])
 if(S.ch===10)btn('Laporan akhir',finish)
-btn('Kembali ke kota',resume);btn('Layar judul',home)
+btn('Kembali ke desa',resume);btn('Layar judul',home)
 if(!stored)append('<p>Progres hanya aktif di sesi ini.</p>')}
 function bars(a,b){return a.map((name,i)=>name+'　<b>'+b[i]+'</b><div class=meter><div style="width:'+b[i]+'%"></div></div>').join('')}
 function stats(){panel('DASBOR','KKMP Sadar Sejahtera',bars(metrics,S.stats)+'<p class=mini>Target simulasi secara berurutan 80, 85, 85, 85, 80 dan 90. Skor 0–100. Indikator tidak menggantikan angka pembukuan kasus.</p>'+(S.budget.length?'<article>Program • '+S.budget.map(i=>tasks[8][2][i]).join(', ')+'</article>':''));btn('Ponsel',menu,true)}
@@ -247,6 +131,7 @@ function journal(){panel('ARSIP','Map biru','<p>'+S.history.length+' keputusan �
 function book(){panel('CERITA','Daftar bab','<p>Ulangi dari awal bab untuk menjajaki keputusan lain. Progres setelah titik tersebut akan diganti.</p>');btn('Kembali',menu,true);titles.forEach((s,i)=>{let b=btn((i<S.ch?'✓ ':i===S.ch?'▶ ':'')+(i+1)+' · '+s,()=>{if(confirm('Kembali ke awal bab ini dan ganti progres berikutnya?'))restore(i)});b.disabled=!S.checks[i]})}
 function contacts(){panel('KONTAK','Warga Aruna','<p>Jadwal rutin hari ini. Janji dalam cerita didahulukan.</p>');btn('Ponsel',menu,true);people.forEach((a,i)=>btn(a[0]+' · '+addr(i===who?+row()[1]:place(i)),()=>contact(i)))}
 function contact(i){let a=people[i];panel('PANGGILAN　 /　 '+stamp(clock()),'',portrait(i)+'<blockquote>'+a[4]+'</blockquote>'+bars(traits,S.rel[i])+'<article>'+a[3].map((l,j)=>['Pagi','Siang','Sore','Malam'][j]+' • '+addr(l)).join('<br>')+'</article>')
+focusOn(i,a[4]);btn('Buka diskusi',()=>discussion(i,()=>contact(i)),true)
 let h=S.history.filter(h=>h.name===a[0]).pop()
 if(h)append('<p>“Saya ingat waktu Anda bilang, '+h.text+'”</p>')
 if(i===5)append('<article>Petunjuk Laras • '+M[ch()][9]+'</article>')
@@ -270,6 +155,7 @@ return last?'Catatan Ahmad • '+last.text:''}
 function talk(){
 let r=row(),i=who,m=recall(),a=S.rel[i]
 panel((side()?'MISI WARGA':'BAB '+(S.ch+1))+'　 /　 '+target[2].toUpperCase(),'',portrait(i)+(m?'<article>'+m+'</article>':'')+'<blockquote>“'+r[2]+'”</blockquote><small>JAWAB SEBAGAI AHMAD</small>')
+focusOn(i,r[2]);btn('Diskusi dengan '+actorName(i)+'　→',()=>discussion(i,talk),true)
 if(!side())btn('▤　'+briefs[ch()][1],()=>dossier(talk)).className='doclink';if(window.speechSynthesis)btn('▶　Dengarkan dialog',()=>speak(r[2])).className='doclink';let opts=r.slice(3),j=(S.ch+phase()+i)%opts.length
 for(let op of opts.slice(j).concat(opts.slice(0,j)))btn(op.slice(1),()=>decide(op))
 if(a[0]+a[3]>=110&&a[2]<55&&a[4]<40)append('<p class=mini>Informasi terbuka • '+M[ch()][9]+'</p>')
@@ -354,49 +240,84 @@ if(u<62&&c>=65)return 3
 if(u>=80&&(f<70||c<50))return 2
 if(f>=80&&c>=85&&u>=85&&g>=85&&o>=80&&i>=90&&s.history.find(h=>h.id==='9-7')?.code!=='p')return 0
 return 1}
-function finalTalk(){panel('EPILOG　 /　 HALAMAN KOPERASI','Matahari terbenam',portrait(3)+'<p>Mobil distribusi berangkat. Cepot membereskan meja. Abah menggeser secangkir kopi ke arah Ahmad.</p><blockquote>“Sekarang koperasi ini sudah bebas dari risiko?”</blockquote>')
+function finalTalk(){panel('EPILOG　 /　 HALAMAN KOPERASI','Matahari terbenam',portrait(3)+'<p>Pekerja menutup gudang. Cepot membereskan meja. Abah menggeser secangkir kopi ke arah Ahmad.</p><blockquote>“Sekarang koperasi ini sudah bebas dari risiko?”</blockquote>')
+focusOn(3,'Pertanyaan terakhir');btn('Diskusi dengan Abah',()=>discussion(3,finalTalk));
 ;['Sudah. Semua risiko sudah kita kendalikan.','Belum. Kita perlu menghilangkan semua risiko.','Risiko tetap ada. Kita lebih siap memahami, mengambil dan mengelolanya.'].forEach((t,i)=>btn(t,()=>{if(i!==2)return error('Renungkan lagi. Setiap keputusan menyisakan ketidakpastian.');record('epilog','Abah Jamrong',t,'Abah tersenyum.','a');S.ending=ending(S);save();finish()}));append('<p id=note class=warn></p>')}
 function finish(){if(S.ending<0)return finalTalk()
 let [name,t,desc]=endings[S.ending];panel('AKHIR '+String.fromCharCode(65+S.ending)+' / 5　 •　 '+name,t,'<blockquote>'+desc+'</blockquote>'+bars(metrics,S.stats)+'<p>'+S.history.filter(h=>effects[h.code]).length+' keputusan · '+Object.values(S.done).filter(n=>n===2).length+' misi warga · '+S.wrong+' koreksi</p><p>“Keberanian mengambil risiko harus disertai kemampuan untuk mempertanggungjawabkannya.”</p>');btn('Jelajah bebas',closePanel,true);grid([['Map biru',journal],['Ulang dari bab…',book],['Misi warga',sideMenu],['Cerita baru',()=>{if(confirm('Mulai lagi dan hapus progres cerita saat ini?')){S=blank();S.started=true;snapshot();reset();brief()}}]])}
 const locals='Rini Joko Wati Dian Tini Budi Udin Asep Ayu Inah Intan Galih Rudi Bagas Indah Mita Yoga Andi Wulan Tono Mina Surya Tuti Rio Sari Beni Lia Iwan Eka Yudi Nita Irfan Sintia Dani Arif Widya Dona Adam Musa Nani Surti Fajar Nina Ari Sinta Eko Nisa Utami Hilmi Rani Seno Maya'.split(' ')
-const voices=['Paket saya dicatat tiba pagi, padahal saya baru membuka pintu siang.','Waktu banjir, gang timur masih bisa dilalui gerobak.','Saya bersedia ikut rapat asal nama pelanggan dijaga.','Kalau pemasok ganti jadwal, kami perlu kabar sebelum buka.','Papan harga belum diperbarui sejak Jumat.','Ada nomor faktur ganda di buku pengiriman kemarin.','Saya mau bayar tunai kalau boleh pesan lebih sedikit.','Tolong ukur antrean dari saat kami tiba di depan loket.']
-const persons=[]
-function human(i){
-let col=i<0?'#ff982f':people[i%12][2],g=new T.Group(),legs=[],arms=[]
-if(!liteMode){
-scene.add(g)
-let skin=0xc48861
-box(0,1.13,0,.49,.68,.29,col,g)
-obj(new T.SphereGeometry(.21,10,8),skin,0,1.69,0,g)
-box(0,1.84,.01,.38,.14,.35,i===3?0xb9bec3:0x241d26,g)
-for(let s of [-1,1]){
-box(s*.075,1.7,-.19,.037,.042,.018,dark,g)
-let leg=new T.Group,arm=new T.Group;g.add(leg,arm);leg.position.set(s*.135,.84,0);arm.position.set(.31*s,1.39,0)
-box(0,-.39,0,.205,.78,.23,0x273346,leg);box(0,-.76,-.05,.22,.13,.34,dark,leg);box(0,-.24,0,.14,.52,.18,col,arm);box(0,-.56,0,.13,.15,.14,skin,arm)
-legs.push(leg);arms.push(arm)}}
-return {i,col,g,legs,arms}}
-for(let i=0;i<64;i++)persons.push(human(i))
-let hero=human(-1)
-function pose(o,x,z,rot,stride){o.g.position.set(x,0,z);o.g.rotation.y=rot;o.legs.forEach((l,j)=>{l.rotation.x=stride*(j?-1:1);o.arms[j].rotation.x=-l.rotation.x*.85})}
-function crowds(){
-let min=7;near=-1
-for(let o of persons){
-let i=o.i,lead=i===who,site=i<12?loc[lead?+row()[1]:place(i)]:[60*((i%5)-2),60*((Math.floor((i-12)/5)%5)-2)]
-let x=site[0]+(lead?3.3:(i%2?1:-1)*6.8),z=site[1]+(lead?0:i<12?(i%6-3)*2.5:Math.sin(time*.22+i*21)*18)
-let dist=Math.hypot(p.x-x,p.z-z);o.g.visible=dist<64
-if(dist<min&&i!==who){near=i;min=dist}
-pose(o,x,z,i<12?Math.atan2(x-p.x,z-p.z):cos(time*.22+i*21)>0?pi:0,i<12?0:sin(time*6+i)*.46)}
-hero.g.visible=walk;player.visible=!walk;pose(hero,p.x,p.z,-yaw,sin(time*9)*Math.min(.55,Math.abs(v)*.1))
+const actors=Array.from({length:65},(_,j)=>({i:j-1,x:0,z:0,rot:0,stride:0}))
+const actorName=i=>i<12?people[i][0]:locals[i-12],jobTitle=i=>i<12?people[i][1]:['Pedagang pasar','Petani','Anggota koperasi','Pemilik kios','Pengrajin','Petugas angkut','Pemilik warung','Warga desa'][i%8]
+const focusOn=(i,s)=>{focus=i;voiceEnd=time+Math.min(5,.055*s.length);$('card').classList.add('chat')}
+function gather(){
+let min=4.2;near=-1
+for(let o of actors){
+let i=o.i
+if(i<0){Object.assign(o,{x:p.x,z:p.z,rot:pi-yaw,stride:sin(time*9)*Math.min(1,Math.abs(v)*.23)});continue}
+let lead=i===who,site=i<12?loc[lead?+row()[1]:place(i)]:[24*((i%5)-2),24*((Math.floor((i-12)/5)%5)-2)]
+let x=site[0]+(lead?0:(i%2?1:-1)*(i<12?2.4:1.66)),z=site[1]+(lead?0:i<12?(i%6-2.5)*1.53:sin(time*.19+13*i)*10)
+let dist=Math.hypot(p.x-x,p.z-z)
+if(dist<min){near=i;min=dist}
+Object.assign(o,{x,z,rot:dist<5||i<12?Math.atan2(p.x-x,p.z-z):cos(time*.19+i*13)>0?0:pi,stride:i<12||dist<4?0:sin(time*5+i)})}
 $('talk').hidden=near<0
-if(near>=0)$('talk').textContent='E · Sapa '+(near<12?people[near][0]:locals[near-12])
+if(near>=0)$('talk').textContent='E · Sapa '+actorName(near)
 }
-function greet(){if(near<0)return;if(near<12)return contact(near)
-let n=near-12;if(!S.met.includes(n))S.met.push(n);save()
-panel('WARGA　 /　 '+S.met.length+' DARI 52',locals[n],'<blockquote>'+voices[n%8]+'</blockquote>');btn('Lanjutkan perjalanan',closePanel,true);btn('Penugasan warga',sideMenu)}
-function switchMode(){walk=!walk;v=0;$('foot').textContent=walk?'Mobil':'Jalan'}
-function people2d(c,pt,proj,F,list){for(let o of persons){let a=pt(o.g.position.x,o.g.position.z),d=a[1];if(d<1||d>70)continue
-list.push([d,()=>{let [x,y]=proj(a,0);sprite(c,x,y,F/d,o.col,o.i<12?0:sin(time*6+o.i))}])}}
-function sprite(c,x,y,k,col,t){c.save();c.translate(x,y);c.scale(k,k);c.fillStyle='#192334';for(let s of [-1,1])c.fillRect(s*.14-.1,-.87,.2,.85-Math.max(0,t*s)*.18);c.fillStyle=col;c.fillRect(-.31,-1.47,.62,.72);c.fillStyle='#d29a77';c.fillRect(-.19,-1.87,.38,.41);c.fillStyle='#29212b';c.fillRect(-.21,-1.91,.42,.17);c.restore()}
+function greet(){if(near<0)return;if(near===who)return arrive();discussion(near,closePanel)}
+let voice=true,recognition
+function discussion(i,back){
+let label=actorName(i),start=profile(i)[0]+' '+profile(i)[2]
+if(i>=12&&!S.met.includes(i-12))S.met.push(i-12)
+let bank=S.conversations??={},mem=bank[i]??={entries:[],pending:true,topic:'peran',round:0}
+panel('OBROLAN DESA　 /　 '+stamp(clock()),label,'<div class="mini">'+jobTitle(i)+(i<12?'　·　'+mood(i)+'　·　Kepercayaan <span id="confidence">'+S.rel[i][0]+'</span>':'')+'</div><div id="thread" role="log" aria-live="polite"></div><div class="suggest"></div><form id="compose"><input aria-label="Tulis pesan" id="msg" maxlength="280" placeholder="Tanya atau sampaikan pendapat…" autocomplete="off"><button class="main" type="submit">Kirim ↑</button></form><div class="mini" id="micStatus"></div><div id="options"></div>')
+focusOn(i,start)
+const thread=$('thread'),input=$('msg')
+function bubble(str,mine=false){let line=document.createElement('div');line.className=mine?'mine':'theirs';line.textContent=str;thread.append(line);thread.scrollTop=thread.scrollHeight}
+bubble(start);for(let [q,a] of mem.entries){bubble(q,true);bubble(a)}
+function say(text){voiceEnd=time+Math.min(8,text.length*.057);if(voice&&window.speechSynthesis)speak(text)}
+function send(q){
+q=q.trim().slice(0,280);if(!q)return;input.value='';bubble(q,true)
+let ans=reply(i,q,mem,{identity:'Saya '+label+', '+jobTitle(i).toLowerCase(),last:S.history.filter(h=>h.name===label).at(-1)?.text,scene:i===who&&row()?.[2]?row()[2]:briefs[ch()][2]})
+mem.topic=ans.topic;mem.pending=ans.known
+if(ans.accepted){
+if(!mem.round&&i<12){shift(S.rel[i],[2,1,-1,2,-1]);$('confidence').textContent=S.rel[i][0]}
+mem.round++;mem.promise=q}
+mem.entries.push([q,ans.text]);if(mem.entries.length>12)mem.entries.shift()
+bubble(ans.text);save();say(ans.text);suggest()
+}
+function suggest(){
+let g=document.querySelector('.suggest');g.innerHTML=''
+for(let str of (mem.entries.length?['Mengapa?','Bukti apa?','Saran Anda?','Ingat usul saya?']:['Apa kendalanya?','Bukti apa?','Apa peran Anda?'])){let b=btn(str,()=>send(str));g.append(b)}}
+suggest();$('compose').onsubmit=e=>{e.preventDefault();send(input.value)}
+let opts=$('options')
+opts.append(btn('← Kembali',back))
+if(window.speechSynthesis){let b=btn(voice?'Suara aktif':'Suara mati',()=>{voice=!voice;b.textContent=voice?'Suara aktif':'Suara mati';if(voice)say(mem.entries.at(-1)?.[1]||start);else window.speechSynthesis.cancel()});opts.append(b)}
+const Engine=window.SpeechRecognition||window.webkitSpeechRecognition
+if(Engine)opts.append(btn('Dikte',()=>{if(!confirm('Dikte memakai mikrofon dan layanan pengenalan suara browser. Audio dapat diproses penyedia browser. Lanjutkan?'))return
+try{let rec=new Engine();recognition=rec;rec.lang='id-ID';rec.onresult=e=>{input.value=e.results[0][0].transcript.slice(0,280);input.focus()};rec.onerror=()=>{if($('micStatus'))$('micStatus').textContent='Dikte tidak tersedia. Ketik pesan Anda.'};rec.onend=()=>{if($('micStatus')?.textContent==='Mendengarkan…')$('micStatus').textContent='Periksa pesan sebelum dikirim.'};rec.start();$('micStatus').textContent='Mendengarkan…'}catch{$('micStatus').textContent='Gunakan keyboard untuk bertanya.'}}))
+save();thread.scrollTop=thread.scrollHeight}
+function villageList(){
+panel('DESA ARUNA','Temui warga','<p>Pilih nama untuk membuka percakapan. Riwayat 12 pertukaran terakhir per orang tersimpan di browser ini.</p>')
+btn('Kembali ke desa',closePanel,true)
+for(let i=0;i<64;i++){let a=actors[i+1];btn(actorName(i)+' · '+jobTitle(i)+'　'+Math.round(Math.hypot(a.x-p.x,a.z-p.z))+' m',()=>discussion(i,villageList))}
+}
+function orient(){if(!target)return;let dx=target[0]-p.x,dz=target[1]-p.z;yaw=Math.atan2(dx,-dz);v=0}
+function reset(){hud();let [x,z]=target||[0,0];p.set(x,0,z>=48?z-12:z+12);orient()}
+function resume(){hud();if(target){
+let dx=target[0]-p.x,dz=target[1]-p.z
+if(Math.hypot(dx,dz)<3)return arrive()
+if(Math.abs(dx)>2&&Math.abs(dz)>2)yaw=Math.sign(dx)*pi/2;else orient()}
+closePanel()}
+function jump(){hud();if(!target)return closePanel();arrive()}
+function arrive(){v=0;keys={};$('tip').textContent='';if(!target)return closePanel()
+p.set(target[0],0,target[1]+2.5);yaw=0;gather()
+if(!side()&&stage()>=6)return stage()===6?practice():exam();talk()}
+function radar(){
+let c=ctx;c.fillStyle='#455836';c.fillRect(0,0,400,400);c.save();c.translate(200,200);c.rotate(-yaw);c.scale(2.25,2.25);c.translate(-p.x,-p.z)
+for(let q of plots){c.fillStyle=q.home?'#b68b64':'#859847';c.fillRect(q.x-7,q.z-7,14,14)}
+for(let n=-48;n<=48;n+=24){c.fillStyle='#ceb887';c.fillRect(n-1.6,-66,3.2,132);c.fillRect(-66,n-1.6,132,3.2)}
+for(let a of actors.slice(1)){c.fillStyle=a.i<12?'#f7f5ea':'#b9ceab';c.beginPath();c.arc(a.x,a.z,a.i<12?1.3:.62,0,7);c.fill()}
+if(target){let [x,z]=target;c.strokeStyle='#e3ff63';c.lineWidth=1.4;c.beginPath();c.moveTo(p.x,p.z);let X=Math.round(p.x/24)*24,Z=Math.round(p.z/24)*24;if(Math.abs(X-p.x)<Math.abs(Z-p.z)){c.lineTo(X,p.z);c.lineTo(X,z)}else{c.lineTo(p.x,Z);c.lineTo(x,Z)}c.lineTo(x,z);c.stroke();c.fillStyle='#e3ff63';c.beginPath();c.arc(x,z,3,0,7);c.fill()}
+c.restore();c.fillStyle='#13322c';c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.moveTo(200,181);c.lineTo(214,215);c.lineTo(200,209);c.lineTo(186,215);c.closePath();c.fill();c.stroke();c.fillStyle='white';c.font='bold 23px Arial';c.fillText('U',192-165*sin(yaw),207-165*cos(yaw))}
 function tick(dt){
 if(S.ch===5&&S.k<=5&&!side()){
 S.elapsed+=dt;let remain=Math.max(0,600-S.elapsed)
@@ -404,35 +325,32 @@ $('deadline').textContent='Memo • '+Math.floor(remain/60)+':'+String(Math.floo
 if(remain<=0){panel('TENGGAT LEWAT','Memo belum siap','<p>Waktu aktif sepuluh menit habis. Tinjau prioritas atau gunakan perjalanan langsung.</p>');btn('Ulangi malam krisis',()=>restore(5),true);return}}
 if(!target)return
 let distance=p.distanceTo(beacon.position),angle=Math.atan2(target[0]-p.x,p.z-target[1])-yaw
-$('route').innerHTML=target[2]+'　<b>'+Math.ceil(distance)+' m　↗</b>'
-$('tip').innerHTML='<span style="display:inline-block;font-size:30px;transform:rotate('+angle+'rad)">↑</span>'
-if(distance<5.4)arrive()}
-$('job').onclick=jump;$('talk').onclick=greet;$('foot').onclick=switchMode
+$('route').textContent=target[2]+' · '+Math.ceil(distance)+' m　↗'
+$('tip').innerHTML='<span style="display:inline-block;font-size:26px;transform:rotate('+angle+'rad)">↑</span>'
+if(distance<2.1)arrive()}
+$('job').onclick=jump;$('talk').onclick=greet;$('residents').onclick=villageList
 document.addEventListener('visibilitychange',save)
 $('map').onclick=$('menu').onclick=menu;$('reset').onclick=reset
 const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowRight:'d',ArrowLeft:'a'}[e.key]||e.key.toLowerCase())
-onkeydown=e=>{if(!$('veil').hidden)return;keys[key(e)]=1;if(key(e)==='r')reset();if(!e.repeat&&key(e)==='f')switchMode();if(key(e)==='e')greet();if(key(e)==='m')menu();if(key(e)===' ')e.preventDefault()}
+onkeydown=e=>{if(!$('veil').hidden)return;keys[key(e)]=1;if(key(e)==='r')reset();if(key(e)==='e')greet();if(key(e)==='m')menu();if(key(e)===' ')e.preventDefault()}
 onkeyup=e=>keys[key(e)]=0;onblur=()=>keys={}
 document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1};b.onlostpointercapture=b.onpointercancel=()=>keys[b.dataset.k]=0})
-function radar(){let c=ctx;c.fillStyle='#142333';c.fillRect(0,0,400,400);c.save();c.translate(200,200);c.rotate(-yaw);c.scale(1.85,1.85);c.translate(-p.x,-p.z)
-for(let i=-120;i<=120;i+=60){c.fillStyle='#506071';c.fillRect(i-7,-160,14,320);c.fillRect(-160,i-7,320,14)}
-if(target){let [x,z]=target;c.strokeStyle='#def957';c.lineWidth=3;c.beginPath();c.moveTo(p.x,p.z);let X=Math.round(p.x/60)*60,Z=Math.round(p.z/60)*60;if(Math.abs(X-p.x)<Math.abs(Z-p.z)){c.lineTo(X,p.z);c.lineTo(X,z)}else{c.lineTo(p.x,Z);c.lineTo(x,Z)}c.lineTo(x,z);c.stroke();c.fillStyle='#def957';c.beginPath();c.arc(x,z,6,0,7);c.fill()}
-c.restore();c.fillStyle='white';c.beginPath();c.moveTo(200,176);c.lineTo(216,216);c.lineTo(200,209);c.lineTo(184,216);c.fill();c.font='bold 22px Arial';c.fillText('U',192-165*sin(yaw),207-165*cos(yaw))}
-reset();home()
-function frame(t){let dt=Math.min(.066,(t-prev)/1000);prev=t;time+=dt
+let drag=null
+$('world').onpointerdown=e=>{drag=e.clientX;$('world').setPointerCapture(e.pointerId)}
+$('world').onpointermove=e=>{if(drag!==null){yaw+=(drag-e.clientX)*.005;drag=e.clientX}}
+$('world').onlostpointercapture=()=>drag=null
+const draw=createWorld($('world'))
+reset();gather();home()
+function frame(t){let dt=Math.min(.09,(t-prev)/1000);prev=t;time+=dt
 if($('veil').hidden){
-let drive=(keys.w||0)-(keys.s||0);v+=drive*dt*(drive*v<0?24:10);v=Math.max(-10,Math.min(28,v));v*=Math.exp(-dt*(keys[' ']?7:drive?.22:1.2))
-if(walk)v=drive*5
-yaw+=((keys.d||0)-(keys.a||0))*dt*1.85*(walk?1:Math.max(-1,Math.min(1,v/4)))
+v=((keys.w||0)-(keys.s||0))*(keys.shift?6:3.65)
+yaw+=((keys.d||0)-(keys.a||0))*dt*1.84
 let x=p.x+sin(yaw)*v*dt,z=p.z-cos(yaw)*v*dt
-if(Math.max(Math.abs(x),Math.abs(z))>145||Math.min(Math.abs(x-60*Math.round(x/60)),Math.abs(z-60*Math.round(z/60)))>6.45)v*=-.24;else p.set(x,0,z)
-tick(dt)
-}
-crowds()
-player.rotation.y=-yaw;player.red.color.set(keys.s||keys[' ']?0xff9882:0xff182b)
-diamond.position.y=4+.42*sin(time*2);diamond.rotation.y=time
-traffic.forEach((o,i)=>{let s=i%2?1:-1,k=(i*53+time*(6+i*.47))%300-150;o.position.set((i%5-2)*60+s*2,0,s*k);o.rotation.y=s===1?pi:0;o.visible=o.position.distanceTo(p)>6})
-cam.position.set(p.x-7.4*sin(yaw),3.25,p.z+7.4*cos(yaw));cam.lookAt(p.x+6*sin(yaw),1.12,p.z-6*cos(yaw));if($('card').className==='cinema'&&!$('veil').hidden){cam.position.set(p.x+5*sin(time*.4),5+sin(time*.3),p.z+7);cam.lookAt(p.x,1,p.z-4)}sky.position.copy(cam.position);sun.position.set(p.x+42,36,p.z-70);sun.target.position.copy(p)
-$('speed').textContent=String(Math.round(Math.abs(v)*3.6)).padStart(3,'0');$('gear').innerHTML='<b>'+(v<-.1?'R':'D')+'</b>';$('rpm').style.width=3+Math.abs(v)*3.42+'%';radar();renderer.render(scene,cam);requestAnimationFrame(frame)}
+if(clearPath(x,p.z))p.x=x;if(clearPath(p.x,z))p.z=z
+tick(dt);radar()}
+gather()
+let angle=yaw+($('card').className==='cinema'&&!$('veil').hidden?.18*sin(time*.32):0)
+draw({W:innerWidth,H:innerHeight,p,yaw:angle,t:time,actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:period()===3})
+requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></html>
