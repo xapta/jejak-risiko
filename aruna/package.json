@@ -1,1 +1,1 @@
-{"name":"jejak-risiko-aruna","private":true,"type":"module","scripts":{"build":"mkdir -p dist && cp index.html classic.html story.js game.css node_modules/three/build/three.module.min.js node_modules/three/LICENSE dist/"},"dependencies":{"three":"0.169.0"}}
+{"name":"jejak-risiko-aruna","private":true,"type":"module","scripts":{"build":"mkdir -p dist && cp index.html classic.html story.js game.css village.js dialog.js rural.js node_modules/three/build/three.module.min.js node_modules/three/LICENSE dist/"},"dependencies":{"three":"0.169.0"}}
