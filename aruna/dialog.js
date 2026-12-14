@@ -46,7 +46,7 @@ else if(/(berapa|kapan|jadwal|sisa).*(bayar|cicil|darman|tagihan|kas|saldo)|bera
 topic='kas'
 out=/26 agustus/.test(s)?'Rp45 juta pada 26 Agustus dari fasilitas pinjaman. Sisa fasilitas Rp15 juta.':/4 september/.test(s)?'Pembayaran ketiga Rp22 juta pada 4 September. Kita harus memantau hasil penagihan.':topics[0][2]
 follow='Bagaimana Anda menjaga kas untuk kebutuhan rutin?'}
-else if(/(berapa|kapan|sisa|lalu|kalau|bagaimana).*(lagi|selanjutnya|sisanya|berikut|gagal|kurang|meleset|lunas|telat)/.test(s)&&topic==='kas'){out='Jika penagihan kurang dari Rp10,5 juta sebelum 2 September, pengurus harus merapatkan penggunaan sisa fasilitas Rp15 juta. Kabayan perlu menghubungi Pak Darman.';follow='Apakah Anda ingin mengusulkan alternatif?'}
+else if(/(apa|jika|bila|berapa|kapan|sisa|lalu|kalau|bagaimana).*(lagi|selanjutnya|sisanya|berikut|gagal|kurang|meleset|lunas|telat)/.test(s)&&topic==='kas'){out='Jika penagihan kurang dari Rp10,5 juta sebelum 2 September, pengurus harus merapatkan penggunaan sisa fasilitas Rp15 juta. Kabayan perlu menghubungi Pak Darman.';follow='Apakah Anda ingin mengusulkan alternatif?'}
 else if(/(saya|kami|kita) (akan |mau )?(cek|periksa|uji|kumpulkan|bandingkan|telaah|wawancara|tanya|minta|cari|catat)/.test(s)){accepted=true;out='Mari kita cocokkan dengan '+proof.toLowerCase()+'.';follow='Apa yang Anda lakukan bila keterangannya berbeda?'}
 else if(/^(hai|halo|hallo|pagi|siang|sore|malam|assalam|selamat|permisi)/.test(s)&&s.split(' ').length<=4)out='Salam, Ahmad. '+intro
 else if(/terima kasih|makasih|sampai jumpa/.test(s)){out='Sama-sama, Ahmad. Kalau sudah ada hasil, kabari saya.';follow=''}
@@ -54,7 +54,7 @@ else if(/siapa (anda|kamu|namamu)|kenalan|peran|tugas (anda|kamu)|pekerjaan/.tes
 else if(/ingat|sebelumnya|tadi saya|terakhir/.test(s)){out=mem.promise?'Usul Anda tadi, “'+mem.promise+'”. '+plan:context.last?'Terakhir Anda memutuskan, “'+context.last+'”.':mem.entries.length?'Tadi Anda bertanya, “'+mem.entries.at(-1)[0]+'”. '+mem.entries.at(-1)[1].split('\n')[0]:'Kita baru berkenalan. '+intro}
 else if(i===1&&mem.pending&&/\d/.test(s)&&!/bagaimana|berapa|mengapa/.test(s)){
 let n=Number(s.replace(/\.(?=\d{3})/g,'').match(/\d+(?:[.,]\d+)?/)[0].replace(',','.'));if(n>100000)n/=1000000
-accepted=n>0&&n<=11.2;out=accepted?'Setelah pembayaran itu tersisa Rp'+(34.2-n).toFixed(2).replace('.',',')+' juta. Batas Rp23 juta terjaga.':'Kita hanya punya ruang Rp11,2 juta. Coba hitung kembali.';follow=accepted?'Bagaimana menutup sisanya?':ask}
+ topic="kas";accepted=n>0&&n<=11.2;out=accepted?'Setelah pembayaran itu tersisa Rp'+(34.2-n).toFixed(2).replace('.',',')+' juta. Batas Rp23 juta terjaga.':'Kita hanya punya ruang Rp11,2 juta. Coba hitung kembali.';follow=accepted?'Bagaimana menutup sisanya?':ask}
 else if(/tidak setuju|keberatan|kurang setuju|saya menolak|jangan dulu|belum yakin/.test(s)){out='Apa yang ingin Anda ubah? '+intro;follow='Apa alternatif yang bisa kita uji?'}
 else if(/^(ya|baik|oke|siap|setuju|saya (akan|usul|sarankan|setuju)|menurut saya|mari|kita |sebaiknya|usul saya|coba )/.test(s)||mem.pending&&/^(cek|periksa|uji|pakai|gunakan|ambil|bandingkan|wawancara|lihat|catat|kumpulkan|cocokkan|jaga|bayar|laporkan|pengawas|abah|manajer|bendahara|jangan |besok|pagi |hari |minggu )/.test(s)){
 if(/sembunyi|palsu|abaikan|hapus|suap|bocor/.test(s)){out='Saya keberatan. Kita perlu menjaga integritas bukti dan hak anggota.'}
