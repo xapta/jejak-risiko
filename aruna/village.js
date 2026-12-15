@@ -21,14 +21,15 @@ for(let s of [-1,1]){
 trees.push({x:x+8.5*s,z:z+3.6*s,h:4.8+random()*1.8,palm:id%4===0})
 trees.push({x:x-2.9*s,z:z+8.35*s,h:5.1+random()*1.7,palm:false})
 if(park)trees.push({x:x+s*4,z:z-s*3,h:6.6,palm:true})}}
-import {venue,kkmpFront,riverBlocked} from './venues.js'
+import {venue,kkmpFront,riverBlocked,livery,terminalSign} from './venues.js'
 let district=null
 export let site=null
 export function layout(i,r){
 district=r;seed=913+31*(i+1)
 site=i<0?null:venue(i)
 }
-export function clearPath(x,z){
+export function clearPath(x,z,camera=false){
+if(camera&&site?.fleet.some(b=>abs(b.x-x)<b.w/2+.25&&abs(b.z-z)<b.d/2+.25))return false
 if(site?.i===7&&riverBlocked(x,z))return false
 if(abs(x)>=59||abs(z)>=59)return false
 return site?!site.walls.some(q=>abs(x-q.x)<q.w/2+.28&&abs(z-q.z)<q.d/2+.28):!plots.some(q=>q.home&&abs(x-q.x)<6.85&&abs(z-q.z)<6.85)
@@ -74,6 +75,29 @@ let t=new T.CanvasTexture(a);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(...re
 return new T.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.045,roughness:1})}
 
 const block=(x,y,z,w,h,d,color,...rest)=>box(color,x,y,z,w,h,d,...rest)
+if(site?.i===4){
+let map=new T.CanvasTexture(terminalSign());map.colorSpace=T.SRGBColorSpace
+const sign=new T.Mesh(new T.PlaneGeometry(14,1.53),new T.MeshBasicMaterial({map}))
+sign.position.set(-12,5.35,17.11);sign.rotation.y=pi;scene.add(sign)}
+const vehicles=[],paints=new Map()
+for(let b of site?.fleet||[]){
+const root=group(scene),{w,d,h}=b,r=h*.137
+vehicles.push([b,root])
+root.rotation.y=b.dir===1?0:pi
+box(b.color,0,(h+.32)/2,0,w-.03,h-.32,d-.03,root)
+box('#e6e4d7',-.35,h+.065,0,w*.53,.14,d*.73,root)
+for(let j=0;j<4;j++){
+let key=b.k*4+j,s=j%2?-1:1
+if(!paints.has(key)){
+let map=new T.CanvasTexture(livery(b,j));map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+paints.set(key,new T.MeshBasicMaterial({map}))}
+let panel=new T.Mesh(new T.PlaneGeometry(j<2?w:d,h-.32),paints.get(key))
+panel.position.set(j<2?0:w*.5*s,(h+.32)/2,j<2?d*.5*s:0)
+panel.rotation.y=[0,pi,pi/2,-pi/2][j];root.add(panel)}
+for(let s of [-1,1])for(let x of [-w*.32,w*.32]){
+tube('#15202b',x,r,s*d*.465,2*r,.3,2*r,root,pi/2)
+tube('#b3bfc1',x,r,s*(d*.465+.16),r,.05,r,root,pi/2)}
+}
 const glass=new Map(),windows=[],flow={value:0}
 if(site?.i===7){
 const strip=new T.PlaneGeometry(9,162,1,162)
@@ -284,6 +308,7 @@ let lastW=0,lastH=0
 const pins=new Map()
 function draw(f){
 let {W,H,p,yaw,t,actors,focus,say,night}=f,nearWall=false
+for(let [b,root] of vehicles)root.position.set(b.x,0,b.z)
 flow.value=t
 if(lastW!==W||lastH!==H){render.setPixelRatio(Math.min(1.45,devicePixelRatio));render.setSize(W,H,false);lastW=W;lastH=H}
 cam.aspect=W/H;cam.clearViewOffset();cam.fov=55;cam.near=.055
@@ -297,7 +322,7 @@ cam.lookAt(focus.x,1.68,focus.z)
 cam.setViewOffset(W,H,W/2-x,H/2-y,W,H)
 }else{
 let range=4.65,X=p.x+cos(yaw)*f.offset,Z=p.z+sin(yaw)*f.offset
-for(let b=.4;b<4.7;b+=.18)if(!clearPath(X-b*sin(yaw),Z+b*cos(yaw))){range=Math.max(.32,b-.25);break}
+for(let b=.4;b<4.7;b+=.18)if(!clearPath(X-b*sin(yaw),Z+b*cos(yaw),true)){range=Math.max(.32,b-.25);break}
 nearWall=range<1.8;cam.position.set(X-range*sin(yaw),2.19,Z+range*cos(yaw))
 cam.lookAt(X+3*sin(yaw),1.43,Z-3*cos(yaw))}
 cam.updateProjectionMatrix()
