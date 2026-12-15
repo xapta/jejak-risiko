@@ -402,7 +402,11 @@ for(let a of actors.slice(1)){c.fillStyle=a.i<12?'#f7f5ea':'#b9ceab';c.beginPath
 if(zone>=0){
 for(let [k,s] of stops.entries()){c.fillStyle=done(k)?'#76ebc7':'#ffc455';c.fillRect(s.x-2,s.z-2,4,4)}
 for(let x of [-55,55]){c.fillStyle='#fff';c.fillRect(x-1,-4,2,8)}}
-if(target){let [x,z]=target;c.strokeStyle='#e3ff63';c.lineWidth=1.4;c.beginPath();c.moveTo(p.x,p.z);let X=Math.round(p.x/24)*24,Z=Math.round(p.z/24)*24;if(Math.abs(X-p.x)<Math.abs(Z-p.z)){c.lineTo(X,p.z);c.lineTo(X,z)}else{c.lineTo(p.x,Z);c.lineTo(x,Z)}c.lineTo(x,z);c.stroke();c.fillStyle='#e3ff63';c.beginPath();c.arc(x,z,3,0,7);c.fill()}
+if(target){let [x,z]=target;c.strokeStyle='#e3ff63';c.lineWidth=1.4;c.beginPath();c.moveTo(p.x,p.z);let X=Math.round(p.x/24)*24,Z=Math.round(p.z/24)*24;if(zone>=0&&goal===1&&p.z>=-8&&p.z<=3&&p.x>=3&&p.x<=21){c.lineTo(x,z)}else if(Math.abs(X-p.x)<Math.abs(Z-p.z)){c.lineTo(X,p.z);c.lineTo(X,z)}else{c.lineTo(p.x,Z);c.lineTo(x,Z)}c.lineTo(x,z);c.stroke();c.fillStyle='#e3ff63';c.beginPath();c.arc(x,z,3,0,7);c.fill()}
+if(site){
+let {x,z}=site.kkmp;c.save();c.translate(x,z);c.rotate(yaw)
+c.fillStyle='#95172a';c.fillRect(-11,-4.7,22,9.4)
+c.fillStyle='#fff';c.textAlign='center';c.font='bold 6.5px Arial';c.fillText('KKMP',0,2.25);c.restore()}
 c.restore();c.fillStyle='#13322c';c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.moveTo(200,181);c.lineTo(214,215);c.lineTo(200,209);c.lineTo(186,215);c.closePath();c.fill();c.stroke();c.fillStyle='white';c.font='bold 23px Arial';c.fillText('U',192-165*sin(yaw),207-165*cos(yaw))}
 function tick(dt){
 if(S.ch===5&&S.k<=5&&!side()){
@@ -522,12 +526,14 @@ goal=k;let {x,z,id}=stops[k];target=[x,z];who=id;orient()
 let r=regions[zone]
 $('job').innerHTML='<small><b>BAB '+r[0]+' • '+r[3].toUpperCase()+'　'+score(zone)+'/8</b></small><h2>'+stopName(k)+'</h2><div id=route></div>'
 $('tip').textContent=''}
-function stopName(k){return k<6?'Diskusi '+(k+1)+' · '+actorName(stops[k].id):k===6?tasks[zone][0]:'Uji kasus · '+M[zone][3]}
+function stopName(k){return k===1?'Diskusi 2 · '+actorName(stops[k].id)+' di KKMP':k<6?'Diskusi '+(k+1)+' · '+actorName(stops[k].id):k===6?tasks[zone][0]:'Uji kasus · '+M[zone][3]}
 function placeStart(){releaseControls();p.set(stops[goal].startX,0,stops[goal].startZ);orient();zoneGather()}
 function visit(k){track(k);closePanel();p.set(target[0],0,target[1]+2.8);yaw=0;zoneGather();activity(k)}
+function toCoop(){track(1);closePanel();placeStart()}
 function board(){
 let [roman,page,title,district]=regions[zone]
 panel('BAB '+roman+'　 /　 '+district+'　 /　 HLM. '+page,title,'<p>Enam diskusi dari Buku Ajar, satu praktik dan satu uji kasus. Jawab kedua pertanyaan dengan benar untuk menuntaskan setiap diskusi.</p><small>'+score(zone)+'/8 SELESAI　·　PILIH UNTUK LANGSUNG KE LOKASI</small>')
+btn('Kunjungi KKMP · Temui '+actorName(stops[1].id),toCoop)
 stops.forEach(({x,z},k)=>btn((done(k)?'✓ ':k===goal?'◆ ':'○ ')+stopName(k)+'　· '+Math.round(Math.hypot(x-p.x,z-p.z))+' m'+(k<6?'　·　'+lessons[zone][k].title:''),()=>visit(k),k===goal))
 grid([['Berkas kasus',()=>dossier(board)],['Jalan kaki',closePanel],['← Bab '+regions[(zone+9)%10][0],()=>enter((zone+9)%10)],['Bab '+regions[(zone+1)%10][0]+' →',()=>enter((zone+1)%10)]])
 btn('Peta semua bab',atlas)}
@@ -568,7 +574,7 @@ function ask(){
 const n=review.length,[q,opts,key,why]=lesson.items[n],order=orders[n]
 let prior=n?'<details class="prior"><summary>'+review[0].status+' · Lihat pembahasan pertama</summary>'+review[0].html+'</details>':''
 const source=n?'Penerapan':lesson.source
-panel('BAB '+regions[c][0]+'　 /　 '+(exam?'UJI KASUS':'DISKUSI '+(k+1)+'　·　'+(n+1)+' DARI 2'),actorName(i),'<div class=mini>'+jobTitle(i)+'</div><div class=mini>Buku Ajar · '+source+' · Materi hlm. '+lesson.ref+'</div>'+prior+questionBox(q)+'<small>PILIH JAWABAN AHMAD</small>')
+panel('BAB '+regions[c][0]+'　 /　 '+(exam?'UJI KASUS':'DISKUSI '+(k+1)+'　·　'+(n+1)+' DARI 2'),actorName(i),'<div class=mini>'+jobTitle(i)+(k===1?' · Gerai KKMP Merah Putih':'')+'</div><div class=mini>Buku Ajar · '+source+' · Materi hlm. '+lesson.ref+'</div>'+prior+questionBox(q)+'<small>PILIH JAWABAN AHMAD</small>')
 focusOn(i,q);readQuestion(q,i)
 let locked=false
 order.forEach((j,pos)=>{
@@ -595,6 +601,10 @@ const order=[first[c],...poses.filter(a=>a!==first[c])]
 for(let [k,s] of stops.entries()){
 let prev=stops.find(t=>t.id===s.id)
 if(prev!==s){Object.assign(s,prev);continue}
+if(k===1){
+let {meetX,meetZ}=site.kkmp
+Object.assign(s,{x:meetX,z:meetZ,startX:meetX,startZ:-.95,pose:'wave',side:0,partner:-1})
+continue}
 let sign=Math.abs(s.x)===48?-Math.sign(s.x):(k+c)%2?1:-1
 s.pose=order[k%order.length]
 if(s.pose==='sell'&&![0,1,2,5,6,8].includes(c))s.pose='read'
