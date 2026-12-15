@@ -21,56 +21,20 @@ for(let s of [-1,1]){
 trees.push({x:x+8.5*s,z:z+3.6*s,h:4.8+random()*1.8,palm:id%4===0})
 trees.push({x:x-2.9*s,z:z+8.35*s,h:5.1+random()*1.7,palm:false})
 if(park)trees.push({x:x+s*4,z:z-s*3,h:6.6,palm:true})}}
-const original=plots.map(q=>({...q}))
+import {venue} from './venues.js'
 let district=null
-function landmark(i,x,z,tone){
-const parts=[],stone='#e2e2d9',steel='#314658'
-const slab=(a,y,b,w,h,d,col=tone)=>parts.push([x+a,y,z+b,w,h,d,col])
-slab(0,.55,0,7,.6,7,stone)
-switch(i){
-case 0: // Balai pelayanan
-for(let a=-3;a<=3;a+=1.5)slab(a,3,0,.55,5,2,stone)
-slab(0,5.6,0,7.6,.55,3);slab(0,6.1,0,5,.5,2,steel);break
-case 1: // Simpang bertingkat
-for(let a of [-2,2]){slab(a,3,0,.8,6,.8,steel);slab(0,4+a,0,9,.6,2);slab(0,4+a,0,2,.65,9,stone)}break
-case 2: // Peti distribusi
-for(let a=0;a<4;a++)for(let j=0;j<4-a;j++)slab(j*1.65-2.5,1.6+a*1.55,0,1.58,1.46,3,(j+a)%2?tone:steel);break
-case 3: // Ambang eksposur
-for(let j=1;j<=5;j++)slab(j*1.3-4,.85+j*.86,0,1.15,j*1.72,2,j<4?steel:tone)
-slab(0,6,1.2,8,.25,.25,'#e55334');break
-case 4: // Observatorium
-slab(0,5,0,1.2,9,1.2,steel)
-for(let h of [7,9])slab(0,h,0,5,.45,5)
-slab(0,8,0,4,1.6,4,stone);slab(0,11,0,.18,4,.18);break
-case 5: // Timbangan kas
-slab(0,4,0,.55,7,.55,steel);slab(0,7,0,7,.34,.5)
-for(let a of [-2.7,2.7]){slab(a,5,0,.1,4,.1,stone);slab(a,3,0,2.5,.42,2.5)}break
-case 6: // Kios pasar
-for(let a of [-3,3])for(let b of [-2,2])slab(a,2.4,b,.25,4.5,.25,steel)
-for(let a=-4;a<=4;a++)slab(a,4.7,0,.98,.4,6,a%2?tone:stone)
-slab(0,1.5,1.8,6.4,1.4,.9);break
-case 7: // Matriks risiko
-for(let a=0;a<5;a++)for(let b=0;b<5;b++)slab(a*1.32-2.64,1.58+b*1.32,0,1.24,1.24,1,[tone,'#fec456','#ed7852'][Math.floor((a+b)/3)]);break
-case 8: // Panel energi
-for(let a of [-2,2]){slab(a,3,0,.25,5,.25,steel);for(let j=-2;j<=2;j++)slab(a,5-j*.24,j,3.85,.2,.94,j%2?steel:tone)}break
-case 9: // Buku register
-for(let j=0;j<7;j++)slab(0,1.23+j*.86,0,7-j*.4,.76,3.6,j%2?stone:tone)
-}
-return parts}
+export let site=null
 export function layout(i,r){
 district=r;seed=913+31*(i+1)
-plots.forEach((q,j)=>{
-Object.assign(q,original[j]);q.parts=[];if(i<0)return
-let central=abs(q.x)===12&&abs(q.z)===12
-let kind=central&&q.z<0?r[4]:(j*5+Math.floor(j/6)*2+i*7)%12
-let park=central?q.z<0&&q.x*(i%2?1:-1)>0:
-[i%6, (i+3)%6].includes(j%6)&&j%3===i%3||((j*7+i*11)%19<2)
-if(central&&park)q.parts=landmark(i,q.x,q.z,r[5])
-Object.assign(q,{kind,home:!park,name:kind===r[4]?r[3].toUpperCase():names[kind],h:kind===r[4]?18+i*3:11+((kind*11+i*7)%34)})})}
-export function clearPath(x,z){return abs(x)<59&&abs(z)<59&&!plots.some(q=>q.home?abs(x-q.x)<6.85&&abs(z-q.z)<6.85:q.parts?.length&&abs(x-q.x)<4&&abs(z-q.z)<4)}
+site=i<0?null:venue(i)
+}
+export function clearPath(x,z){
+if(abs(x)>=59||abs(z)>=59)return false
+return site?!site.walls.some(q=>abs(x-q.x)<q.w/2+.28&&abs(z-q.z)<q.d/2+.28):!plots.some(q=>q.home&&abs(x-q.x)<6.85&&abs(z-q.z)<6.85)
+}
 export function createWorld(canvas){
 let gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
-if(!gl)return ruralCanvas(canvas,plots,trees,style)
+if(!gl)return ruralCanvas(canvas,plots,trees,style,site,clearPath)
 const render=new T.WebGLRenderer({canvas,context:gl,antialias:true})
 render.shadowMap.enabled=true;render.shadowMap.type=T.PCFSoftShadowMap
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(52,1,.055,420),light=new T.DirectionalLight(0xffe1ab,2.3)
@@ -85,6 +49,11 @@ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h
 void main(){vec3 d=normalize(ray);float y=max(d.y,0.);vec2 p=d.xz/(y+.01)*1.35;float clouds=n(p)*.52+n(p*2.3)*.26+n(p*4.9)*.16+n(p*8.)*.06;
 vec3 c=mix(vec3(.99,.92,.72),vec3(.13,.52,.78),smoothstep(.0,.54,y));c=mix(c,vec3(1.,.976,.91),smoothstep(.51,.77,clouds)*.9);
 float a=length(d-normalize(vec3(-.54,.4,-1.)));c+=vec3(1.,.86,.46)*(.064/(.05+a)+1.-smoothstep(.038,.042,a));gl_FragColor=vec4(mix(vec3(.085,.144,.24),c,sunny),1.);}`}))
+if(site){
+let colors=site.sky.map(c=>new T.Color(c))
+sky.material.uniforms.zenith={value:colors[0]};sky.material.uniforms.horizon={value:colors[1]}
+sky.material.fragmentShader='uniform vec3 zenith;uniform vec3 horizon;'+sky.material.fragmentShader.replace('vec3(.99,.92,.72),vec3(.13,.52,.78)','horizon,zenith').replace('vec3(.085,.144,.24)','mix(horizon,zenith,smoothstep(.0,.55,y))')
+}
 scene.add(sky)
 const cube=new T.BoxGeometry(),ball=new T.SphereGeometry(1,16,12),can=new T.CylinderGeometry(.5,.5,1,12),leaf=new T.IcosahedronGeometry(1,1),cone=new T.ConeGeometry(1,1,8),materials=new Map(),batches=new Map()
 function mat(c){if(c.isMaterial)return c;if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.88}));return materials.get(c)}
@@ -104,10 +73,25 @@ let t=new T.CanvasTexture(a);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(...re
 return new T.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.045,roughness:1})}
 
 const block=(x,y,z,w,h,d,color,...rest)=>box(color,x,y,z,w,h,d,...rest)
+const glass=new Map(),windows=[]
+if(site){
+const {ground,tiles,parts,i}=site
+const emissions=new Map()
+function paint(c){
+if(!['#45e4fa','#ffb144','#fff3b0','#246298'].includes(c))return c
+if(!emissions.has(c))emissions.set(c,new T.MeshBasicMaterial({color:c}))
+return emissions.get(c)}
+block(0,-.09,0,212,.16,212,surface(ground,'road',[26,26]))
+for(let [n,{x,z,w,d,c}] of tiles.entries())block(x,-.006+n*.00025,z,w,.017,d,c)
+for(let {x,y,z,w,h,d,c,shape} of parts){
+if(shape==='oval')orb(paint(c),x,y,z,w/2,h/2,d/2)
+else if(shape==='round')tube(paint(c),x,y,z,w,h,d)
+else block(x,y,z,w,h,d,paint(c))}
+if(i===3||i===7)skyLight.color.set(i===3?'#fff3e2':'#a4daff')
+}else{
 const asphalt=surface('#454d55','road',[30,30])
 block(0,-.15,0,208,.24,208,asphalt)
 const lit=new T.MeshBasicMaterial({color:0xffe3a1}),white='#e5e4d7',black='#203343',steel='#687985',gold='#cf9b52'
-const glass=new Map(),windows=[]
 function facade(q){
 if(!glass.has(q.kind)){
 let textures=[false,true].map(n=>{let t=new T.CanvasTexture(frontage(q,n));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})
@@ -147,7 +131,6 @@ for(let j=0;j<4;j++)block(x+1.75*s,.47,z+s*(8.24+j*.14),2,.1,.12,'#a4734b')
 }
 if(!home){
 block(x,.1,z,13,.19,13,'#74945a');block(x,.16,z,7,.24,7,'#e4ddd1');block(x,.31,z,6.4,.04,6.4,'#60999f')
-if(q.parts?.length){for(let part of q.parts)block(...part);continue}
 tube(white,x,1.04,z,.65,2,.65);tube(white,x,2,z,2.5,.16,2.5)
 continue}
 block(x,h/2,z,w*2,h,w*2,facade(q))
@@ -171,10 +154,11 @@ block(x,.22,z,1.16,.42,1.18,steel);block(x,.44,z,1.06,.055,1.08,'#38352c')
 tube('#695346',x,h*.37,z,.19,h*.74,.19)
 for(let j=0;j<11;j++){let a=j*2.4;piece(leaf,['#2c5940','#477046','#688848'][j%3],x+sin(a)*.64,h*.74+random()*1.13-.52,z+cos(a)*.63,.91,.96,.93)}
 }
+}
 if(district){
 let accent=new T.MeshBasicMaterial({color:district[5]})
 for(let x of [-55,55]){
-for(let z of [-3,3]){block(x,2.6,z,.6,5.2,.6,steel);block(x,2.55,z,.66,4.8,.23,accent)}
+for(let z of [-3,3]){block(x,2.6,z,.6,5.2,.6,'#687985');block(x,2.55,z,.66,4.8,.23,accent)}
 block(x,5.1,0,.75,.55,6.6,accent)
 for(let j=-2;j<=2;j++)block(x+j*.9,.025,0,.2,.03,5,accent)}
 }
@@ -246,10 +230,11 @@ for(let b=.4;b<4.7;b+=.18)if(!clearPath(p.x-b*sin(yaw),p.z+b*cos(yaw))){range=Ma
 nearWall=range<1.8;cam.position.set(p.x-range*sin(yaw),2.19,p.z+range*cos(yaw))
 cam.lookAt(p.x+3*sin(yaw),1.43,p.z-3*cos(yaw))}
 cam.updateProjectionMatrix()
-sky.material.uniforms.sunny.value=night?0:1;scene.fog.color.set(night?'#2a3748':'#c9d8e0')
+sky.material.uniforms.sunny.value=night?0:1;scene.fog.color.set(site?site.sky[1]:night?'#2a3748':'#c9d8e0')
 for(let {m,textures} of windows){m.map=m.emissiveMap=textures[night?1:0];m.emissiveIntensity=night?.78:.28}
 light.position.set(cam.position.x-29,48,cam.position.z+20);light.target.position.copy(cam.position)
 light.intensity=night?.47:2.35;skyLight.intensity=night?.93:1.83
+if(site?.i===3||site?.i===7)skyLight.intensity=2.25
 for(let o of rigs.values())o.root.visible=false
 for(let a of actors)if(focus?a===focus:(!nearWall||a.i!==-1)&&Math.hypot(a.x-p.x,a.z-p.z)<27)avatar(a,t,a===focus&&say,a===focus)
 for(let pin of pins.values())pin.visible=false
