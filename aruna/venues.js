@@ -1,8 +1,8 @@
 // Dimensions in metres. One scene description for WebGL and the lightweight renderer.
 export function venue(i){
 const parts=[],tiles=[],walls=[],signs=[-1,1],wood='#884927',cream='#fff0c9',brass='#dbab57',iron='#273447',sea='#369da5',red='#b7422f',teal='#246571',neon='#45e4fa'
-const ground=['#d7bfa4','#ba8b73','#8fa858','#d6bd96','#bcae99','#bbac96','#c88e5f','#99bc5a','#75a34b','#bac6c8'][i]
-const lane=['#f3dfbf','#d5b58f','#d9b477','#cc9568','#e7d9c2','#8a9398','#edc486','#e2bd80','#e2c496','#ebdfc9'][i]
+const ground=['#abb6b6','#ba8b73','#8fa858','#d6bd96','#bcae99','#bbac96','#c88e5f','#99bc5a','#75a34b','#bac6c8'][i]
+const lane=['#ddd8c5','#d5b58f','#d9b477','#cc9568','#e7d9c2','#8a9398','#edc486','#e2bd80','#e2c496','#ebdfc9'][i]
 const sky=[['#549ccf','#ffdfaa'],['#418ed6','#fceec9'],['#5ca9be','#fbeba6'],['#51a7df','#ffedc3'],['#419cdb','#ffeabb'],['#2989bc','#cbf7f7'],['#5dadd7','#fff1cd'],['#459cd9','#fff4ce'],['#72bfe4','#ffebb5'],['#489ed1','#ffebc2']][i]
 const box=(x,y,z,w,h,d,c,shape='box')=>parts.push({x,y,z,w,h,d,c,shape})
 const oval=(...a)=>box(...a,'oval'),post=(x,z,h,w,c)=>box(x,h/2,z,w,h,w,c,'round')
@@ -40,17 +40,23 @@ tile(x,z,size*.8,size*.8,'#dfba89')
 box(x,.65,z,size*.56,1.3,1.65,wood);solid(x,z,size*.56,1.65)
 for(let s of signs)for(let j=-2;j<=2;j++){
 let X=x+j*size*.11;box(X,.39,z+s*1.6,.78,.78,.78,teal);box(X,1,z+s*1.96,.78,.79,.11,teal)}}
-function museum(x,z){
-solid(x,z,15,12);box(x,4,z,14,8,10,'#e7c79d')
-for(let s of signs){
-box(x,4,z+s*5.1,4.5,7,.2,teal)
-for(let j=-3;j<=3;j++){
-let X=x+j*2.12,Z=z+s*6
-post(X,Z,7.5,.73,cream)
-for(let y of [.4,7.25])box(X,y,Z,1.14,.55,1.14,brass)}}
-box(x,7.8,z,15.5,.66,13.6,cream)
-for(let k=0;k<5;k++)box(x,8.2+k*.31,z,15-k*2.7,.34,13,cream)
-oval(x,9,z,9,8,9,'#358582');box(x,13.2,z,.38,2,.38,brass,'round')}
+function concourse(x,z){
+solid(x,z,18,12)
+box(x,4,z,17.8,8,10,'#206681')
+for(let side of signs){
+for(let j=-4;j<=4;j++){
+let X=x+j*2
+box(X,4,z+side*5.05,.1,8,.16,cream)
+box(X,6.4,z+side*5.14,1.89,1.73,.07,'#58a6bd')}
+box(x,3.7,z+side*5.21,18,.34,.34,'#ec992e')
+box(x,3.2,z+side*5.97,18,.16,2.3,teal)
+for(let k of signs){
+box(x+k*1.12,1.5,z+side*5.2,2.18,3,.12,iron)
+post(x+k*7,z+side*6,3.2,.23,cream)}}
+for(let j=-5;j<=5;j++){
+box(x+j*1.8,8.6+.63*Math.cos(j*.76),z,1.85,.65,13.4,cream)
+box(x+j*1.8,8.23+.63*Math.cos(j*.76),z,1.85,.22,13.4,teal)}
+}
 function garden(x,z,n){
 tile(x,z,15,13,sea)
 for(let a of signs){
@@ -78,7 +84,7 @@ for(let s of signs){
 if(i===5)tile(s*76,0,30,170,sea)
 for(let j=-7;j<=7;j++){
 let a=j*9
-if([1,2,8,9,0,6].includes(i)){tree(a,s*65,7+Math.cos(j)*2,i===8);tree(s*65,a,8+Math.sin(j)*2,i===8)}
+if([1,2,8,9,6].includes(i)){tree(a,s*65,7+Math.cos(j)*2,i===8);tree(s*65,a,8+Math.sin(j)*2,i===8)}
 if(i===2||i===8)oval(a,-3,s*82,31,22+Math.sin(a)*11,29,'#4b8064')
 if(i===4||i===9){tree(a,s*65,6+j%3);box(a,6,s*73,8,19+11*Math.cos(j*42),7,j%2?'#769aaa':'#b5cbd1')}
 }}
@@ -112,8 +118,18 @@ n++
 if(a===0&&b===-1){cooperative();continue}
 switch(i){
 case 0:
-if(inner||n%3===0)museum(x,z)
-else{tree(x-4,z,7);tree(x+4,z,6);post(x,z,2,2,cream);oval(x,3.3,z,2.5,2.5,2.5,brass);solid(x,z,2,2)}break
+if(z===-12&&x!==60&&x!==-60)concourse(x,z)
+if(z===12&&Math.abs(x)===36){
+if(x<0){x=-12;z=-30}
+solid(x,z,6,6);post(x,z,15,3.6,cream)
+for(let j=0;j<4;j++)box(x,13+j*.5,z,4+j,.55,4+j,cream)
+box(x,16,z,7.2,2.7,7.2,teal)
+for(let s of signs)for(let j=-3;j<=3;j+=2){
+box(x+j,16,z+s*3.62,.13,2.7,.16,iron)
+box(x+s*3.62,16,z+j,.16,2.7,.13,iron)}
+box(x,17.6,z,8,.55,8,cream);post(x,z,21,.17,iron);oval(x,21,z,.4,.4,.4,red)}
+if(z===12&&Math.abs(x)===12){tree(x+3,z+2,7);tree(x-3,z,6)}
+break
 case 1:
 if(!inner&&n%3)terrace(x,z,16,9,6.4,cream)
 else{tree(x+5,z,6);tree(x-5,z,7);tile(x,z,16,12,'#498486')
@@ -164,7 +180,26 @@ break
 }}
 if(i===1){for(let s of signs){post(s*5,-7,8,.16,iron);box(s*5+1.33,7.6,-7,2.7,.76,.07,red);box(s*5+1.33,6.84,-7,2.7,.76,.07,'#ffffff')}
 terrace(0,-62,36,5,9,cream)}
-if(i===0){for(let s of signs)post(s*5,-6,7,.7,i===0?cream:wood);roof(0,7,-6,13,5,i===0?teal:red)}
+const flights=i===0?airTraffic():[]
+if(i===0){
+for(let s of signs){
+tile(0,s*68,208,17,'#404959')
+tile(0,s*38,190,9,'#64717b')
+tile(0,s*38,190,.16,'#ffc746')
+for(let e of signs){
+tile(0,s*68+e*7.6,204,.22,cream)
+for(let j=-12;j<=12;j++)box(j*7,.13,s*68+e*7.91,.46,.26,.46,'#fff3b0')}
+for(let j=-12;j<=12;j++)tile(j*8,s*68,4,.24,cream)
+for(let k of signs)for(let j=-4;j<=4;j++)tile(k*51,s*68+j*1.45,7,.75,cream)
+for(let j=-3;j<=3;j++){let x=j*17
+tile(x,s*51,12,11,'#536877')
+for(let k of signs)tile(x+2*k,s*51,.75,6,cream)
+tile(x,s*51,4,.75,cream)}
+for(let j=-5;j<=5;j++)oval(j*21,-3,s*112,42,28+Math.sin(j*2.31)*17,32,'#65938d')}
+for(let j of [-36,-12,12,36])for(let s of signs){
+box(j,1,s*29,.26,2,.26,iron)
+box(j,2,s*29,3,.35,.36,'#fff3b0')}
+}
 if(i===5){for(let s of signs)post(s*6,-10,11,.8,'#efad25');box(0,11,-10,17,1.2,1,'#efad25')}
 if(i===7){
 for(let j=0;j<46;j++){
@@ -322,7 +357,7 @@ solid(x,z,4,.75)}
 for(let a of signs)post(x+a*5,8,3.1,.19,iron)}
 for(let z of [7,-29,31])tile(0,z,126,.28,'#ffbf39')
 }
-return {i,parts,tiles,walls,ground,sky,kkmp,bend,fleet,zoo,rail,carts}
+return {i,parts,tiles,walls,ground,sky,kkmp,bend,fleet,zoo,rail,carts,flights}
 }
 function bend(z){return -14-2.35*Math.sin(.094*z)-.65*Math.sin(.18*z)}
 // River and bridge footprints are also used by navigation.
@@ -423,13 +458,13 @@ for(let j=0;j<4;j++)rect(63,171+j*8,130,5,ink)
 for(let x of [9,203]){rect(x,170,44,34,ink);rect(x+4,175,36,18,front?'#fffbd0':'#ff3524')}
 rect(102,213,52,15,'#ffca33')}
 return a}
-export function terminalSign(station=false){
+export function terminalSign(station=false,airport=false){
 const a=document.createElement('canvas');a.width=1024;a.height=112
 let c=a.getContext('2d')
 c.fillStyle='#12384a';c.fillRect(0,0,1024,112)
 c.fillStyle='#ffbf37';c.fillRect(0,0,148,112)
 c.textAlign='center';c.font='bold 68px sans-serif';c.fillStyle='#12384a';c.fillText('01',74,81)
-c.fillStyle='white';c.fillText(station?'STASIUN ARUNA':'TERMINAL ARUNA',584,81,808)
+c.fillStyle='white';c.fillText(airport?'BANDARA ARUNA':station?'STASIUN ARUNA':'TERMINAL ARUNA',584,81,808)
 return a}
 
 // Models face local +X. Each ellipsoid belongs to a moving body segment.
@@ -645,3 +680,117 @@ c.strokeStyle='#ffdc96';c.lineWidth=3;c.strokeRect(5,5,502,78)
 c.fillStyle='#fff9dd';c.font='bold 55px sans-serif';c.textAlign='center'
 c.fillText(q.name.toUpperCase(),256,63,470)
 return a}
+
+// Local axes: nose +X, height +Y, wingspan Z. Dimensions are radii.
+function aircraft(k){
+const parts=[],white='#f8f5e7',blue='#0d536f',sky='#4ed6e4',ink='#162238',red='#cf3438',gold='#ffb230',wood='#8c4221',silver='#a4b5c2'
+const put=(x,y,z,w,h,d,c,m='')=>parts.push({x,y,z,w,h,d,c,m})
+const pair=[-1,1]
+function rotor(x,y,z,r){
+put(x,y,z,.15,.31,.15,ink)
+for(let n=0;n<4;n++)for(let j=1;j<=6;j++)put(x,y+.13,z,r*.112,.036,r*.112,ink,[n,j*r/6])}
+function wheels(len,r){
+for(let a of pair)for(let b of pair)put(a*len,-.74,b*.81,r,r,.18,ink)}
+function wings(len,c,sweep){
+for(let s of pair)for(let n=0;n<14;n++){
+let f=n/14
+put(-sweep*f,.14*f,s*(.68+len*f),len*(.28-.19*f),.15,len*.087,n===13?gold:c)}}
+if([0,1,7].includes(k)){
+let jet=k===1,shuttle=k===7,C=jet?'#71869a':white,A=shuttle?ink:jet?'#3d536e':'#06889b',L=jet?6:shuttle?7:9
+put(0,0,0,L,jet?.87:1.28,1.28,C)
+put(L*.6,.61,0,L*.19,.64,.91,ink)
+put(L*.84,-.1,0,L*.19,.51,.71,C)
+wings(jet?5:shuttle?6:8,C,jet?4:3)
+for(let n=0;n<8;n++)put(-L*.68-.32*n,.18+n*.41,0,1.67-.13*n,.54,.19,n===6?gold:A)
+put(-L*.76,.51,0,1.36,.13,3.3,A)
+for(let s of pair){
+if(k===0){
+put(0,-.29,s*.78,7.35,.2,.56,A)
+for(let j=-9;j<=9;j++){let x=j*.62;put(x,.35,s*1.22*Math.sqrt(1-(x/L)**2),.17,.22,.12,ink)}
+put(.12,-.81,3.62*s,1.94,.77,.76,A)
+put(1.57,-.82,3.62*s,.32,.57,.58,ink)}
+if(shuttle){put(-2.6,-.26,s*1.06,4.6,.67,.64,white);put(-6.78,-.26,s*1.06,.71,.63,.63,ink)}}
+if(shuttle)put(0,-.8,0,6.25,.57,1,ink)
+for(let a of [-3,3])for(let s of pair){
+put(a,-1.17,s*.58,.09,.58,.09,silver)
+put(a,-1.73,s*.58,.38,.38,.21,ink)}
+}else if(k===2){
+put(0,0,0,2.59,1.34,1.28,red);put(1,.29,0,1.75,1.02,1.21,blue)
+put(-3.62,.18,0,3.72,.34,.39,red);put(-6.69,.93,0,.46,1.35,.18,red)
+put(0,1.45,0,.16,.66,.16,ink);rotor(0,2.02,0,5.49)
+for(let s of pair){put(.05,-1.57,s,2.54,.1,.13,ink);for(let a of pair)put(a,-1.14,s*.91,.11,.54,.13,ink)}
+}else if(k===3){
+put(0,0,0,10,3.03,3.03,'#ffe4ac');put(0,-.53,0,10,.48,3.05,red)
+put(-8.17,.1,0,1.64,3.54,.25,blue);put(-8,0,0,1.91,.18,4.6,blue)
+put(.6,-3,0,2.72,.8,1.15,blue)
+for(let s of pair)for(let j=-2;j<=2;j++)put(.62+j*.68,-3.12,s*1.06,.23,.23,.13,sky)
+}else if([4,5,6].includes(k)){
+let C=k===4?gold:k===5?'#2988ce':'#853ce8'
+put(0,0,0,2.81,.72,1.31,C);put(.12,.62,0,1.65,.83,1.13,ink)
+put(.22,.77,0,1.34,.7,1.14,blue)
+if(k===4)for(let a of pair){
+put(a*1.34,.61,0,.23,.15,2.98,white)
+for(let b of pair)rotor(a*1.34,.82,b*2.72,1.22)}
+if(k===5){wings(4.45,white,1);wheels(1.65,.46);put(-2.3,.6,0,.75,1,.1,red)}
+if(k===6)for(let a of pair)for(let b of pair){put(a*1.5,-.3,b*1.12,.82,.27,.51,ink);put(a*1.5,-.54,b*1.12,.7,.13,.42,sky)}
+}else if(k===8){
+put(0,0,0,4.8,.84,4.8,silver);put(0,.74,0,2.41,1.66,2.41,blue)
+put(0,-.48,0,4.16,.49,4.16,'#603a9d')
+for(let j=0;j<18;j++)put(0,-.24,0,.29,.2,.29,j%2?sky:gold,['light',j])
+}else if(k===9){
+put(0,0,0,6.59,1.69,1.86,wood);put(0,.64,0,6.67,.62,1.99,gold)
+for(let s of pair)for(let j=-4;j<=4;j++)put(j,0,s*1.78*Math.sqrt(1-j*j/44),.23,.23,.23,ink)
+for(let x of [-3,1.71]){
+let h=x<0?8:6.4
+put(x,h/2,0,.14,h/2,.14,wood)
+for(let j=0;j<2;j++){put(x+.27,2.84+j*h*.36,0,1.97,h*.17,.55,white);put(x,3+j*h*.36+h*.16,0,2.18,.1,.1,wood)}
+put(x-.91,h,0,1.14,.62,.1,ink);put(x-.93,h,.1,.29,.31,.14,white)}
+}else if(k===10){
+for(let j=-11;j<=11;j++){
+put(j*.22,0,0,.24,.093,1.43,Math.abs(j)>9?gold:red,'silk')
+put(j*.22,.08,0,.22,.068,1.04,Math.abs(j)%4?blue:gold,'silk')
+for(let a of pair)put(j*.22,0,a*1.37,.25,.11,.1,gold,'silk')}
+for(let j=-5;j<=5;j++)for(let a of pair)put(2.64*a,-.09,j*.24,.29,.09,.06,gold,'silk')
+}else{
+for(let q of animal(10))put(q.x+2.4,q.y-1.5,q.z,q.w,q.h,q.d,q.c,q.joint)
+put(-2.42,0,0,2,.91,1.2,red);put(-2.42,1.64,0,1.86,.58,1.27,gold)
+for(let a of pair)for(let b of pair){
+put(-2.42+a*1.16,-.6,b*1.09,.79,.79,.18,wood);put(-2.42+a*1.16,-.6,b*1.23,.45,.45,.11,gold)
+put(-2.42+a*1.28,1,b*.89,.1,.8,.1,gold)}
+put(.27,-.21,0,1.72,.094,.1,wood)}
+return parts}
+
+function airTraffic(){
+const names=['Pesawat komersial','Jet tempur','Helikopter','Zeppelin','Taksi terbang (eVTOL)','Mobil terbang (Terrafugia)','Hovercar','Pesawat ulang-alik','Piring terbang (UFO)','Kapal bajak laut terbang','Permadani terbang','Kereta kuda bersayap']
+return names.map((label,k)=>{
+const group=[[0,1,7],[2,4,5],[6,8,10],[3,9,11]].find(g=>g.includes(k))
+const path=[0,2,6,3].indexOf(group[0])
+return {k,label,model:aircraft(k),path,phase:group.indexOf(k)*Math.PI*2/3+path*.67,
+span:[22,15,15,24,10,13,8,18,12,18,8,14][k],color:['#f56438','#1d99be','#b551c3','#ebbd33'][path]}
+})}
+export function flyover(flights,t){
+for(let a of flights){
+const {k,path,phase}=a,side=path<2?-1:1,dir=path%2?-1:1
+let theta=t*[.25,.19,.22,.16][path]+phase,cos=Math.cos(theta),sin=Math.sin(theta)
+let lift=Math.max(0,.91-cos)
+a.x=dir*(90*sin*(1-.58*cos))
+a.z=side*([68,38,38,68][path]+(1-cos)*6)
+a.y=[2.14,2.14,4,9,3.5,3.8,3,2.14,4,6,4,5][k]+lift*[12,7,9,6][path]
+if(path!==0)a.y+=.3*Math.sin(t*2+phase)
+a.turn=Math.atan2(side*6*sin,dir*90*(cos-.58*Math.cos(theta*2)))
+a.state=cos<0?'Terbang':lift>0?(sin<0?'Mendekat':'Berangkat'):path===0?'Di landasan':'Melayang'
+}}
+export function poseAir(flights,t,px,pz,emit){
+for(let a of flights){
+let co=Math.cos(a.turn),si=Math.sin(a.turn)
+for(let q of a.model){
+let {x,y,z,w,h,d,c,m}=q
+if(Array.isArray(m)){
+if(m[0]==='light'){x=4.52*Math.cos(m[1]*Math.PI/9+t);z=4.52*Math.sin(m[1]*Math.PI/9+t)}
+else{x+=m[1]*Math.cos(t*17+m[0]*Math.PI/2);z+=m[1]*Math.sin(t*17+m[0]*Math.PI/2)}}
+if(m==='silk')y+=.24*Math.sin(x*2.2-t*4)+x*x*.052
+if(m==='wing'){let angle=.65*Math.sin(t*4);y+=Math.abs(z)*Math.sin(angle);z*=Math.cos(angle)}
+if(m==='tail')z+=.22*Math.sin(t*4+x)
+if(m==='leg1'||m==='leg-1')x+=(m==='leg1'?1:-1)*.24*Math.sin(t*4)
+emit(a.x+x*co-z*si,a.y+y,a.z+x*si+z*co,w,h,d,c,a.turn)
+}}}
