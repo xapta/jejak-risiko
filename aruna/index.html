@@ -506,7 +506,9 @@ $('lineup').append(b)})
 btn('Mode cerita →',campaign).className='campaign'
 if(zone>=0)btn('Kembali ke '+regions[zone][3],closePanel,true)
 if(!stored)append('<p>Progres hanya tersedia selama halaman ini terbuka.</p>')}
+let watch=null
 function rebuild(i){
+watch=null
 if(zone===i&&draw)return
 zone=i;draw?.dispose?.();for(let a of actors){a.pin=0;a.pose=""};layout(i,regions[i]);draw=createWorld($('world'))}
 function campaign(){
@@ -529,6 +531,7 @@ arrangeStops(i)
 goal=0;chooseNext();closePanel();placeStart()}
 function chooseNext(){goal=stops.findIndex((_,k)=>!done(k));if(goal<0)goal=0;track(goal)}
 function track(k){
+watch=null
 goal=k;let {x,z,id}=stops[k];target=[x,z];who=id;orient()
 let r=regions[zone]
 $('job').innerHTML='<small><b>BAB '+r[0]+' • '+r[3].toUpperCase()+'　'+score(zone)+'/8</b></small><h2>'+stopName(k)+'</h2><div id=route></div>'
@@ -537,9 +540,21 @@ function stopName(k){return k===1?'Diskusi 2 · '+actorName(stops[k].id)+' di KK
 function placeStart(){releaseControls();p.set(stops[goal].startX,0,stops[goal].startZ);orient();zoneGather()}
 function visit(k){track(k);closePanel();p.set(target[0],0,target[1]+2.8);yaw=0;zoneGather();activity(k)}
 function toCoop(){track(1);closePanel();placeStart()}
+function safari(){
+panel('BAB III　 /　 KEBUN BINATANG','Jelajah Satwa','<p>Pilih penghuni untuk menuju area pengamatan. Misi yang sedang berjalan tetap aktif.</p>')
+let choices=[]
+for(let a of site.zoo)if(!choices[a.k]||Math.hypot(a.x,a.z)<Math.hypot(choices[a.k].x,choices[a.k].z))choices[a.k]=a
+grid(choices.map(a=>[a.name,()=>{
+closePanel();releaseControls()
+let side=a.z>48?-1:1
+p.set(Math.max(-56,Math.min(56,a.x-1.45)),0,a.z+side*11.75);v=0;yaw=side===1?0:pi
+watch={x:p.x,z:p.z,yaw,high:a.fly||[0,13,15].includes(a.k)}
+zoneGather()}]))
+btn('Kembali ke tantangan',board)}
 function board(){
 let [roman,page,title,district]=regions[zone]
 panel('BAB '+roman+'　 /　 '+district+'　 /　 HLM. '+page,title,'<p>Enam diskusi dari Buku Ajar, satu praktik dan satu uji kasus. Jawab kedua pertanyaan dengan benar untuk menuntaskan setiap diskusi.</p><small>'+score(zone)+'/8 SELESAI　·　PILIH UNTUK LANGSUNG KE LOKASI</small>')
+if(zone===2)btn('Jelajah Satwa · 16 jenis',safari,true)
 btn('Kunjungi KKMP · Temui '+actorName(stops[1].id),toCoop)
 stops.forEach(({x,z},k)=>btn((done(k)?'✓ ':k===goal?'◆ ':'○ ')+stopName(k)+'　· '+Math.round(Math.hypot(x-p.x,z-p.z))+' m'+(k<6?'　·　'+lessons[zone][k].title:''),()=>visit(k),k===goal))
 grid([['Berkas kasus',()=>dossier(board)],['Jalan kaki',closePanel],['← Bab '+regions[(zone+9)%10][0],()=>enter((zone+9)%10)],['Bab '+regions[(zone+1)%10][0]+' →',()=>enter((zone+1)%10)]])
@@ -642,7 +657,13 @@ $('talk').hidden=!portal&&near<0
 if(portal)$('talk').textContent=interactLabel()+'Ke '+regions[(zone+portal+10)%10][3]
 else if(near>=0)$('talk').textContent=interactLabel()+(near===who?stopName(goal):'Sapa '+actorName(near))
 let dx=target[0]-p.x,dz=target[1]-p.z,ang=Math.atan2(dx,-dz)-yaw
-$('route').textContent='↑↗→↘↓↙←↖'[(Math.round(ang*4/pi)%8+8)%8]+' '+Math.round(Math.hypot(dx,dz))+' m · '+poseName[stops[goal].pose]+' · Ketuk ke lokasi'}
+let label=''
+if(zone===2){
+let nearest=24
+for(let a of site.zoo){
+let x=a.x-p.x,z=a.z-p.z,d=Math.hypot(x,z)
+if(d<nearest&&x*sin(yaw)-z*cos(yaw)>.89*d){nearest=d;label='Satwa · '+a.name+'　|　'}}}
+$('route').textContent=label+'↑↗→↘↓↙←↖'[(Math.round(ang*4/pi)%8+8)%8]+' '+Math.round(Math.hypot(dx,dz))+' m · '+poseName[stops[goal].pose]+' · Ketuk ke lokasi'}
 function zoneTalk(){
 if(portal)return enter((zone+portal+10)%10)
 if(near<0)return
@@ -668,10 +689,11 @@ movePlayer(dt)
 if(zone===4)advanceFleet(site.fleet,p,dt)
 if(zone<0)tick(dt);radar()}
 if(zone<0)gather();else zoneGather()
+if(watch&&(watch.x!==p.x||watch.z!==p.z||watch.yaw!==yaw||focus>=0))watch=null
 let angle=yaw+($('card').className==='cinema'&&!$('veil').hidden?.18*sin(time*.32):0)
 let offset=focus<0&&target&&clearPath(p.x+.68*cos(yaw),p.z+.68*sin(yaw))?.68:0
 let portraitFrame=focus<0?null:speakerFrame(innerWidth,innerHeight,$('card').getBoundingClientRect?.()??{left:0,top:innerHeight*.37})
-draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,t:time,actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone>=0?[9].includes(zone):period()===3})
+draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,watch,t:time,actors:watch?[]:actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone>=0?[9].includes(zone):period()===3})
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></html>
