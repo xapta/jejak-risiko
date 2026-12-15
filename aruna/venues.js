@@ -1,9 +1,9 @@
 // Dimensions in metres. One scene description for WebGL and the lightweight renderer.
 export function venue(i){
 const parts=[],tiles=[],walls=[],signs=[-1,1],wood='#884927',cream='#fff0c9',brass='#dbab57',iron='#273447',sea='#369da5',red='#b7422f',teal='#246571',neon='#45e4fa'
-const ground=['#d7bfa4','#ba8b73','#8fa858','#a49080','#474561','#bbac96','#c88e5f','#99bc5a','#75a34b','#ba8960'][i]
-const lane=['#f3dfbf','#d5b58f','#d9b477','#d2c7b6','#74738a','#8a9398','#edc486','#e2bd80','#e2c496','#d9ae7c'][i]
-const sky=[['#549ccf','#ffdfaa'],['#418ed6','#fceec9'],['#5ca9be','#fbeba6'],['#936fa0','#ffc58c'],['#171636','#90669b'],['#2989bc','#cbf7f7'],['#5dadd7','#fff1cd'],['#459cd9','#fff4ce'],['#72bfe4','#ffebb5'],['#393768','#f68b64']][i]
+const ground=['#d7bfa4','#ba8b73','#8fa858','#a49080','#bcae99','#bbac96','#c88e5f','#99bc5a','#75a34b','#ba8960'][i]
+const lane=['#f3dfbf','#d5b58f','#d9b477','#d2c7b6','#e7d9c2','#8a9398','#edc486','#e2bd80','#e2c496','#d9ae7c'][i]
+const sky=[['#549ccf','#ffdfaa'],['#418ed6','#fceec9'],['#5ca9be','#fbeba6'],['#936fa0','#ffc58c'],['#419cdb','#ffeabb'],['#2989bc','#cbf7f7'],['#5dadd7','#fff1cd'],['#459cd9','#fff4ce'],['#72bfe4','#ffebb5'],['#393768','#f68b64']][i]
 const box=(x,y,z,w,h,d,c,shape='box')=>parts.push({x,y,z,w,h,d,c,shape})
 const oval=(...a)=>box(...a,'oval'),post=(x,z,h,w,c)=>box(x,h/2,z,w,h,w,c,'round')
 const tile=(x,z,w,d,c)=>tiles.push({x,z,w,d,c})
@@ -72,11 +72,6 @@ for(let s of signs){box(X+s,1.69,z,1.34,.85,.13,iron);box(X+s,1.7,z+.08,1.2,.69,
 box(X+s,.46,z+1.45,.89,.92,.86,iron);box(X+s,1.14,z+1.8,.86,.91,.15,iron)}
 }
 box(x,3.9,z,10,.12,.5,'#fff3b0')}
-function observatory(x,z){
-solid(x,z,11,11);post(x,z,5,11,'#bdcde1');oval(x,5,z,11.6,11.5,11.6,'#eaeaf5')
-box(x,7.5,z+3.7,2.3,5,3.2,iron)
-box(x,7.8,z+6.4,1.65,1.65,4.8,'#657393');oval(x,7.8,z+8.86,1.6,1.6,.3,neon)
-box(x,1.6,z+5.48,2.25,3.2,.2,iron)}
 function garden(x,z,n){
 tile(x,z,15,13,sea)
 for(let a of signs){
@@ -114,8 +109,8 @@ if(i===5)tile(s*76,0,30,170,sea)
 for(let j=-7;j<=7;j++){
 let a=j*9
 if([1,2,8,9,0,6].includes(i)){tree(a,s*65,7+Math.cos(j)*2,i===8);tree(s*65,a,8+Math.sin(j)*2,i===8)}
-if(i===4||i===2||i===8)oval(a,-3,s*82,31,22+Math.sin(a)*11,29,i===4?'#323553':'#4b8064')
-if(i===4)oval(a,16+Math.sin(j*52)*10,s*68,.36,.36,.36,cream)
+if(i===2||i===8)oval(a,-3,s*82,31,22+Math.sin(a)*11,29,'#4b8064')
+if(i===4){tree(a,s*65,6+j%3);box(a,6,s*73,8,19+11*Math.cos(j*42),7,j%2?'#769aaa':'#b5cbd1')}
 }}
 // The front faces +Z. Keep the service yard clear for the chapter encounter.
 const kkmp={x:12,z:-14,w:17.6,d:10,h:4.2,front:-9,meetX:14.1,meetZ:-6.35}
@@ -163,8 +158,10 @@ break
 case 3:desks(x,z);if(n%2)desks(x,z-6)
 if(n%3===0){box(x,2.6,z+6,11,5.2,.3,teal);solid(x,z+6,11,.3)}
 break
-case 4:if(inner||n%3===0)observatory(x,z)
-else{for(let j=-1;j<=1;j++)oval(x+j*3,1,z+j,4,3+j,4,'#645b72');solid(x,z,10,6)}
+case 4:
+if(z===-12||Math.abs(z)===60){
+if(n%3){terrace(x,z,15,9,5.6,cream);box(x,3.4,z+5,15,.42,2.5,teal)}
+else{tree(x-3,z,7);tree(x+3,z,6)}}
 break
 case 5:if(n%5)dock(x,z,n);else terrace(x,z,15,11,5,red);break
 case 6:for(let s of signs)stall(x,z+s*4,n+(s+1)/2);break
@@ -209,7 +206,32 @@ for(let y of [.47,.92])box(x,y,Z,11.6,.1,.12,wood)
 }
 }
 }
-return {i,parts,tiles,walls,ground,sky,kkmp,bend}
+const fleet=[]
+if(i===4){
+for(let z of [12,36,-36]){
+tile(0,z,180,11,'#535d68')
+for(let side of signs)tile(0,z+side*5,164,.17,'#ffca50')
+for(let x=-66;x<=66;x+=6)tile(x,z,3,.14,cream)
+for(let x=-48;x<=48;x+=24)for(let j=-5;j<=5;j++)tile(x,z+j*.86,3.25,.48,'#f2eee0')
+for(let x=-60;x<=60;x+=24){
+let Z=z+7.9
+box(x,4.63,Z,18,.25,5.4,'#10777b')
+box(x,4.42,Z-2.56,18,.25,.2,'#ffb425')
+box(x,4.42,Z+2.56,18,.25,.2,'#ffb425')
+for(let side of signs){
+let X=x+side*6
+post(X,Z,4.6,.33,teal);solid(X,Z,.34,.34)
+box(X,4.36,Z,.36,.25,5,teal)
+box(X,4.18,Z,2.8,.09,.39,'#fff3b0')}
+box(x,.47,Z,4,.17,.69,teal);box(x,.85,Z+.32,4,.73,.16,teal);solid(x,Z,4,.74)
+for(let a of signs)box(x+a*1.56,.2,Z,.2,.4,.52,iron)
+}}
+for(let [k,[label,color,w,h,d,z,dir,speed]] of routes.entries()){
+for(let n=0;n<3;n++){
+const x=-11+dir*(n===2?-57:n*57)+[0,-19,12,-3,22][k]
+fleet.push({k,label,color,w,h,d,z,dir,speed,x,v:speed,wait:0,stop:-11,served:(x+11)*dir>0})}}
+}
+return {i,parts,tiles,walls,ground,sky,kkmp,bend,fleet}
 }
 function bend(z){return -14-2.35*Math.sin(.094*z)-.65*Math.sin(.18*z)}
 // River and bridge footprints are also used by navigation.
@@ -256,4 +278,64 @@ c.beginPath();c.moveTo(1547,210);c.lineTo(1611,161);c.lineTo(1675,210);c.moveTo(
 for(let dx of [-17,3])for(let dy of [207,227])rect(1611+dx,dy,14,14,'#9d1628')
 for(let [s,y,font,col] of [['KKMP',318,65,'#94162a'],['KOPERASI',357,30,'#1e3244'],['MERAH PUTIH',395,32,'#90152c']]){
 c.font='900 '+font+'px Arial';c.fillStyle='#ffffffab';c.fillText(s,1612,y+2,248);c.fillStyle=col;c.fillText(s,1611,y,248)}
+return a}
+
+const routes=[
+['ANTAR KOTA','#f37320',12,3.68,2.55,9.5,1,8],
+['PARIWISATA','#a53476',11.4,3.86,2.55,14.5,-1,7.3],
+['ANGKOT 06','#69bc32',4.45,2.08,1.76,33.5,1,6.8],
+['BUSWAY','#1482ce',12.8,3.23,2.55,38.5,-1,9],
+['TRAVEL ELF','#f2efe4',6.1,2.64,2.02,-36,1,7.6]]
+export function advanceFleet(fleet,p,dt){
+for(let b of fleet){
+let delta=(b.stop-b.x)*b.dir,space=Infinity
+for(let a of fleet)if(a!==b&&a.k===b.k){
+let gap=((a.x-b.x)*b.dir+180)%180-b.w-2
+space=Math.min(space,gap)}
+if(Math.abs(p.z-b.z)<b.d/2+1.25&&(p.x-b.x)*b.dir>0)
+space=Math.min(space,(p.x-b.x)*b.dir-b.w/2-1.45)
+if(!b.served&&delta<=.03){b.served=true;b.wait=3.6+b.k*.25}
+if(!b.served)space=Math.min(space,delta)
+if(b.wait>0){b.wait-=dt;space=0}
+space=Math.max(0,space)
+b.v=Math.min(b.speed,b.v+3*dt,Math.sqrt(8*space))
+b.x+=b.dir*Math.min(space,b.v*dt)
+if(b.x*b.dir>90){b.x-=180*b.dir;b.served=false}
+}}
+export function livery(b,face){
+const a=document.createElement('canvas'),side=face<2,front=face===2
+let w=a.width=side?768:256,h=a.height=256,c=a.getContext('2d')
+const rect=(x,y,W,H,col)=>{c.fillStyle=col;c.fillRect(x,y,W,H)}
+const ink='#112538',ivory='#fff6dc',accent=b.k===4?'#c02d25':'#ffcb47'
+let glass=c.createLinearGradient(0,20,0,148)
+glass.addColorStop(0,'#122034');glass.addColorStop(.58,'#37607c');glass.addColorStop(1,'#152b3a')
+rect(0,0,w,h,b.color);rect(0,4,w,6,ivory);rect(0,231,w,25,'#273747')
+rect(0,19,w,123,ink)
+if(side){
+let n=[8,7,4,10,5][b.k],step=w/n
+for(let j=0;j<n;j++){
+rect(j*step+3,27,step-6,105,glass)
+rect(j*step+5,32,step-10,4,'#bbebff80')
+rect(j*step+7,108,step*.49,21,'#152638')}
+c.beginPath();c.moveTo(0,147);c.lineTo(w,200);c.lineTo(w,219);c.lineTo(0,165);c.fillStyle=ivory;c.fill()
+rect(0,218,w,6,accent)
+let x=face===0?w-step*1.4:step*.45
+rect(x,22,step*.94,216,ink);rect(x+5,29,step*.94-10,170,glass)
+rect(w*.27,150,w*.46,55,ink)
+c.textAlign='center';c.font='bold 38px sans-serif';c.fillStyle='#fff3c7';c.fillText(b.label,w/2,191,w*.43)
+}else{
+rect(9,51,w-18,front?85:59,glass)
+c.textAlign='center';c.font='bold 24px sans-serif';c.fillStyle='#ffcc59';c.fillText(b.label,w/2,43,232)
+rect(0,149,w,10,ivory)
+for(let j=0;j<4;j++)rect(63,171+j*8,130,5,ink)
+for(let x of [9,203]){rect(x,170,44,34,ink);rect(x+4,175,36,18,front?'#fffbd0':'#ff3524')}
+rect(102,213,52,15,'#ffca33')}
+return a}
+export function terminalSign(){
+const a=document.createElement('canvas');a.width=1024;a.height=112
+let c=a.getContext('2d')
+c.fillStyle='#12384a';c.fillRect(0,0,1024,112)
+c.fillStyle='#ffbf37';c.fillRect(0,0,148,112)
+c.textAlign='center';c.font='bold 68px sans-serif';c.fillStyle='#12384a';c.fillText('01',74,81)
+c.fillStyle='white';c.fillText('TERMINAL ARUNA',584,81,808)
 return a}
