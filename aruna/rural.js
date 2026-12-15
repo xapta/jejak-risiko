@@ -48,7 +48,8 @@ function oval(x,y,a,b,col,ang=0){c.fillStyle=col;c.beginPath();c.ellipse(x,y,a,b
 function line(x,y,u,v,w,col){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.lineWidth=w;c.strokeStyle=col;c.stroke()}
 function pt(x,z){return [(x-X)*U+(z-Z)*V,(x-X)*V-(z-Z)*U]}
 function proj([x,d],h){return [W/2+x*F/d,Y+(2.15-h)*F/d]}
-function floor(x,z,w,d,col){let arr=[pt(x-w,z-d),pt(x+w,z-d),pt(x+w,z+d),pt(x-w,z+d)],b=[]
+function floor(x,z,w,d,col){let arr=[pt(x-w,z-d),pt(x+w,z-d),pt(x+w,z+d),pt(x-w,z+d)];groundPoly(arr,col)}
+function groundPoly(arr,col){let b=[]
 for(let i=0;i<4;i++){let u=arr[i],v=arr[(i+1)%4];if(u[1]>.5)b.push(u);if((u[1]>.5)!=(v[1]>.5))b.push([u[0]+(v[0]-u[0])*(.5-u[1])/(v[1]-u[1]),.5])}if(b.length>2)poly(b.map(a=>proj(a,0)),col)}
 function stamp(w,h,paint){let a=document.createElement('canvas');a.width=w;a.height=h;let keep=c;c=a.getContext('2d');paint();c=keep;return a}
 let broad=[0,1,2].map(n=>stamp(460,540,()=>{
@@ -99,12 +100,31 @@ c.drawImage(image,image.width*start,0,width,image.height,px,Y+(2.15-h)*k,2.5,h*k
 }
 function drawVenue(list){
 drawCoop(list)
-let indoor=site.i===3||site.i===7
-c.fillStyle=grad(0,0,0,Y,...(indoor?[site.i===7?'#061326':'#9b8c87',site.sky[1]]:site.sky));c.fillRect(0,0,W,Y+1)
+let indoor=site.i===3
+c.fillStyle=grad(0,0,0,Y,...(indoor?['#9b8c87',site.sky[1]]:site.sky));c.fillRect(0,0,W,Y+1)
 c.fillStyle=site.ground;c.fillRect(0,Y,W,H)
 for(let q of site.tiles)floor(q.x,q.z,q.w/2,q.d/2,q.c)
 for(let q of site.walls)floor(q.x+.42,q.z+.52,q.w/2+.2,q.d/2+.2,'#131a3426')
 c.fillStyle=tile;c.fillRect(0,Y,W,H)
+if(site.i===7){
+// Layered ridges beyond the playable hills.
+for(let j=0;j<3;j++){
+let ridge=[[0,Y],[W,Y]]
+for(let u=W;u>=-6;u-=6){
+let a=Math.atan2(V,U)+Math.atan((u-W/2)/F)
+ridge.push([u,Y-F*(.29-j*.078+.048*sin(a*7+j*3)+.034*sin(a*13+j)+.015*cos(a*25+j))])}
+poly(ridge,['#87bad0','#65a29e','#518967'][j])}
+for(let z=-78;z<78;z+=2){
+let x=site.bend(z),b=site.bend(z+2)
+for(let [w,col] of [[4.6,'#a5dfbd'],[4.36,'#4acaba'],[3.6,'#23a9b3'],[2.25,'#168da6']]){
+groundPoly([pt(x-w,z),pt(x+w,z),pt(b+w,z+2.025),pt(b-w,z+2.025)],col)}}
+for(let j=0;j<490;j++){
+let z=(j*17.71+t*1.52)%148-74,x=site.bend(z)+4.16*sin(j*31.2)+.08*cos(t*2+j)
+if(pt(x,z)[1]<.6)continue
+floor(x,z,.022+.016*sin(t*3+j),.12+.38*Math.abs(sin(j)),j%3?'#c6fff38c':'#ffffffde')}
+for(let z=-48;z<=48;z+=24){
+for(let j=-12;j<=12;j++)floor(site.bend(z)+j*.48,z,.246,1.9,j%3?'#bd7942':'#d39152')}
+}
 if(indoor)for(let k=-48;k<=48;k+=24)for(let s of [-1,1]){
 let strip=[pt(k+s*3-.15,-63),pt(k+s*3+.15,-63),pt(k+s*3+.15,63),pt(k+s*3-.15,63)]
 let edges=[]
@@ -112,9 +132,11 @@ for(let j=0;j<4;j++){
 let a=strip[j],b=strip[(j+1)%4]
 if(a[1]>.4)edges.push(a)
 if((a[1]>.4)!=(b[1]>.4))edges.push([a[0]+(b[0]-a[0])*(.4-a[1])/(b[1]-a[1]),.4])}
-if(edges.length>2)poly(edges.map(v=>proj(v,6)),site.i===7?'#59dcff':'#fffad2')}
+if(edges.length>2)poly(edges.map(v=>proj(v,6)),'#fffad2')}
 for(let q of site.parts){
 let {x,y,z,w,h,d,c:tone,shape}=q,b=pt(x,z),dist=b[1],size=Math.max(w,h,d)
+if(site.i===7&&w===50)continue
+if(site.i===7&&h===.09&&d===3.8)continue
 if(dist<.25||dist>60+size||Math.abs(b[0])>dist*W/(2*F)+size||size<.5&&dist>26||d>100)continue
 if(shape==='oval'){
 let [u,v]=proj(b,y),r=F*(w*Math.abs(U)+d*Math.abs(V))/(2*dist),rh=F*h/(2*dist)
