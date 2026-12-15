@@ -75,10 +75,10 @@ let t=new T.CanvasTexture(a);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(...re
 return new T.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.045,roughness:1})}
 
 const block=(x,y,z,w,h,d,color,...rest)=>box(color,x,y,z,w,h,d,...rest)
-if(site?.i===4){
-let map=new T.CanvasTexture(terminalSign());map.colorSpace=T.SRGBColorSpace
+if(site?.i===4||site?.i===9){
+let map=new T.CanvasTexture(terminalSign(site.i===9));map.colorSpace=T.SRGBColorSpace
 const sign=new T.Mesh(new T.PlaneGeometry(14,1.53),new T.MeshBasicMaterial({map}))
-sign.position.set(-12,5.35,17.11);sign.rotation.y=pi;scene.add(sign)}
+sign.position.set(-12,site.i===9?2.48:5.35,site.i===9?9.74:17.11);sign.rotation.y=pi;scene.add(sign)}
 let wildlife
 const pose=new T.Object3D(),pigment=new T.Color()
 if(site?.zoo.length){
@@ -87,12 +87,17 @@ wildlife.castShadow=wildlife.receiveShadow=true
 wildlife.frustumCulled=false
 scene.add(wildlife)}
 const vehicles=[],paints=new Map()
-for(let b of site?.fleet||[]){
+const rolling=[]
+for(let line of site?.rail||[]){
+let root=group(scene)
+rolling.push([line,root])
+for(let q of line.details)box(q.c,q.shift,q.y,q.z,q.w,q.h,q.d,root)}
+for(let b of site?[...site.fleet,...site.rail.flatMap(a=>a.cars)]:[]){
 const root=group(scene),{w,d,h}=b,r=h*.137
 vehicles.push([b,root])
 root.rotation.y=b.dir===1?0:pi
 box(b.color,0,(h+.32)/2,0,w-.03,h-.32,d-.03,root)
-box('#e6e4d7',-.35,h+.065,0,w*.53,.14,d*.73,root)
+if(!b.rail)box('#e6e4d7',-.35,h+.065,0,w*.53,.14,d*.73,root)
 for(let j=0;j<4;j++){
 let key=b.k*4+j,s=j%2?-1:1
 if(!paints.has(key)){
@@ -101,7 +106,7 @@ paints.set(key,new T.MeshBasicMaterial({map}))}
 let panel=new T.Mesh(new T.PlaneGeometry(j<2?w:d,h-.32),paints.get(key))
 panel.position.set(j<2?0:w*.5*s,(h+.32)/2,j<2?d*.5*s:0)
 panel.rotation.y=[0,pi,pi/2,-pi/2][j];root.add(panel)}
-for(let s of [-1,1])for(let x of [-w*.32,w*.32]){
+if(!b.rail)for(let s of [-1,1])for(let x of [-w*.32,w*.32]){
 tube('#15202b',x,r,s*d*.465,2*r,.3,2*r,root,pi/2)
 tube('#b3bfc1',x,r,s*(d*.465+.16),r,.05,r,root,pi/2)}
 }
@@ -315,7 +320,8 @@ let lastW=0,lastH=0
 const pins=new Map()
 function draw(f){
 let {W,H,p,yaw,t,actors,focus,say,night}=f,nearWall=false
-for(let [b,root] of vehicles)root.position.set(b.x,0,b.z)
+for(let [line,root] of rolling)root.position.x=line.x||0
+for(let [b,root] of vehicles)root.position.set(b.x,b.y||0,b.z)
 if(wildlife){
 let n=0
 poseZoo(site.zoo,t,p.x,p.z,(x,y,z,w,h,d,c,r)=>{
@@ -334,6 +340,11 @@ cam.near=distance-.68
 cam.position.set(focus.x,1.68,focus.z+distance)
 cam.lookAt(focus.x,1.68,focus.z)
 cam.setViewOffset(W,H,W/2-x,H/2-y,W,H)
+}else if(f.watch?.line){
+let line=f.watch.line
+cam.position.set(p.x,3.1,p.z)
+cam.lookAt(-10,line.y+1.7,line.z)
+cam.fov=cam.aspect<.8?73:55
 }else if(f.watch){
 cam.position.set(p.x+1.45,2.7,p.z)
 cam.lookAt(p.x+1.45,f.watch.high?3.5:1.8,p.z-11.75*cos(yaw))
@@ -342,7 +353,7 @@ cam.fov=Math.max(44,Math.min(89,2*Math.atan(.38/cam.aspect)*180/pi))
 let range=4.65,X=p.x+cos(yaw)*f.offset,Z=p.z+sin(yaw)*f.offset
 for(let b=.4;b<4.7;b+=.18)if(!clearPath(X-b*sin(yaw),Z+b*cos(yaw),true)){range=Math.max(.32,b-.25);break}
 nearWall=range<1.8;cam.position.set(X-range*sin(yaw),2.19,Z+range*cos(yaw))
-cam.lookAt(X+3*sin(yaw),site?.i===2?2.15:1.43,Z-3*cos(yaw))}
+cam.lookAt(X+3*sin(yaw),site?.i===9?2.52:site?.i===2?2.15:1.43,Z-3*cos(yaw))}
 cam.updateProjectionMatrix()
 sky.material.uniforms.sunny.value=night?0:1;scene.fog.color.set(site?site.sky[1]:night?'#2a3748':'#c9d8e0')
 for(let {m,textures} of windows){m.map=m.emissiveMap=textures[night?1:0];m.emissiveIntensity=night?.78:.28}
