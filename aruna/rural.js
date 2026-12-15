@@ -1,4 +1,4 @@
-import {kkmpFront} from './venues.js'
+import {kkmpFront,livery,terminalSign} from './venues.js'
 // Shared façade artwork for WebGL and perspective canvas.
 export function frontage(q,night=false){
 let {kind,h,name}=q,a=document.createElement('canvas'),w=a.width=512,H=a.height=Math.round(h*36),c=a.getContext('2d'),seed=kind*277+31
@@ -98,6 +98,34 @@ let width=Math.max(1,image.width*(v-u)*2/((right-left)*a[1]*b[1]*inv*inv))
 c.drawImage(image,image.width*start,0,width,image.height,px,Y+(2.15-h)*k,2.5,h*k+.5)
 }}])}
 }
+const skins=new Map(),signboard=site?.i===4?terminalSign():null
+function drawBus(list,b){
+let {x,z,w,d,h,dir}=b,r=h*.137
+if(pt(x,z)[1]<-w/2)return
+floor(x,z,w*.52,d*.59,'#15243950')
+for(let j=0;j<4;j++){
+let sign=(j%2?-1:1)*dir,side=j<2
+if(side?(Z-z)*sign<=d/2:(X-x)*sign<=w/2)continue
+let key=b.k*4+j
+if(!skins.has(key))skins.set(key,livery(b,j))
+let img=skins.get(key)
+function edge(f){return side?pt(x+sign*w*(f-.5),z+sign*d/2):pt(x+sign*w/2,z-sign*d*(f-.5))}
+let n=side?24:6
+for(let k=0;k<n;k++){
+let u=edge(k/n),v=edge((k+1)/n)
+if(Math.min(u[1],v[1])<.15)continue
+let left=proj(u,0)[0],right=proj(v,0)[0]
+if(right<=left||right<0||left>W)continue
+list.push([(u[1]+v[1])/2,()=>{
+let size=F*2/(u[1]+v[1])
+c.drawImage(img,img.width*k/n,0,img.width/n,img.height,left,Y+(2.15-h)*size,right-left+1,(h-.32)*size+1)
+}])}
+if(side)for(let f of [.18,.82]){
+let a=edge(f)
+if(a[1]<.3)continue
+let [i,o]=proj(a,r),size=F*r/a[1],rx=size*Math.min(1,Math.abs(Z-z)/a[1])
+list.push([a[1]-.36,()=>{oval(i,o,rx,size,'#15202b');oval(i,o,rx*.52,size*.52,'#bcc8ce')}])}
+}}
 function drawVenue(list){
 drawCoop(list)
 let indoor=site.i===3
@@ -133,6 +161,14 @@ let a=strip[j],b=strip[(j+1)%4]
 if(a[1]>.4)edges.push(a)
 if((a[1]>.4)!=(b[1]>.4))edges.push([a[0]+(b[0]-a[0])*(.4-a[1])/(b[1]-a[1]),.4])}
 if(edges.length>2)poly(edges.map(v=>proj(v,6)),'#fffad2')}
+if(signboard&&Z<17.11){
+for(let j=0;j<56;j++){
+let a=pt(-5-j*.25,17.11),b=pt(-5.25-j*.25,17.11)
+if(a[1]<.3||b[1]<.3)continue
+let left=proj(a,6.115),right=proj(b,6.115)
+if(right[0]<0||left[0]>W||right[0]<=left[0])continue
+list.push([a[1]-.2,()=>c.drawImage(signboard,j*1024/56,0,1024/56,112,left[0],left[1],right[0]-left[0]+1,1.53*F/a[1])])}}
+for(let b of site.fleet)drawBus(list,b)
 for(let q of site.parts){
 let {x,y,z,w,h,d,c:tone,shape}=q,b=pt(x,z),dist=b[1],size=Math.max(w,h,d)
 if(site.i===7&&w===50)continue
