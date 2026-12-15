@@ -39,7 +39,7 @@ const $=id=>document.getElementById(id),M=[
 [0,60,'Pusat Data','Bukti di balik skor','Penilaian risiko','Dari 50 faktur, 12 terlambat. SOP mengharuskan pengingat, tetapi log pelaksanaan kosong. Bagaimana menilai risiko setelah pengendalian?','Uji pelaksanaan dengan bukti lain dan tandai ketidakpastian sebelum mengakui penurunan risiko.','Turunkan kemungkinan dua tingkat karena SOP telah disahkan.','Gunakan 24% sebagai nilai kerugian rupiah.','Frekuensi historis berbeda dari dampak. Keberadaan SOP belum membuktikan efektivitasnya. Bandingkan hasil analisis dengan kriteria.'],
 [60,60,'Unit Distribusi','Alarm tunggakan','Perlakuan dan pemantauan','Batas tunggakan simulasi 10%. Kinerja kini 14%. Pilih rencana yang dapat diuji bulan depan.','Manajer menagih tiap pekan, mengarsipkan bukti dan melapor bila rasio tetap di atas 10% pada akhir bulan.','Tulis “optimalkan penagihan” dan tutup risiko hari ini.','Alihkan semua tugas penagihan kepada pengawas.','Tindakan perlu pemilik, jadwal, indikator, bukti dan pemicu eskalasi. Nilai kembali risiko yang tersisa.'],
 [60,120,'Aula Koperasi','Rapat 8 Oktober','Studi kasus C • Register','Ambu Haseum dan Cepot punya satu minggu untuk menyusun register. Kriteria masih sementara. Apa syarat penugasan agar register dapat dipercaya?','Dokumentasikan asumsi, minta pemilik melampirkan bukti, tugaskan penguji terpisah dan tetapkan jadwal tinjauan.','Biarkan penyusun mengesahkan bukti sendiri agar cepat selesai.','Bekukan skor sementara sebagai angka final dan hentikan pembaruan.','Pisahkan penyusun dan penguji. Kaitkan setiap entri dengan bukti, pemilik, pemantauan dan pelaporan agar register dipakai dalam keputusan.']]
-import {advanceFleet} from './venues.js'
+import {advanceFleet,timetable} from './venues.js'
 import {createWorld,clearPath,plots,layout,site} from './village.js'
 import {condition,round,missionRound} from './dialog.js'
 const p=new T.Vector3(),beacon={position:new T.Vector3()},{sin,cos,PI:pi}=Math
@@ -394,6 +394,9 @@ function radar(){
 let c=ctx;c.fillStyle='#192c40';c.fillRect(0,0,400,400);c.save();c.translate(200,200);c.rotate(-yaw);c.scale(2.25,2.25);c.translate(-p.x,-p.z)
 if(site){c.fillStyle=site.ground;c.fillRect(-63,-63,126,126)
 for(let q of site.tiles){c.fillStyle=q.c;c.fillRect(q.x-q.w/2,q.z-q.d/2,q.w,q.d)}
+if(zone===9)for(let a of site.rail){
+c.fillStyle='#4c6578';c.fillRect(-63,a.z-1.9,126,3.8)
+c.fillStyle=a.color;for(let b of a.cars)if(Math.abs(b.x)<65)c.fillRect(b.x-b.w/2,a.z-1.6,b.w,3.2)}
 if(zone===4)for(let b of site.fleet){c.fillStyle=b.color;c.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)}
 if(zone===7){
 c.fillStyle='#138fae'
@@ -489,7 +492,7 @@ const regions=[
 ['VII',220,'Register Risiko (1): Lingkup, Konteks, dan Kriteria Risiko','Pasar Buah',5,'#a6e688'],
 ['VIII',257,'Register Risiko (2): Penilaian Risiko','Lembah Aruna',3,'#79eab4'],
 ['IX',296,'Register Risiko (3): Perlakuan, Pemantauan, dan Pelaporan Risiko','Taman Sakura',9,'#77ddcc'],
-['X',324,'Studi Kasus (C): Register Risiko pada Koperasi','Pendopo Koperasi',4,'#ffd573']]
+['X',324,'Studi Kasus (C): Register Risiko pada Koperasi','Stasiun Aruna',4,'#ffb98f']]
 let zone=-1,stops=[],goal=0,marks={},portal=0
 const atlasKey='arunaAtlas1',done=(k,c=zone)=>!!marks[c+'-'+k],score=c=>Array.from({length:8},(_,k)=>+done(k,c)).reduce((a,b)=>a+b,0)
 try{marks=JSON.parse(localStorage.getItem(atlasKey))||{}}catch{}
@@ -498,7 +501,7 @@ let total=regions.reduce((a,_,i)=>a+score(i),0)
 panel('KOTA ARUNA　 /　 JEJAK RISIKO','Peta bab','<div class="submap">Pilih wilayah untuk menjelajah sebagai Ahmad.　<b>'+total+' / 80 tantangan</b></div><div id="lineup"></div>')
 $('card').className='atlas'
 regions.forEach(([roman,page,title,district,kind,tone],i)=>{
-let b=btn(title,()=>enter(i));b.className=i===4?'district terminal':i===7?'district valley':'district';b.style.setProperty('--tone',tone)
+let b=btn(title,()=>enter(i));b.className=i===9?'district station':i===4?'district terminal':i===7?'district valley':'district';b.style.setProperty('--tone',tone)
 b.style.setProperty('--col',i%2?'99%':'1%')
 b.style.setProperty('--row',(.3+24.85*Math.floor(i/2))+'%')
 b.innerHTML='<div class="art" aria-hidden="true"></div><small>BAB '+roman+'　·　HLM. '+page+'</small><div class="chapter">'+title+'</div><div class="caption">'+district+' <span>'+score(i)+'/8</span></div><div class="bar"><div style="width:'+score(i)*12.5+'%"></div></div>'
@@ -519,7 +522,7 @@ function enter(i){
 rebuild(i);document.body.className='explore'
 $('menu').textContent='Peta bab';$('residents').textContent='Tantangan';$('hint').textContent='W S  Jalan　 A D  Putar　 E  Sapa　 M  Peta bab'
 $('weather').className=i===5?'rain':''
-document.querySelector('.shade').className='shade '+([9].includes(i)?'night':[2,5,9].includes(i)?'late':'')
+document.querySelector('.shade').className='shade '+([2,5].includes(i)?'late':'')
 let ids=chapters[i].map(r=>+r[0]),helpers=people.map((_,j)=>j).filter(j=>!ids.includes(j))
 let coords=[[0,0],[24,0],[24,-24],[0,-24],[-24,-24],[-24,0],[-24,24],[0,24]]
 stops=ids.concat(helpers.slice(0,2)).map((id,k)=>{
@@ -551,9 +554,17 @@ p.set(Math.max(-56,Math.min(56,a.x-1.45)),0,a.z+side*11.75);v=0;yaw=side===1?0:p
 watch={x:p.x,z:p.z,yaw,high:a.fly||[0,13,15].includes(a.k)}
 zoneGather()}]))
 btn('Kembali ke tantangan',board)}
+function platform(){
+panel('BAB X　 /　 STASIUN ARUNA','Pantau Kereta','<p>Pilih jalur untuk mengamati kedatangan dan keberangkatan. Gerakkan Ahmad untuk kembali menjelajah.</p>')
+for(let a of site.rail)btn((a.k===4?'Gondola':'Jalur 0'+(a.k+1))+' · '+a.label,()=>{
+closePanel();releaseControls()
+p.set(-9.45,0,[-3,-21,23,-43,31][a.k]);yaw=a.z>p.z?pi:0;v=0
+watch={x:p.x,z:p.z,yaw,line:a};zoneGather()})
+btn('Kembali ke tantangan',board)}
 function board(){
 let [roman,page,title,district]=regions[zone]
 panel('BAB '+roman+'　 /　 '+district+'　 /　 HLM. '+page,title,'<p>Enam diskusi dari Buku Ajar, satu praktik dan satu uji kasus. Jawab kedua pertanyaan dengan benar untuk menuntaskan setiap diskusi.</p><small>'+score(zone)+'/8 SELESAI　·　PILIH UNTUK LANGSUNG KE LOKASI</small>')
+if(zone===9)btn('Pantau Kereta · 5 jalur',platform,true)
 if(zone===2)btn('Jelajah Satwa · 16 jenis',safari,true)
 btn('Kunjungi KKMP · Temui '+actorName(stops[1].id),toCoop)
 stops.forEach(({x,z},k)=>btn((done(k)?'✓ ':k===goal?'◆ ':'○ ')+stopName(k)+'　· '+Math.round(Math.hypot(x-p.x,z-p.z))+' m'+(k<6?'　·　'+lessons[zone][k].title:''),()=>visit(k),k===goal))
@@ -632,6 +643,7 @@ s.pose=order[k%order.length]
 if(s.pose==='sell'&&![0,1,2,5,6,8].includes(c))s.pose='read'
 s.startX=s.x;s.startZ=s.z+4.8
 s.x+=sign*(5.8+(k%3)*.8);s.z-=2.55
+if(c===9&&k===0)Object.assign(s,{x:-5.8,z:1.1,startX:-3.2,startZ:-6.25})
 if(c===4&&k===0)Object.assign(s,{x:-5.8,z:1.25,startX:-3.6,startZ:-6.5})
 if(c===7&&k===0)Object.assign(s,{x:-8.15,z:-2.55,startX:-7.2,startZ:6.5})
 s.partner=s.pose==='chat'?56+k:-1;s.side=-sign
@@ -657,7 +669,7 @@ $('talk').hidden=!portal&&near<0
 if(portal)$('talk').textContent=interactLabel()+'Ke '+regions[(zone+portal+10)%10][3]
 else if(near>=0)$('talk').textContent=interactLabel()+(near===who?stopName(goal):'Sapa '+actorName(near))
 let dx=target[0]-p.x,dz=target[1]-p.z,ang=Math.atan2(dx,-dz)-yaw
-let label=''
+let label=watch?.line?watch.line.label+' · '+watch.line.status+'　|　':''
 if(zone===2){
 let nearest=24
 for(let a of site.zoo){
@@ -686,6 +698,7 @@ function frame(t){let dt=Math.min(.09,(t-prev)/1000);prev=t;time+=dt
 if(!draw||$("card").className==="atlas")return requestAnimationFrame(frame)
 if($('veil').hidden){
 movePlayer(dt)
+if(zone===9)timetable(site.rail,dt)
 if(zone===4)advanceFleet(site.fleet,p,dt)
 if(zone<0)tick(dt);radar()}
 if(zone<0)gather();else zoneGather()
@@ -693,7 +706,7 @@ if(watch&&(watch.x!==p.x||watch.z!==p.z||watch.yaw!==yaw||focus>=0))watch=null
 let angle=yaw+($('card').className==='cinema'&&!$('veil').hidden?.18*sin(time*.32):0)
 let offset=focus<0&&target&&clearPath(p.x+.68*cos(yaw),p.z+.68*sin(yaw))?.68:0
 let portraitFrame=focus<0?null:speakerFrame(innerWidth,innerHeight,$('card').getBoundingClientRect?.()??{left:0,top:innerHeight*.37})
-draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,watch,t:time,actors:watch?[]:actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone>=0?[9].includes(zone):period()===3})
+draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,watch,t:time,actors:watch?[]:actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone<0&&period()===3})
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></html>
