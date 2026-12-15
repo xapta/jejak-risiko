@@ -16,3 +16,48 @@ header button,.glass,#job,#talk{background:#0e2137ed}
 #card .prior{background:#0b1d30;color:#d2e4f0}
 #card .main{color:#072328}#card button:hover:not(:disabled){background:#9ef9e9}
 #map{border-color:#c6eaf1aa}.intro#card h1{font-style:normal}
+
+/* Atlas Kota Aruna */
+#veil:has(.atlas){background:radial-gradient(ellipse at 65% 28%,#17395088,transparent 60%),radial-gradient(#87c9f019 1px,transparent 1px) 0 0/18px 18px,#071321;backdrop-filter:none}
+body:has(#veil:not([hidden])) #talk{visibility:hidden}
+#card.atlas{position:relative;width:min(1260px,97vw);max-height:97dvh;border:0;box-shadow:none;background:transparent;padding:18px 24px}
+#card.atlas>small{color:var(--lime);letter-spacing:3px}
+#card.atlas h2{font-size:clamp(28px,4vw,46px);line-height:1.05;margin:6px 0 10px}
+.submap{color:#b4cadd;font-size:14px}
+#card.atlas .campaign{position:absolute;right:24px;top:18px;width:auto;margin:0}
+#lineup{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px 20px;margin:22px 0 14px}
+#card #lineup button{background:linear-gradient(145deg,#1b3349,#0b1a2b);color:#f4faff;border:1px solid #395168;display:flex;position:relative;flex-direction:column;margin:0;padding:12px 14px 15px;transition:border-color .2s,background .2s}
+#card #lineup button:is(:hover,:focus-visible){background:linear-gradient(150deg,#254459,#152b44);border-color:var(--tone);outline:2px solid var(--tone);outline-offset:2px}
+.district:after{content:'';position:absolute;top:46%;height:3px;width:22px;right:-22px;background:#5b9ba9}
+.district:nth-child(5):after{width:3px;height:30px;top:100%;right:50%}
+.district:nth-child(n+6){grid-row:2}
+.district:nth-child(6){grid-column:5}
+.district:nth-child(7){grid-column:4}
+.district:nth-child(8){grid-column:3}
+.district:nth-child(9){grid-column:2}
+.district:nth-child(10){grid-column:1}
+.district:nth-child(6):after{display:none}
+.art{width:100%;color:var(--tone);background:radial-gradient(ellipse at center,#5985a72e,transparent 70%)}
+.art svg{height:clamp(56px,11vh,116px);width:100%;display:block}
+.district small{color:var(--tone);letter-spacing:1px;margin:8px 0}
+.chapter{font-size:clamp(14px,1.17vw,18px);line-height:1.25;letter-spacing:-.3px;flex:1}
+.caption{display:flex;justify-content:space-between;gap:4px;width:100%;font:13px Arial;color:#bcd0df;margin-top:13px}
+.caption span{color:var(--tone)}
+.district .bar{height:3px;width:100%;background:#375066}
+.district .bar div{background:var(--tone)}
+.explore #job{max-width:min(93%,390px)}
+@media(max-width:950px){
+#card.atlas{padding:12px}#card.atlas .campaign{right:12px;top:7px;padding:10px}
+#lineup{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
+#lineup .district:nth-child(n){grid-column:auto;grid-row:auto}
+#lineup .district:nth-child(n):after{display:block;width:2px;height:18px;top:100%;right:50%}
+#lineup .district:nth-child(n+9):after{display:none}
+#card #lineup button{padding:9px}.district small{letter-spacing:0;font-size:10px}.caption{font-size:11px}.art svg{height:62px}
+}
+@media(max-width:540px){#card.atlas>small{font-size:10px;letter-spacing:1px}#card.atlas .campaign{font-size:11px;top:31px}.explore header strong{font-size:15px}.explore header button{font-size:11px;padding:9px 7px}.explore #job h2{font-size:16px}.explore #job small{letter-spacing:.5px}}
+@media(max-width:950px){
+#lineup .district:nth-child(4){grid-area:2/1}
+#lineup .district:nth-child(8){grid-area:4/1}
+#lineup .district:nth-child(odd):after{height:2px;width:12px;top:45%;left:100%;display:block}
+#lineup .district:nth-child(4n+3):after{left:-12px}
+}
