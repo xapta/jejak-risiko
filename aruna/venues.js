@@ -1,9 +1,9 @@
 // Dimensions in metres. One scene description for WebGL and the lightweight renderer.
 export function venue(i){
 const parts=[],tiles=[],walls=[],signs=[-1,1],wood='#884927',cream='#fff0c9',brass='#dbab57',iron='#273447',sea='#369da5',red='#b7422f',teal='#246571',neon='#45e4fa'
-const ground=['#d7bfa4','#ba8b73','#8fa858','#a49080','#474561','#bbac96','#c88e5f','#1a3249','#75a34b','#ba8960'][i]
-const lane=['#f3dfbf','#d5b58f','#d9b477','#d2c7b6','#74738a','#8a9398','#edc486','#345477','#e2c496','#d9ae7c'][i]
-const sky=[['#549ccf','#ffdfaa'],['#418ed6','#fceec9'],['#5ca9be','#fbeba6'],['#936fa0','#ffc58c'],['#171636','#90669b'],['#2989bc','#cbf7f7'],['#5dadd7','#fff1cd'],['#07152c','#163c66'],['#72bfe4','#ffebb5'],['#393768','#f68b64']][i]
+const ground=['#d7bfa4','#ba8b73','#8fa858','#a49080','#474561','#bbac96','#c88e5f','#99bc5a','#75a34b','#ba8960'][i]
+const lane=['#f3dfbf','#d5b58f','#d9b477','#d2c7b6','#74738a','#8a9398','#edc486','#e2bd80','#e2c496','#d9ae7c'][i]
+const sky=[['#549ccf','#ffdfaa'],['#418ed6','#fceec9'],['#5ca9be','#fbeba6'],['#936fa0','#ffc58c'],['#171636','#90669b'],['#2989bc','#cbf7f7'],['#5dadd7','#fff1cd'],['#459cd9','#fff4ce'],['#72bfe4','#ffebb5'],['#393768','#f68b64']][i]
 const box=(x,y,z,w,h,d,c,shape='box')=>parts.push({x,y,z,w,h,d,c,shape})
 const oval=(...a)=>box(...a,'oval'),post=(x,z,h,w,c)=>box(x,h/2,z,w,h,w,c,'round')
 const tile=(x,z,w,d,c)=>tiles.push({x,z,w,d,c})
@@ -32,16 +32,6 @@ for(let b of signs){
 for(let k=0;k<5;k++)o(.83+.12*(k%2),3.12+k*.39,b*.33,.33,.32,.16,brown)
 for(let k=0;k<7;k++)o((k-3)*.29,2.57-.4*(k%2),b*(.51-.04*Math.abs(k-3)),.36,.38,.18,brown)}
 }
-function racks(x,z,n){
-solid(x,z,3,10)
-for(let k=-2;k<=2;k++){
-let Z=z+k*2
-box(x,2,Z,2.8,4,1.98,iron)
-for(let s of signs){
-box(x+s*1.41,2,Z-.89,.06,3.9,.07,neon)
-for(let j=0;j<7;j++)box(x+s*1.42,.44+j*.48,Z,.06,.1,1.46,(j+k+n)%4?'#246298':neon)}
-box(x,2,Z+.99,2.48,3.8,.06,'#0b1b2c')
-if(k===2)for(let j=0;j<10;j++)box(x,.25+j*.38,Z+1.04,2,.08,.04,j%3?'#246298':neon)}}
 function stall(x,z,n){
 solid(x,z,6,3.6)
 let color=[red,teal,'#e6a53b','#51874a'][n%4]
@@ -109,13 +99,13 @@ for(let s of signs)post(x+s*5,z,14,.85,'#f3b536')
 box(x,14,z,14,1.3,2,'#ef9d21');box(x,12,z,3,3,2,teal)}}
 // Paving, lighting and skyline are specific to the venue.
 for(let a=-48;a<=48;a+=24){
-tile(a,0,i===2?5:7,130,lane);tile(0,a,130,i===6?9:6,lane)
-if(i===7||i===3)for(let s of signs){
-box(a+s*3,6.1,0,.22,.12,124,i===7?neon:cream)
-box(a+s*3,.03,0,.12,.04,124,i===7?neon:brass)}
+tile(a,0,i===7?2.4:i===2?5:7,130,lane);tile(0,a,130,i===7?3:i===6?9:6,lane)
+if(i===3)for(let s of signs){
+box(a+s*3,6.1,0,.22,.12,124,cream)
+box(a+s*3,.03,0,.12,.04,124,brass)}
 }
 for(let s of signs){
-if(i===3||i===7){
+if(i===3){
 box(0,6.8,0,130,.35,130,i===3?'#d4c2a8':'#132439')
 for(let a=-60;a<=60;a+=6){
 box(a,3.2,s*62,5.9,6.5,.5,i===3?'#b4c4cd':'#112439')
@@ -178,7 +168,15 @@ else{for(let j=-1;j<=1;j++)oval(x+j*3,1,z+j,4,3+j,4,'#645b72');solid(x,z,10,6)}
 break
 case 5:if(n%5)dock(x,z,n);else terrace(x,z,15,11,5,red);break
 case 6:for(let s of signs)stall(x,z+s*4,n+(s+1)/2);break
-case 7:for(let j=-1;j<=1;j++)racks(x+j*5.4,z,n);break
+case 7:
+if(a!==-1){
+const h=2+3*Math.abs(Math.sin(n*3.7))
+oval(x,-.8,z,16,h*2,15,n%2?'#76aa42':'#85b642')
+solid(x,z,15,14)
+tree(x+5,z+4,6+n%4);tree(x-5,z-3,7+n%3)
+for(let j=0;j<10;j++)oval(x+Math.sin(j*7)*6,.23,z+7.4+Math.sin(j)*.5,.46,.48,.47,j%3?'#ffc746':'#fff4cc')
+}
+break
 case 8:if(inner||n%3===0)garden(x,z,n)
 else{tree(x-3,z,8,true);tree(x+3,z+3,6);tile(x,z,9,8,'#9bc860')}
 break
@@ -189,7 +187,36 @@ if(i===1){for(let s of signs){post(s*5,-7,8,.16,iron);box(s*5+1.33,7.6,-7,2.7,.7
 terrace(0,-62,36,5,9,cream)}
 if(i===0||i===9){for(let s of signs)post(s*5,-6,7,.7,i===0?cream:wood);roof(0,7,-6,13,5,i===0?teal:red)}
 if(i===5){for(let s of signs)post(s*6,-10,11,.8,'#efad25');box(0,11,-10,17,1.2,1,'#efad25')}
-return {i,parts,tiles,walls,ground,sky,kkmp}
+if(i===7){
+for(let j=0;j<46;j++){
+let a=j*2.4,r=81+j%3*13
+oval(Math.cos(a)*r,-6,Math.sin(a)*r,50,36+18*Math.sin(j*4)+j%3*19,48,['#51884e','#397a68','#437391'][j%3])
+}
+for(let z=-63;z<=63;z+=3){
+let sign=z%2?1:-1,x=bend(z)+sign*(4.5+.5*Math.sin(z))
+if(Math.abs(z-Math.round(z/24)*24)<4)continue
+oval(x,.13,z,1.4,.9+.41*Math.sin(z),1.3,'#74847d')
+if(z%4===0)tree(x+sign*1.6,z,5.5)
+for(let j=0;j<4;j++)oval(x+sign*.8,.25,z+j*.34,.3,.7,.28,j===1?'#ffd757':'#44834a')
+}
+for(let z=-48;z<=48;z+=24){
+let x=bend(z)
+for(let j=-12;j<=12;j++)box(x+.48*j,.055,z,.465,.09,3.8,j%3?'#bd7942':'#d39152')
+for(let sign of signs){
+let Z=z+sign*1.8
+for(let j=-3;j<=3;j++)post(x+j*1.9,Z,1.05,.17,wood)
+for(let y of [.47,.92])box(x,y,Z,11.6,.1,.12,wood)
+}
+}
+}
+return {i,parts,tiles,walls,ground,sky,kkmp,bend}
+}
+function bend(z){return -14-2.35*Math.sin(.094*z)-.65*Math.sin(.18*z)}
+// River and bridge footprints are also used by navigation.
+export function riverBlocked(x,z){
+const dz=Math.abs(z-24*Math.round(z/24))
+return dz<1.46?false:dz<2.1?Math.abs(x-bend(24*Math.round(z/24)))<6:Math.abs(x-bend(z))<4.7
+
 }
 
 // Original painted details shared by both renderers, in facade coordinates.
