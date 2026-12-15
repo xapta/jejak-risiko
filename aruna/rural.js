@@ -234,5 +234,8 @@ let diamond=[[x,top-r*1.25],[x+r,top],[x,top+r*1.25],[x-r,top]]
 poly(diamond,q.pin===2?'#deff51':'#ffac39');c.strokeStyle='#263216';c.lineWidth=1.5;c.stroke()
 poly([diamond[0],diamond[1],diamond[2]],'#0002')}}])}
 list.sort((a,b)=>b[0]-a[0]).forEach(([d,paint])=>{c.globalAlpha=Math.max(.35,1-Math.max(d-14,0)/95);paint()});c.globalAlpha=1
-if(f.focus){let wide=W>800,k=wide?Math.min(H*1.52,W*.87):H*.61;avatar(W*(wide?.25:.5),k+H*(wide?.11:.02),k,{...f.focus,pose:null},true,f.say)}
+if(f.focus){
+let {x,y,scale}=f.portraitFrame
+// Canvas avatars use a 200-unit rig with the face 167 units above the feet.
+avatar(x,y+1.67*scale,2*scale,{...f.focus,pose:null,stride:0},true,f.say)}
 }}
