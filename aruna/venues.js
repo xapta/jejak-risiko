@@ -202,21 +202,62 @@ box(j,2,s*29,3,.35,.36,'#fff3b0')}
 }
 if(i===5){for(let s of signs)post(s*6,-10,11,.8,'#efad25');box(0,11,-10,17,1.2,1,'#efad25')}
 if(i===7){
+// A stone causeway leads from the upstream bridge to a split cascade.
+const cx=-13.5
+for(let j=0;j<11;j++){
+let z=-26.35-j*1.12
+box(cx,.055,z,3.24,.12,1.11,j%2?'#989582':'#b8ad91')
+if(j%3===0)for(let a of signs){
+post(cx+a*1.55,z,.72,.14,wood)
+oval(cx+a*1.55,.8,z,.29,.33,.29,'#fff3b0')}}
+for(let a of signs){
+solid(cx+a*7.8,-49,9,22)
+for(let j=0;j<4;j++){
+let x=cx+a*(4.6+j*2.55),h=[22,24,18,11][j]
+oval(x,h*.36,-49,6.8,h*1.5,22,j%2?'#66766b':'#54625e')
+oval(x,h*.91,-47,7,h*.54,19,j%2?'#537d41':'#759b47')
+if(j>0)tree(x+a*3,-38,5+j)
+if(j<3){oval(x,5,-38.25,4.9,13+j,4,'#52665e');oval(x,10.7,-38.25,5.3,3.8,4.1,'#739943')}
+}
+for(let j=0;j<11;j++){
+let z=-39-j*2
+box(cx+a*5,2.7,z,3.6,5.6,2.1,'#283440')
+oval(cx+a*3.75,2.2,z,1.6+.48*Math.sin(j),6,3.1,j%2?'#414958':'#35404a')
+oval(cx+a*2.9,4.8,z,2.4,2.8,3.3,'#303d4c')
+oval(cx+a*2.85,.14,z,1.27,.82,1.6,'#526070')
+if(j%2===0){
+post(cx+a*2.34,z,1.27,.1,iron)
+box(cx+a*2.34,1.37,z,.24,.4,.24,'#ffb144')
+box(cx+a*2.34,1.62,z,.36,.1,.36,iron)
+}else for(let k=0;k<3;k++)oval(cx+a*(2.44+.16*k),.4,z+.28*k,.26,1.3-.32*k,.28,k===1?'#45e4fa':'#368ea2')
+}
+}
+solid(cx,-60,7,3)
+for(let j=0;j<5;j++)oval(cx+j*1.55-3.1,2,-60,2.8,7.5,3.5,'#35404a')
+for(let j=0;j<11;j++){
+box(cx,5.7,-39-j*2,7.8,1.7,2.12,'#21303c')
+box(cx,.015,-39-j*2,7,.06,2.02,j%2?'#4c5260':'#505965')
+for(let a of signs)oval(cx+a*1.76,4.8,-39-j*2,.53,1.1+.78*Math.cos(j*3+a),.68,'#465061')}
+box(cx,13.5,-48,9,17.4,19.6,'#52676b')
+oval(cx,22,-47,13,4,21,'#658947')
+box(cx,23.85,-42,7.5,.38,12,'#6bd7e3')
 for(let j=0;j<46;j++){
 let a=j*2.4,r=81+j%3*13
+if(Math.sin(a)*r< -55&&Math.abs(Math.cos(a)*r+13.5)<29)continue
 oval(Math.cos(a)*r,-6,Math.sin(a)*r,50,36+18*Math.sin(j*4)+j%3*19,48,['#51884e','#397a68','#437391'][j%3])
 }
-for(let z=-63;z<=63;z+=3){
+for(let z=-33;z<=63;z+=3){
 let sign=z%2?1:-1,x=bend(z)+sign*(4.5+.5*Math.sin(z))
 if(Math.abs(z-Math.round(z/24)*24)<4)continue
 oval(x,.13,z,1.4,.9+.41*Math.sin(z),1.3,'#74847d')
 if(z%4===0)tree(x+sign*1.6,z,5.5)
 for(let j=0;j<4;j++)oval(x+sign*.8,.25,z+j*.34,.3,.7,.28,j===1?'#ffd757':'#44834a')
 }
-for(let z=-48;z<=48;z+=24){
+for(let z=-24;z<=48;z+=24){
 let x=bend(z)
 for(let j=-12;j<=12;j++)box(x+.48*j,.055,z,.465,.09,3.8,j%3?'#bd7942':'#d39152')
 for(let sign of signs){
+if(z===-24&&sign<0)continue
 let Z=z+sign*1.8
 for(let j=-3;j<=3;j++)post(x+j*1.9,Z,1.05,.17,wood)
 for(let y of [.47,.92])box(x,y,Z,11.6,.1,.12,wood)
@@ -362,6 +403,8 @@ return {i,parts,tiles,walls,ground,sky,kkmp,bend,fleet,zoo,rail,carts,flights}
 function bend(z){return -14-2.35*Math.sin(.094*z)-.65*Math.sin(.18*z)}
 // River and bridge footprints are also used by navigation.
 export function riverBlocked(x,z){
+if(z<=-38)return false
+if(z< -24&&Math.abs(x+13.5)<1.39)return false
 const dz=Math.abs(z-24*Math.round(z/24))
 return dz<1.46?false:dz<2.1?Math.abs(x-bend(24*Math.round(z/24)))<6:Math.abs(x-bend(z))<4.7
 
@@ -794,3 +837,17 @@ if(m==='tail')z+=.22*Math.sin(t*4+x)
 if(m==='leg1'||m==='leg-1')x+=(m==='leg1'?1:-1)*.24*Math.sin(t*4)
 emit(a.x+x*co-z*si,a.y+y,a.z+x*si+z*co,w,h,d,c,a.turn)
 }}}
+
+// Narrow ribbons and bouncing spray share the same timing in both renderers.
+export function cascade(t,emit){
+for(let j=-17;j<=17;j++){
+let u=j/17,base=4.5*Math.max(0,1-Math.abs(u)*2.28),h=24-base
+let x=-13.5+u*4,z=-36.2+.17*Math.cos(j*12)
+emit(x,base+h/2,z,.32,h,.42,['#32b4d1','#67dbea','#91ecf2','#58c9e3'][Math.abs(j)%4])
+for(let k=0;k<3;k++){
+let v=(t*(.43+.04*Math.sin(j))+k/3+.71*(j+17))%1
+emit(x,24-(h-1.7)*v*v-.84,z+.26,.09,1.65,.08,k?'#c0f9ff':'#fffafa')}
+if(base<.5)for(let k=0;k<3;k++){
+let f=(t*1.26+j+18+k*.33+.32*Math.sin(j))%1
+emit(x+.25*Math.cos(j+k),.16+f*(1-f)*(1+k),z+.4+f*(1.6+.37*Math.sin(j)),.44-f*.29,.43-f*.3,.51-f*.38,k?'#e2ffff':'#8de5ec',true)}
+}}
