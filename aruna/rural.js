@@ -1,4 +1,4 @@
-import {poseZoo,kkmpFront,livery,terminalSign} from './venues.js'
+import {cartSign,poseZoo,kkmpFront,livery,terminalSign} from './venues.js'
 // Shared façade artwork for WebGL and perspective canvas.
 export function frontage(q,night=false){
 let {kind,h,name}=q,a=document.createElement('canvas'),w=a.width=512,H=a.height=Math.round(h*36),c=a.getContext('2d'),seed=kind*277+31
@@ -126,10 +126,10 @@ if(a[1]<.3)continue
 let [i,o]=proj(a,r),size=F*r/a[1],rx=size*Math.min(1,Math.abs(Z-z)/a[1])
 list.push([a[1]-.36,()=>{oval(i,o,rx,size,'#15202b');oval(i,o,rx*.52,size*.52,'#bcc8ce')}])}
 }}
+const cartArt=site?.carts.map(cartSign)
 function drawVenue(list){
 drawCoop(list)
-let indoor=site.i===3
-c.fillStyle=grad(0,0,0,Y,...(indoor?['#9b8c87',site.sky[1]]:site.sky));c.fillRect(0,0,W,Y+1)
+c.fillStyle=grad(0,0,0,Y,...site.sky);c.fillRect(0,0,W,Y+1)
 c.fillStyle=site.ground;c.fillRect(0,Y,W,H)
 for(let q of site.tiles)floor(q.x,q.z,q.w/2,q.d/2,q.c)
 for(let q of site.walls)floor(q.x+.42,q.z+.52,q.w/2+.2,q.d/2+.2,'#131a3426')
@@ -153,14 +153,16 @@ floor(x,z,.022+.016*sin(t*3+j),.12+.38*Math.abs(sin(j)),j%3?'#c6fff38c':'#ffffff
 for(let z=-48;z<=48;z+=24){
 for(let j=-12;j<=12;j++)floor(site.bend(z)+j*.48,z,.246,1.9,j%3?'#bd7942':'#d39152')}
 }
-if(indoor)for(let k=-48;k<=48;k+=24)for(let s of [-1,1]){
-let strip=[pt(k+s*3-.15,-63),pt(k+s*3+.15,-63),pt(k+s*3+.15,63),pt(k+s*3-.15,63)]
-let edges=[]
-for(let j=0;j<4;j++){
-let a=strip[j],b=strip[(j+1)%4]
-if(a[1]>.4)edges.push(a)
-if((a[1]>.4)!=(b[1]>.4))edges.push([a[0]+(b[0]-a[0])*(.4-a[1])/(b[1]-a[1]),.4])}
-if(edges.length>2)poly(edges.map(v=>proj(v,6)),'#fffad2')}
+for(let a of site.carts){
+let x=a.x+1.24*a.nx,z=a.z+1.24*a.nz
+if((X-x)*a.nx+(Z-z)*a.nz<0||pt(x,z)[1]>36)continue
+let img=cartArt[a.n]
+for(let j=0;j<32;j++){
+let f=j/8-2,g=f+.125,u=pt(x+a.nz*f,z-a.nx*f),v=pt(x+a.nz*g,z-a.nx*g)
+if(Math.min(u[1],v[1])<.2)continue
+let left=proj(u,2.655),right=proj(v,2.655)
+if(right[0]<0||left[0]>W||right[0]<=left[0])continue
+list.push([u[1]-.25,()=>c.drawImage(img,j*16,0,16,88,left[0],left[1],right[0]-left[0]+1,.69*F/u[1])])}}
 let boardZ=site.i===9?9.74:17.11,boardY=site.i===9?3.245:6.115
 if(signboard&&Z<boardZ){
 for(let j=0;j<56;j++){
@@ -286,7 +288,7 @@ if(scarf){oval(6,-16,16,7,cloth,.5);oval(-12,-12,11,5,cloth,-.9)}}
 if(hat)poly([[-18,-10],[-17,-26],[17,-26],[18,-10]],'#211f22')
 c.restore()}
 return f=>{
-W=f.W;H=f.H;t=f.t;F=H*1.02;Y=(site?.i===9&&!f.focus?.55:site?.i===2&&!f.focus?.47:.382)*H
+W=f.W;H=f.H;t=f.t;F=H*1.02;Y=(site?.i===3&&!f.focus?.61:site?.i===9&&!f.focus?.55:site?.i===2&&!f.focus?.47:.382)*H
 if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
 let a=f.focus?0:f.yaw
 
