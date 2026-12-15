@@ -203,17 +203,55 @@ else for(let j=0;j<7;j++)orb(hair,(j-3)*.039,.235+.018*sin(i+j),.071,.047,.056,.
 if(grey||i===0)orb(hair,0,.025,.149,.066,.014,.012,head)}
 let mouth=orb('#803f36',0,.002,.152,.044,.006,.007,head)
 return {root,body,head,eyes,legs,arms,mouth}}
+function equipment(root,pose){
+let g=group(root),timber='#a66039',dark='#233647'
+if(pose==='sit'){
+for(let side of [-1,1]){
+box(dark,.63*side,.22,0,.075,.45,.41,g)
+box(dark,.63*side,.65,-.22,.066,.89,.066,g)}
+for(let j=0;j<3;j++){
+box(timber,0,.415,j*.15-.15,1.65,.08,.143,g)
+box(timber,0,.68+j*.18,-.22,1.65,.144,.07,g)}}
+if(pose==='sell'){
+box(timber,0,.41,.66,1.94,.79,.67,g)
+box('#efd4a4',0,.82,.66,2.08,.075,.79,g)
+for(let j=-4;j<=4;j++)box(j%2?'#d95b3a':'#ffe2b4',j*.214,.71,1.04,.215,.26,.055,g)
+for(let j=-3;j<=3;j++)for(let n=-1;n<=1;n++)orb(['#e56032','#8ebe4f','#f7af36'][Math.floor((j+3)/3)],j*.245,.945,.65+n*.206,.119,.116,.112,g)}
+if(pose==='read'){
+box('#255875',0,1.13,.4,.47,.35,.048,g,-.52)
+for(let s of [-1,1])box('#f2e4c9',s*.115,1.14,.374,.216,.314,.02,g,-.52)}
+return g}
 let rigs=new Map()
 function avatar(a,t,speaking,camera){
 if(!rigs.has(a.i))rigs.set(a.i,rig(a.i))
 let {root,body,head,eyes,legs,arms,mouth}=rigs.get(a.i)
 root.visible=true;root.position.set(a.x,.04,a.z);root.rotation.y=a.rot
-let stride=a.stride,beat=sin(2*t+a.i)
-body.position.y=.012*beat+.042*abs(stride);head.rotation.y=.09*sin(t+a.i);head.rotation.x=.035*sin(t*2)+.055*(speaking?1:0)*sin(t*4)
+let rigData=rigs.get(a.i),pose=camera?'':a.pose,seat=pose==='sit',reading=pose==='read',talking=pose==='chat',selling=pose==='sell',wave=pose==='wave'
+if(rigData.prop)rigData.prop.visible=false
+if(seat||reading||selling){
+rigData.gear??={}
+rigData.prop=rigData.gear[pose]??=equipment(root,pose)
+rigData.prop.visible=true}
+let stride=a.stride,beat=sin(2*t+a.i),gesture=sin(3*t+a.i)
+body.position.y=(seat?-.36:0)+.009*beat+.042*abs(stride)
+body.rotation.x=reading?.07:seat?.055:abs(stride)*.08
+head.rotation.y=.09*sin(t+a.i)
+head.rotation.x=reading?.34+.04*beat:.035*sin(t*2)+.055*(speaking||talking?1:0)*sin(t*4)
 eyes.forEach(o=>o.scale.y=sin(t*2+a.i)>.991?.1:1)
-mouth.scale.y=speaking?.012+.014*abs(sin(t*14)):.005
-for(let {s,arm,elbow} of arms){arm.rotation.x=s*stride*.51-.045+.04*beat;elbow.rotation.x=-.19-(speaking&&s===1?.92+.28*beat:.17*abs(stride))}
-for(let {leg,knee,s} of legs){leg.rotation.x=-s*.54*stride;knee.rotation.x=.06+Math.max(0,stride*s)*.75}
+mouth.scale.y=speaking||talking&&beat>0?.012+.009*abs(sin(t*14)):.005
+for(let {s,arm,elbow} of arms){
+arm.rotation.x=s*stride*.51-.045+.04*beat
+arm.rotation.z=s*.14;elbow.rotation.z=0
+elbow.rotation.x=-.19-(speaking&&s===1?.92+.28*beat:.17*abs(stride))
+if(reading||seat||selling){
+arm.rotation.x=seat?-.34:reading?-.28:-.57-.18*gesture*s
+elbow.rotation.x=seat?-.73:reading?-1.57:-.74-.25*beat
+arm.rotation.z=0;elbow.rotation.z=-s*.13}
+if(talking&&s===1){arm.rotation.x=-.48-.19*beat;elbow.rotation.x=-1.21+.4*gesture}
+if(wave&&s===1){arm.rotation.z=1.87;elbow.rotation.z=1.15+.45*sin(t*5)}}
+for(let {leg,knee,s} of legs){
+leg.rotation.x=seat?-1.60:-s*.54*stride
+knee.rotation.x=seat?1.54:.06+Math.max(0,stride*s)*.75}
 if(camera)root.rotation.y=pi-.12}
 let lastW=0,lastH=0
 const pins=new Map()
@@ -225,10 +263,10 @@ if(focus){
 cam.position.set(focus.x,1.59,focus.z-1.58);cam.lookAt(focus.x,1.42,focus.z)
 cam.setViewOffset(W,H,W>800?W*.245:0,W>800?0:H*.32,W,H)
 }else{
-let range=4.65
-for(let b=.4;b<4.7;b+=.18)if(!clearPath(p.x-b*sin(yaw),p.z+b*cos(yaw))){range=Math.max(.32,b-.25);break}
-nearWall=range<1.8;cam.position.set(p.x-range*sin(yaw),2.19,p.z+range*cos(yaw))
-cam.lookAt(p.x+3*sin(yaw),1.43,p.z-3*cos(yaw))}
+let range=4.65,X=p.x+cos(yaw)*f.offset,Z=p.z+sin(yaw)*f.offset
+for(let b=.4;b<4.7;b+=.18)if(!clearPath(X-b*sin(yaw),Z+b*cos(yaw))){range=Math.max(.32,b-.25);break}
+nearWall=range<1.8;cam.position.set(X-range*sin(yaw),2.19,Z+range*cos(yaw))
+cam.lookAt(X+3*sin(yaw),1.43,Z-3*cos(yaw))}
 cam.updateProjectionMatrix()
 sky.material.uniforms.sunny.value=night?0:1;scene.fog.color.set(site?site.sky[1]:night?'#2a3748':'#c9d8e0')
 for(let {m,textures} of windows){m.map=m.emissiveMap=textures[night?1:0];m.emissiveIntensity=night?.78:.28}
@@ -240,7 +278,7 @@ for(let a of actors)if(focus?a===focus:(!nearWall||a.i!==-1)&&Math.hypot(a.x-p.x
 for(let pin of pins.values())pin.visible=false
 if(!focus)for(let a of actors)if(a.pin&&Math.hypot(a.x-p.x,a.z-p.z)<36){
 if(!pins.has(a.i)){let pin=new T.Mesh(new T.OctahedronGeometry(.19),new T.MeshBasicMaterial());pins.set(a.i,pin);scene.add(pin)}
-let pin=pins.get(a.i);pin.visible=true;pin.position.set(a.x,2.48+.08*sin(t*3),a.z);pin.rotation.y=t;pin.material.color.set(a.pin===2?'#deff51':'#ffac39')}
+let pin=pins.get(a.i);pin.visible=true;pin.position.set(a.x,(a.pose==="sit"?2.06:2.48)+.08*sin(t*3),a.z);pin.scale.setScalar(Math.max(1,Math.hypot(a.x-p.x,a.z-p.z)*.082));pin.rotation.y=t;pin.material.color.set(a.pin===2?'#deff51':'#ffac39')}
 render.render(scene,cam)}
 draw.dispose=()=>{
 scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()})
