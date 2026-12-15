@@ -5,7 +5,7 @@
 @media(max-height:500px){#map{width:85px}#job{top:48px;padding:6px}h2{margin:1px 0}footer{bottom:66px}#speed{font-size:31px}}
 </style><link rel=stylesheet href="game.css"><link rel=stylesheet href="covers.css">
 <style>
-#card .steps{display:flex;gap:6px;margin:13px 0}#card .prior{border-radius:9px;background:#071f187a;font-size:13px;color:#cce0cc;padding:10px 12px}#card .prior small{color:var(--lime)}#card .prior div{margin-top:6px;color:#fff2cc}#card details{margin-top:10px;cursor:pointer;padding:10px;background:#ffffff0c;border-radius:9px;font-size:14px}#card button.answer{font-size:15px;line-height:1.35;white-space:normal}#card .answer:focus-visible{outline:2px solid var(--lime)}#card.chat .doclink{width:auto;font-size:12px;margin-top:8px;padding:8px 12px}#card.chat blockquote{font-size:17px}#card.chat button{margin-top:7px}@media(max-width:800px){#card.chat .prior{font-size:12px}#card.chat button.answer{font-size:14px;padding:10px}#card.chat blockquote{font-size:15px}#card.chat:focus-within{max-height:65dvh}}
+#card .steps{display:flex;gap:6px;margin:13px 0}#card .prior{border-radius:9px;background:#071f187a;font-size:13px;color:#cce0cc;padding:10px 12px}#card .prior small{color:var(--lime)}#card .prior div{margin-top:6px;color:#fff2cc}#card details{margin-top:10px;cursor:pointer;padding:10px;background:#ffffff0c;border-radius:9px;font-size:14px}#card button.answer{font-size:15px;line-height:1.35;white-space:normal}#card .answer:focus-visible{outline:2px solid var(--lime)}#card.chat .doclink{width:auto;font-size:12px;margin-top:8px;padding:8px 12px}#card.chat blockquote{font-size:17px}#card.chat button{margin-top:7px}@media(max-width:800px){#card.chat .prior{font-size:12px}#card.chat button.answer{font-size:14px;padding:10px}#card.chat blockquote{font-size:15px}}
 #card blockquote.question{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:0 12px;align-items:start;padding-right:10px}
 #card .question #speaker{display:grid;place-items:center;width:40px;height:40px;padding:0;margin:0;border-radius:50%;background:#081829;color:#c0cedb;border:1px solid #ffffff40}
 #card .question #speaker[aria-pressed=true]{color:var(--lime);background:#80efdb14;border-color:#80efdb66}
@@ -631,6 +631,14 @@ if(k<0)k=stops.findIndex(s=>s.id===near)
 if(k<0)return discussion(near,closePanel)
 track(k);activity(k)}
 
+// Keep the speaking face inside the free part of the viewport, even as
+// the question card grows, the phone rotates or browser chrome changes.
+function speakerFrame(W,H,card){
+const beside=card.left>=W*.27
+const width=beside?card.left:W, height=beside?H:card.top
+const scale=Math.min(width*.88,height*.99,H*.74)
+return {x:width*.5,y:height*(beside?.355:.445),scale}
+}
 let draw=null
 atlas()
 function frame(t){let dt=Math.min(.09,(t-prev)/1000);prev=t;time+=dt
@@ -641,7 +649,8 @@ if(zone<0)tick(dt);radar()}
 if(zone<0)gather();else zoneGather()
 let angle=yaw+($('card').className==='cinema'&&!$('veil').hidden?.18*sin(time*.32):0)
 let offset=focus<0&&target&&clearPath(p.x+.68*cos(yaw),p.z+.68*sin(yaw))?.68:0
-draw({W:innerWidth,H:innerHeight,p,yaw:angle,offset,t:time,actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone>=0?[4,7,9].includes(zone):period()===3})
+let portraitFrame=focus<0?null:speakerFrame(innerWidth,innerHeight,$('card').getBoundingClientRect?.()??{left:0,top:innerHeight*.37})
+draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,t:time,actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone>=0?[4,7,9].includes(zone):period()===3})
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></html>
