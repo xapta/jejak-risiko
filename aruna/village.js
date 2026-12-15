@@ -21,7 +21,7 @@ for(let s of [-1,1]){
 trees.push({x:x+8.5*s,z:z+3.6*s,h:4.8+random()*1.8,palm:id%4===0})
 trees.push({x:x-2.9*s,z:z+8.35*s,h:5.1+random()*1.7,palm:false})
 if(park)trees.push({x:x+s*4,z:z-s*3,h:6.6,palm:true})}}
-import {poseZoo,venue,kkmpFront,riverBlocked,livery,terminalSign} from './venues.js'
+import {cartSign,poseZoo,venue,kkmpFront,riverBlocked,livery,terminalSign} from './venues.js'
 let district=null
 export let site=null
 export function layout(i,r){
@@ -142,6 +142,11 @@ for(let {x,y,z,w,h,d,c,shape} of parts){
 if(shape==='oval')orb(paint(c),x,y,z,w/2,h/2,d/2)
 else if(shape==='round')tube(paint(c),x,y,z,w,h,d)
 else block(x,y,z,w,h,d,paint(c))}
+for(let a of site.carts){
+let map=new T.CanvasTexture(cartSign(a));map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+let panel=new T.Mesh(new T.PlaneGeometry(4,.69),new T.MeshBasicMaterial({map}))
+panel.position.set(a.x+a.nx*1.23,2.31,a.z+a.nz*1.23)
+panel.rotation.y=Math.atan2(a.nx,a.nz);scene.add(panel)}
 const depot=site.kkmp
 let texture=new T.CanvasTexture(kkmpFront());texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4
 const face=new T.Mesh(new T.PlaneGeometry(depot.w,depot.h),new T.MeshBasicMaterial({map:texture}))
@@ -150,7 +155,7 @@ for(let sign of [-1,1]){
 let pitch=sign*Math.atan2(1.4,5.55),length=Math.hypot(5.55,1.4)
 block(depot.x,4.87,depot.z+sign*2.775,18.8,.12,length,'#463845',null,pitch)
 for(let j=-52;j<=52;j++)block(depot.x+j*.18,4.95,depot.z+sign*2.775,.032,.04,length,'#766272',null,pitch)}
-if(i===3)skyLight.color.set('#fff3e2')
+
 }else{
 const asphalt=surface('#454d55','road',[30,30])
 block(0,-.15,0,208,.24,208,asphalt)
@@ -353,13 +358,13 @@ cam.fov=Math.max(44,Math.min(89,2*Math.atan(.38/cam.aspect)*180/pi))
 let range=4.65,X=p.x+cos(yaw)*f.offset,Z=p.z+sin(yaw)*f.offset
 for(let b=.4;b<4.7;b+=.18)if(!clearPath(X-b*sin(yaw),Z+b*cos(yaw),true)){range=Math.max(.32,b-.25);break}
 nearWall=range<1.8;cam.position.set(X-range*sin(yaw),2.19,Z+range*cos(yaw))
-cam.lookAt(X+3*sin(yaw),site?.i===9?2.52:site?.i===2?2.15:1.43,Z-3*cos(yaw))}
+cam.lookAt(X+3*sin(yaw),site?.i===3?2.94:site?.i===9?2.52:site?.i===2?2.15:1.43,Z-3*cos(yaw))}
 cam.updateProjectionMatrix()
 sky.material.uniforms.sunny.value=night?0:1;scene.fog.color.set(site?site.sky[1]:night?'#2a3748':'#c9d8e0')
 for(let {m,textures} of windows){m.map=m.emissiveMap=textures[night?1:0];m.emissiveIntensity=night?.78:.28}
 light.position.set(cam.position.x-29,48,cam.position.z+20);light.target.position.copy(cam.position)
 light.intensity=night?.47:2.35;skyLight.intensity=night?.93:1.83
-if(site?.i===3)skyLight.intensity=2.25
+
 for(let o of rigs.values())o.root.visible=false
 for(let a of actors)if(focus?a===focus:(!nearWall||a.i!==-1)&&Math.hypot(a.x-p.x,a.z-p.z)<27)avatar(a,t,a===focus&&say,a===focus)
 for(let pin of pins.values())pin.visible=false
