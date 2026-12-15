@@ -3,7 +3,7 @@
 *{box-sizing:border-box;touch-action:manipulation}body{margin:0;background:#0b1520;color:white;font:15px Arial,sans-serif;overflow:hidden;user-select:none;--lime:#e1fe59}#world,.shade{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}.shade{background:linear-gradient(#09091b66,transparent 28%,transparent 68%,#061020bd)}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;justify-content:space-between}header{top:4%}footer{bottom:5%;align-items:end}strong,h1,h2{font-weight:1000;letter-spacing:-1.3px;margin:0}strong{font-size:clamp(20px,2vw,34px);font-style:italic;filter:drop-shadow(0 2px 5px #25213188)}i,b{color:var(--lime)}small{font:bold 11px monospace;letter-spacing:1.5px}button,.glass{border:1px solid #ffffff35;background:#0c1625e8;color:white;border-radius:14px;padding:13px 17px;font:bold 14px Arial;cursor:pointer}button:hover,button:active,.main{background:var(--lime);color:#111924}.main:hover{background:white}#job{position:fixed;left:3%;top:calc(4% + 66px);background:linear-gradient(95deg,#091628ee,#122336af);border-left:4px solid var(--lime);padding:15px 22px 15px 16px;border-radius:3px 13px 13px 3px;max-width:90%}h2{font-size:23px;margin:6px 0}#route{font-size:13px;color:#e7edf4}#map{width:clamp(138px,15vw,215px);border-radius:50%;border:3px solid #ffffffa0;box-shadow:0 5px 25px #0006;cursor:pointer}#speed{font:bold italic clamp(46px,6vw,84px)/1 Arial;letter-spacing:-4px}.bar{width:100%;height:5px;background:#fff5;margin-top:8px}.bar div{height:100%;background:var(--lime)}#hint{position:fixed;bottom:6%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;cursor:default}kbd{background:#ffffff25;padding:4px 6px;border-radius:4px;margin-right:4px}#veil{position:fixed;inset:0;background:#02081895;backdrop-filter:blur(6px);display:grid;place-items:center}#card{width:min(520px,94vw);max-height:92dvh;overflow:auto;background:#0e1b29f7;border:1px solid #fff3;border-radius:22px;padding:26px;line-height:1.5}#card button{display:block;margin-top:9px;width:100%;text-align:left;line-height:1.4}#card button:not(.main,:hover){background:#203345}h1{line-height:1.08;margin:10px 0}p{color:#dae4f2}#pad,[hidden]{display:none!important}#pad{position:fixed;bottom:10px;width:100%;padding:0 3%;justify-content:space-between}#pad button{touch-action:none;font-size:23px;padding:12px 19px}#tip{position:fixed;top:28%;left:50%;transform:translateX(-50%);text-align:center;color:var(--lime);text-shadow:0 2px 6px black;font:bold 18px monospace}
 @media(pointer:coarse),(max-width:760px){#pad{display:flex!important}#hint{display:none}footer{bottom:80px}#map{width:112px}#job{padding:9px;top:65px}h2{font-size:18px}header{top:10px}header button{font-size:12px;padding:10px}#tip{top:32%}}
 @media(max-height:500px){#map{width:85px}#job{top:48px;padding:6px}h2{margin:1px 0}footer{bottom:66px}#speed{font-size:31px}}
-</style><link rel=stylesheet href="game.css">
+</style><link rel=stylesheet href="game.css"><link rel=stylesheet href="covers.css">
 <style>
 #card .steps{display:flex;gap:6px;margin:13px 0}#card .prior{border-radius:9px;background:#071f187a;font-size:13px;color:#cce0cc;padding:10px 12px}#card .prior small{color:var(--lime)}#card .prior div{margin-top:6px;color:#fff2cc}#card details{margin-top:10px;cursor:pointer;padding:10px;background:#ffffff0c;border-radius:9px;font-size:14px}#card button.answer{font-size:15px;line-height:1.35;white-space:normal}#card .answer:focus-visible{outline:2px solid var(--lime)}#card.chat .doclink{width:auto;font-size:12px;margin-top:8px;padding:8px 12px}#card.chat blockquote{font-size:17px}#card.chat button{margin-top:7px}@media(max-width:800px){#card.chat .prior{font-size:12px}#card.chat button.answer{font-size:14px;padding:10px}#card.chat blockquote{font-size:15px}#card.chat:focus-within{max-height:65dvh}}
 #card blockquote.question{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:0 12px;align-items:start;padding-right:10px}
@@ -32,7 +32,7 @@ const $=id=>document.getElementById(id),M=[
 [0,60,'Pusat Data','Bukti di balik skor','Penilaian risiko','Dari 50 faktur, 12 terlambat. SOP mengharuskan pengingat, tetapi log pelaksanaan kosong. Bagaimana menilai risiko setelah pengendalian?','Uji pelaksanaan dengan bukti lain dan tandai ketidakpastian sebelum mengakui penurunan risiko.','Turunkan kemungkinan dua tingkat karena SOP telah disahkan.','Gunakan 24% sebagai nilai kerugian rupiah.','Frekuensi historis berbeda dari dampak. Keberadaan SOP belum membuktikan efektivitasnya. Bandingkan hasil analisis dengan kriteria.'],
 [60,60,'Unit Distribusi','Alarm tunggakan','Perlakuan dan pemantauan','Batas tunggakan simulasi 10%. Kinerja kini 14%. Pilih rencana yang dapat diuji bulan depan.','Manajer menagih tiap pekan, mengarsipkan bukti dan melapor bila rasio tetap di atas 10% pada akhir bulan.','Tulis “optimalkan penagihan” dan tutup risiko hari ini.','Alihkan semua tugas penagihan kepada pengawas.','Tindakan perlu pemilik, jadwal, indikator, bukti dan pemicu eskalasi. Nilai kembali risiko yang tersisa.'],
 [60,120,'Aula Koperasi','Rapat 8 Oktober','Studi kasus C • Register','Ambu Haseum dan Cepot punya satu minggu untuk menyusun register. Kriteria masih sementara. Apa syarat penugasan agar register dapat dipercaya?','Dokumentasikan asumsi, minta pemilik melampirkan bukti, tugaskan penguji terpisah dan tetapkan jadwal tinjauan.','Biarkan penyusun mengesahkan bukti sendiri agar cepat selesai.','Bekukan skor sementara sebagai angka final dan hentikan pembaruan.','Pisahkan penyusun dan penguji. Kaitkan setiap entri dengan bukti, pemilik, pemantauan dan pelaporan agar register dipakai dalam keputusan.']]
-import {createWorld,clearPath,plots,layout} from './village.js'
+import {createWorld,clearPath,plots,layout,site} from './village.js'
 import {condition,round,missionRound} from './dialog.js'
 const p=new T.Vector3(),beacon={position:new T.Vector3()},{sin,cos,PI:pi}=Math
 let keys={},v=0,yaw=0,time=0,prev=0,ctx=$('map').getContext('2d'),audio,focus=-1,voiceEnd=0
@@ -383,8 +383,13 @@ p.set(target[0],0,target[1]+2.5);yaw=0;gather()
 if(!side()&&stage()>=6)return stage()===6?practice():exam();talk()}
 function radar(){
 let c=ctx;c.fillStyle='#192c40';c.fillRect(0,0,400,400);c.save();c.translate(200,200);c.rotate(-yaw);c.scale(2.25,2.25);c.translate(-p.x,-p.z)
+if(site){c.fillStyle=site.ground;c.fillRect(-63,-63,126,126)
+for(let q of site.tiles){c.fillStyle=q.c;c.fillRect(q.x-q.w/2,q.z-q.d/2,q.w,q.d)}
+c.fillStyle='#3c5261';for(let q of site.walls)c.fillRect(q.x-q.w/2,q.z-q.d/2,q.w,q.d)
+}else{
 for(let q of plots){c.fillStyle=q.home?'#65778c':'#457b69';c.fillRect(q.x-7,q.z-7,14,14)}
 for(let n=-48;n<=48;n+=24){c.fillStyle='#b8cad5';c.fillRect(n-1.6,-66,3.2,132);c.fillRect(-66,n-1.6,132,3.2)}
+}
 for(let a of actors.slice(1)){c.fillStyle=a.i<12?'#f7f5ea':'#b9ceab';c.beginPath();c.arc(a.x,a.z,a.i<12?1.3:.62,0,7);c.fill()}
 if(zone>=0){
 for(let [k,s] of stops.entries()){c.fillStyle=done(k)?'#76ebc7':'#ffc455';c.fillRect(s.x-2,s.z-2,4,4)}
@@ -413,39 +418,28 @@ $('world').onpointerdown=e=>{drag=e.clientX;$('world').setPointerCapture(e.point
 $('world').onpointermove=e=>{if(drag!==null){yaw+=(drag-e.clientX)*.005;drag=e.clientX}}
 $('world').onlostpointercapture=()=>drag=null
 const regions=[
-['I',1,'Risiko dan Manajemen Risiko di Sektor Publik','Plaza Layanan',6,'#66e4c2'],
-['II',39,'Prinsip, Kerangka, dan Proses Manajemen Risiko','Simpang Transit',7,'#75cfff'],
-['III',69,'Tata Kelola Risiko (1): Kepemilikan Risiko','Sentra Logistik',10,'#f5b774'],
-['IV',98,'Tata Kelola Risiko (2): Batas Risiko','Distrik Finansial',2,'#fe9482'],
-['V',140,'Tata Kelola Risiko (3): Pengawasan dan Pelaporan Risiko','Menara Pengawas',8,'#bda6ff'],
-['VI',178,'Studi Kasus (A): Tata Kelola Risiko pada Koperasi','Bursa Koperasi',4,'#f8cc72'],
-['VII',220,'Register Risiko (1): Lingkup, Konteks, dan Kriteria Risiko','Pasar Raya',5,'#a6e688'],
-['VIII',257,'Register Risiko (2): Penilaian Risiko','Kawasan Data',3,'#6acbff'],
-['IX',296,'Register Risiko (3): Perlakuan, Pemantauan, dan Pelaporan Risiko','Taman Inovasi',9,'#77ddcc'],
-['X',324,'Studi Kasus (C): Register Risiko pada Koperasi','Forum Anggota',4,'#ffd573']]
+['I',1,'Risiko dan Manajemen Risiko di Sektor Publik','Museum Aruna',6,'#66e4c2'],
+['II',39,'Prinsip, Kerangka, dan Proses Manajemen Risiko','Sekolah Merdeka',7,'#75cfff'],
+['III',69,'Tata Kelola Risiko (1): Kepemilikan Risiko','Kebun Binatang',10,'#f5b774'],
+['IV',98,'Tata Kelola Risiko (2): Batas Risiko','Kantor Cakrawala',2,'#fe9482'],
+['V',140,'Tata Kelola Risiko (3): Pengawasan dan Pelaporan Risiko','Observatorium',8,'#bda6ff'],
+['VI',178,'Studi Kasus (A): Tata Kelola Risiko pada Koperasi','Pelabuhan Niaga',4,'#f8cc72'],
+['VII',220,'Register Risiko (1): Lingkup, Konteks, dan Kriteria Risiko','Pasar Buah',5,'#a6e688'],
+['VIII',257,'Register Risiko (2): Penilaian Risiko','Pusat Data',3,'#6acbff'],
+['IX',296,'Register Risiko (3): Perlakuan, Pemantauan, dan Pelaporan Risiko','Taman Sakura',9,'#77ddcc'],
+['X',324,'Studi Kasus (C): Register Risiko pada Koperasi','Pendopo Koperasi',4,'#ffd573']]
 let zone=-1,stops=[],goal=0,marks={},portal=0
 const atlasKey='arunaAtlas1',done=(k,c=zone)=>!!marks[c+'-'+k],score=c=>Array.from({length:8},(_,k)=>+done(k,c)).reduce((a,b)=>a+b,0)
 try{marks=JSON.parse(localStorage.getItem(atlasKey))||{}}catch{}
-function skyline(c){
-let art='<svg viewBox="0 0 200 98" aria-hidden="true"><path fill="currentColor" opacity=".16" d="M0 64L100 29 200 64 100 98Z"/>'
-for(let d=0;d<7;d++)for(let j=0;j<4;j++){
-let k=d-j;if(k<0||k>3)continue
-let x=100+(j-k)*21,y=43+d*8,n=(c*29+j*23+k*11)%17,h=(n%4===0?4:10+n*1.45)+(d===3&&j===2?20:0)
-art+='<g transform="translate('+x+' '+y+')"><path fill="#142e41" stroke="currentColor" stroke-width=".35" d="M-20 0L0 7 20 0 0 -7Z"/>'
-if(n===4||n===8)art+='<circle cy="-6" r="6" fill="#43ac91"/>'
-else{
-art+='<path fill="currentColor" opacity=".64" d="M-16 0L0 6v-'+h+'l-16 -6Z"/><path fill="#315069" d="M16 0L0 6v-'+h+'l16 -6Z"/><path fill="currentColor" d="M-16 -'+h+'l16 -6 16 6 -16 6Z"/>'
-for(let l=4;l<h;l+=4)art+='<path stroke="#112e42" stroke-width="1.6" d="M-15 -'+l+'l14 5"/><path stroke="#b9effa" stroke-opacity=".57" d="M2 '+(5-l)+'l11 -4"/>'
-}
-art+='</g>'}
-return art+'</svg>'}
 function atlas(){
 let total=regions.reduce((a,_,i)=>a+score(i),0)
 panel('KOTA ARUNA　 /　 JEJAK RISIKO','Peta bab','<div class="submap">Pilih wilayah untuk menjelajah sebagai Ahmad.　<b>'+total+' / 80 tantangan</b></div><div id="lineup"></div>')
 $('card').className='atlas'
 regions.forEach(([roman,page,title,district,kind,tone],i)=>{
 let b=btn(title,()=>enter(i));b.className='district';b.style.setProperty('--tone',tone)
-b.innerHTML='<div class="art">'+skyline(i)+'</div><small>BAB '+roman+'　·　HLM. '+page+'</small><div class="chapter">'+title+'</div><div class="caption">'+district+' <span>'+score(i)+'/8</span></div><div class="bar"><div style="width:'+score(i)*12.5+'%"></div></div>'
+b.style.setProperty('--col',i%2?'99%':'1%')
+b.style.setProperty('--row',(.3+24.85*Math.floor(i/2))+'%')
+b.innerHTML='<div class="art" aria-hidden="true"></div><small>BAB '+roman+'　·　HLM. '+page+'</small><div class="chapter">'+title+'</div><div class="caption">'+district+' <span>'+score(i)+'/8</span></div><div class="bar"><div style="width:'+score(i)*12.5+'%"></div></div>'
 $('lineup').append(b)})
 btn('Mode cerita →',campaign).className='campaign'
 if(zone>=0)btn('Kembali ke '+regions[zone][3],closePanel,true)
@@ -460,8 +454,8 @@ const oldHint=$('hint').innerHTML
 function enter(i){
 rebuild(i);document.body.className='explore'
 $('menu').textContent='Peta bab';$('residents').textContent='Tantangan';$('hint').textContent='W S  Jalan　 A D  Putar　 E  Sapa　 M  Peta bab'
-$('weather').className=[5,8].includes(i)?'rain':''
-document.querySelector('.shade').className='shade '+([4,7].includes(i)?'night':[2,5,9].includes(i)?'late':'')
+$('weather').className=i===5?'rain':''
+document.querySelector('.shade').className='shade '+([4,7,9].includes(i)?'night':[2,5,9].includes(i)?'late':'')
 let ids=chapters[i].map(r=>+r[0]),helpers=people.map((_,j)=>j).filter(j=>!ids.includes(j))
 let coords=[[0,0],[24,0],[24,-24],[0,-24],[-24,-24],[-24,0],[-24,24],[0,24]]
 stops=ids.concat(helpers.slice(0,2)).map((id,k)=>{
@@ -519,7 +513,7 @@ let min=4.2;near=-1;portal=Math.abs(p.x)>52&&Math.abs(p.z)<5?Math.sign(p.x):0
 for(let a of actors){
 let i=a.i
 if(i<0){Object.assign(a,{x:p.x,z:p.z,rot:pi-yaw,stride:sin(time*9)*Math.min(1,Math.abs(v)*.23)});continue}
-let site=stops.find(s=>s.id===i),x=site?site.x:24*(i%5-2)+(i%2?3.6:-3.6),z=site?site.z:24*(Math.floor(i/5)%5-2)+sin(time*.17+i*13)*9
+let site=stops.find(s=>s.id===i),x=site?site.x:24*(i%5-2)+(i%2?2.65:-2.65),z=site?site.z:24*(Math.floor(i/5)%5-2)+sin(time*.17+i*13)*9
 let dist=Math.hypot(p.x-x,p.z-z)
 if(dist<min||i===who&&dist<4.2){near=i;min=i===who?0:dist}
 Object.assign(a,{x,z,rot:dist<5?Math.atan2(p.x-x,p.z-z):site?0:cos(time*.17+i*13)>0?0:pi,stride:site||dist<4?0:sin(time*5+i),pin:site?(i===who?2:1):0})}
@@ -548,7 +542,7 @@ if(clearPath(x,p.z))p.x=x;if(clearPath(p.x,z))p.z=z
 if(zone<0)tick(dt);radar()}
 if(zone<0)gather();else zoneGather()
 let angle=yaw+($('card').className==='cinema'&&!$('veil').hidden?.18*sin(time*.32):0)
-draw({W:innerWidth,H:innerHeight,p,yaw:angle,t:time,actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone>=0?[4,7].includes(zone):period()===3})
+draw({W:innerWidth,H:innerHeight,p,yaw:angle,t:time,actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone>=0?[4,7,9].includes(zone):period()===3})
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></html>
