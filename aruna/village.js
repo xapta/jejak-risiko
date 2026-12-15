@@ -21,7 +21,7 @@ for(let s of [-1,1]){
 trees.push({x:x+8.5*s,z:z+3.6*s,h:4.8+random()*1.8,palm:id%4===0})
 trees.push({x:x-2.9*s,z:z+8.35*s,h:5.1+random()*1.7,palm:false})
 if(park)trees.push({x:x+s*4,z:z-s*3,h:6.6,palm:true})}}
-import {venue,kkmpFront} from './venues.js'
+import {venue,kkmpFront,riverBlocked} from './venues.js'
 let district=null
 export let site=null
 export function layout(i,r){
@@ -29,6 +29,7 @@ district=r;seed=913+31*(i+1)
 site=i<0?null:venue(i)
 }
 export function clearPath(x,z){
+if(site?.i===7&&riverBlocked(x,z))return false
 if(abs(x)>=59||abs(z)>=59)return false
 return site?!site.walls.some(q=>abs(x-q.x)<q.w/2+.28&&abs(z-q.z)<q.d/2+.28):!plots.some(q=>q.home&&abs(x-q.x)<6.85&&abs(z-q.z)<6.85)
 }
@@ -73,7 +74,25 @@ let t=new T.CanvasTexture(a);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(...re
 return new T.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.045,roughness:1})}
 
 const block=(x,y,z,w,h,d,color,...rest)=>box(color,x,y,z,w,h,d,...rest)
-const glass=new Map(),windows=[]
+const glass=new Map(),windows=[],flow={value:0}
+if(site?.i===7){
+const strip=new T.PlaneGeometry(9,162,1,162)
+const pos=strip.attributes.position
+for(let j=0;j<pos.count;j++){
+let z=pos.getY(j)
+pos.setXYZ(j,pos.getX(j)+site.bend(z),.023,z)}
+const water=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{clock:flow},
+vertexShader:`varying vec2 p; void main(){p=vec2(uv.x*9.,position.z);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+fragmentShader:`varying vec2 p;uniform float clock;
+void main(){
+float x=p.x,z=p.y-clock*1.55;
+float a=sin(x*4.+z*1.9+sin(z*3.-clock))*.4+sin(7.*x+3.*z)*.32+sin(18.*x+sin(9.*z+x)*2.+clock)*.28;
+float edge=smoothstep(2.5,4.55,abs(x-4.5)+a*.34);
+vec3 col=mix(vec3(.035,.51,.61),vec3(.35,.84,.76),edge+.21*a);
+float glint=smoothstep(.58,.88,a+.28*edge);
+gl_FragColor=vec4(mix(col,vec3(.92,1.,.97),glint),1.);}`})
+scene.add(new T.Mesh(strip,water))
+}
 if(site){
 const {ground,tiles,parts,i}=site
 const emissions=new Map()
@@ -95,7 +114,7 @@ for(let sign of [-1,1]){
 let pitch=sign*Math.atan2(1.4,5.55),length=Math.hypot(5.55,1.4)
 block(depot.x,4.87,depot.z+sign*2.775,18.8,.12,length,'#463845',null,pitch)
 for(let j=-52;j<=52;j++)block(depot.x+j*.18,4.95,depot.z+sign*2.775,.032,.04,length,'#766272',null,pitch)}
-if(i===3||i===7)skyLight.color.set(i===3?'#fff3e2':'#a4daff')
+if(i===3)skyLight.color.set('#fff3e2')
 }else{
 const asphalt=surface('#454d55','road',[30,30])
 block(0,-.15,0,208,.24,208,asphalt)
@@ -265,6 +284,7 @@ let lastW=0,lastH=0
 const pins=new Map()
 function draw(f){
 let {W,H,p,yaw,t,actors,focus,say,night}=f,nearWall=false
+flow.value=t
 if(lastW!==W||lastH!==H){render.setPixelRatio(Math.min(1.45,devicePixelRatio));render.setSize(W,H,false);lastW=W;lastH=H}
 cam.aspect=W/H;cam.clearViewOffset();cam.fov=55;cam.near=.055
 if(focus){
@@ -285,7 +305,7 @@ sky.material.uniforms.sunny.value=night?0:1;scene.fog.color.set(site?site.sky[1]
 for(let {m,textures} of windows){m.map=m.emissiveMap=textures[night?1:0];m.emissiveIntensity=night?.78:.28}
 light.position.set(cam.position.x-29,48,cam.position.z+20);light.target.position.copy(cam.position)
 light.intensity=night?.47:2.35;skyLight.intensity=night?.93:1.83
-if(site?.i===3||site?.i===7)skyLight.intensity=2.25
+if(site?.i===3)skyLight.intensity=2.25
 for(let o of rigs.values())o.root.visible=false
 for(let a of actors)if(focus?a===focus:(!nearWall||a.i!==-1)&&Math.hypot(a.x-p.x,a.z-p.z)<27)avatar(a,t,a===focus&&say,a===focus)
 for(let pin of pins.values())pin.visible=false
