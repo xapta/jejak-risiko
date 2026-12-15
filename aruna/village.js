@@ -21,7 +21,7 @@ for(let s of [-1,1]){
 trees.push({x:x+8.5*s,z:z+3.6*s,h:4.8+random()*1.8,palm:id%4===0})
 trees.push({x:x-2.9*s,z:z+8.35*s,h:5.1+random()*1.7,palm:false})
 if(park)trees.push({x:x+s*4,z:z-s*3,h:6.6,palm:true})}}
-import {poseAir,cartSign,poseZoo,venue,kkmpFront,riverBlocked,livery,terminalSign} from './venues.js'
+import {cascade,poseAir,cartSign,poseZoo,venue,kkmpFront,riverBlocked,livery,terminalSign} from './venues.js'
 let district=null
 export let site=null
 export function layout(i,r){
@@ -30,7 +30,7 @@ site=i<0?null:venue(i)
 }
 export function clearPath(x,z,camera=false){
 if(camera&&site?.fleet.some(b=>abs(b.x-x)<b.w/2+.25&&abs(b.z-z)<b.d/2+.25))return false
-if(site?.i===7&&riverBlocked(x,z))return false
+if(site?.i===7&&!(camera&&z>-35&&z<-17)&&riverBlocked(x,z))return false
 if(abs(x)>=59||abs(z)>=59)return false
 return site?!site.walls.some(q=>abs(x-q.x)<q.w/2+.28&&abs(z-q.z)<q.d/2+.28):!plots.some(q=>q.home&&abs(x-q.x)<6.85&&abs(z-q.z)<6.85)
 }
@@ -113,12 +113,13 @@ if(!b.rail)for(let s of [-1,1])for(let x of [-w*.32,w*.32]){
 tube('#15202b',x,r,s*d*.465,2*r,.3,2*r,root,pi/2)
 tube('#b3bfc1',x,r,s*(d*.465+.16),r,.05,r,root,pi/2)}
 }
+let falling=null
 const glass=new Map(),windows=[],flow={value:0}
 if(site?.i===7){
 const strip=new T.PlaneGeometry(9,162,1,162)
 const pos=strip.attributes.position
 for(let j=0;j<pos.count;j++){
-let z=pos.getY(j)
+let z=Math.max(-37.95,pos.getY(j))
 pos.setXYZ(j,pos.getX(j)+site.bend(z),.023,z)}
 const water=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{clock:flow},
 vertexShader:`varying vec2 p; void main(){p=vec2(uv.x*9.,position.z);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -131,6 +132,9 @@ vec3 col=mix(vec3(.035,.51,.61),vec3(.35,.84,.76),edge+.21*a);
 float glint=smoothstep(.58,.88,a+.28*edge);
 gl_FragColor=vec4(mix(col,vec3(.92,1.,.97),glint),1.);}`})
 scene.add(new T.Mesh(strip,water))
+falling=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),256)
+falling.frustumCulled=false
+scene.add(falling)
 }
 if(site){
 const {ground,tiles,parts,i}=site
@@ -339,6 +343,12 @@ wildlife.setMatrixAt(n,pose.matrix);wildlife.setColorAt(n++,pigment.set(c))})
 wildlife.count=n;wildlife.instanceMatrix.needsUpdate=true
 if(n)wildlife.instanceColor.needsUpdate=true}
 flow.value=t
+if(falling){
+let n=0
+cascade(t,(x,y,z,w,h,d,c)=>{
+pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(0,0,0);pose.updateMatrix()
+falling.setMatrixAt(n,pose.matrix);falling.setColorAt(n++,pigment.set(c))})
+falling.count=n;falling.instanceMatrix.needsUpdate=falling.instanceColor.needsUpdate=true}
 if(lastW!==W||lastH!==H){render.setPixelRatio(Math.min(1.45,devicePixelRatio));render.setSize(W,H,false);lastW=W;lastH=H}
 cam.aspect=W/H;cam.clearViewOffset();cam.fov=55;cam.near=.055
 if(focus){
@@ -366,7 +376,9 @@ cam.fov=Math.max(44,Math.min(89,2*Math.atan(.38/cam.aspect)*180/pi))
 let range=4.65,X=p.x+cos(yaw)*f.offset,Z=p.z+sin(yaw)*f.offset
 for(let b=.4;b<4.7;b+=.18)if(!clearPath(X-b*sin(yaw),Z+b*cos(yaw),true)){range=Math.max(.32,b-.25);break}
 nearWall=range<1.8;cam.position.set(X-range*sin(yaw),2.19,Z+range*cos(yaw))
-cam.lookAt(X+3*sin(yaw),site?.i===0?2.53:site?.i===3?2.94:site?.i===9?2.52:site?.i===2?2.15:1.43,Z-3*cos(yaw))}
+let view=site?.i===7&&Math.abs(p.x+13.5)<4&&p.z>=-37&&p.z<-18?Math.max(0,cos(yaw))*Math.min(1,(p.z+37)/10):0
+cam.fov+=27*view
+cam.lookAt(X+3*sin(yaw),view?1.43+2.73*view:site?.i===0?2.53:site?.i===3?2.94:site?.i===9?2.52:site?.i===2?2.15:1.43,Z-3*cos(yaw))}
 cam.updateProjectionMatrix()
 sky.material.uniforms.sunny.value=night?0:1;scene.fog.color.set(site?site.sky[1]:night?'#2a3748':'#c9d8e0')
 for(let {m,textures} of windows){m.map=m.emissiveMap=textures[night?1:0];m.emissiveIntensity=night?.78:.28}
