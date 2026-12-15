@@ -19,19 +19,6 @@ for(let s of signs)for(let n=-1;n<=1;n++)for(let y=1.9;y<h;y+=3.1){
 box(x+n*w*.31,y,z+s*(d/2+.05),w*.24,1.85,.12,teal)
 box(x+n*w*.31,y,z+s*(d/2+.15),.1,1.85,.12,cream)}
 roof(x,h,z,w+1,d+1,red)}
-function giraffe(x,z,s){
-let o=(a,b,l,w,h,d,col)=>oval(x+a*s,b*s,z+l*s,w*s,h*s,d*s,col)
-let fur='#e9aa4e',brown='#784123'
-o(0,2.45,0,2.6,1.47,1.12,fur)
-for(let a of signs)for(let b of signs){
-o(a*.81,1.36,b*.31,.32,2.65,.32,fur);o(a*.81,.15,b*.31,.3,.32,.32,brown)
-o(1.05,5.75,b*.19,.14,.54,.15,brown);o(1.09,5.46,b*.39,.44,.19,.48,fur)
-o(1.41,5.36,b*.33,.13,.14,.1,iron)}
-o(.91,3.9,0,.79,3.35,.79,fur);o(1.21,5.28,0,1.16,.8,.79,fur);o(1.8,5.09,0,.71,.52,.65,'#c18458')
-for(let b of signs){
-for(let k=0;k<5;k++)o(.83+.12*(k%2),3.12+k*.39,b*.33,.33,.32,.16,brown)
-for(let k=0;k<7;k++)o((k-3)*.29,2.57-.4*(k%2),b*(.51-.04*Math.abs(k-3)),.36,.38,.18,brown)}
-}
 function stall(x,z,n){
 solid(x,z,6,3.6)
 let color=[red,teal,'#e6a53b','#51874a'][n%4]
@@ -133,6 +120,7 @@ box(x+s*8.36,.45,front+1.58,.72,.9,.72,'#646e76')
 oval(x+s*8.36,1.3,front+1.58,1.06,1.24,1.06,'#41824d')}
 box(x,5.6,z,18.85,.14,.18,'#59424b')
 }
+const zoo=[]
 let n=0
 for(let a=-3;a<=2;a++)for(let b=-3;b<=2;b++){
 let x=a*24+12,z=b*24+12,inner=Math.abs(x)===12&&Math.abs(z)===12
@@ -147,14 +135,17 @@ if(!inner&&n%3)terrace(x,z,16,9,6.4,cream)
 else{tree(x+5,z,6);tree(x-5,z,7);tile(x,z,16,12,'#498486')
 for(let s of signs){post(x+s*6,z,3.8,.16,iron);box(x+s*6,3.42,z,.18,1.36,2.4,cream)}}
 break
-case 2:
-tile(x,z,15,14,'#b5ad62')
+case 2:{
+const k=[0,8,4,2,5,7, 3,0,11,2,4,6, 10,7,1,5,12,8, 6,8,0,3,14,1, 9,10,6,13,15,11, 2,5,12,7,4,3][n-1]
+zoo.push({x,z,k,name:species[k],model:animal(k),fly:[9,10,14].includes(k)})
+tile(x,z,15,14,k===5?'#cbe8ec':k>=11?'#cda867':k===4?'#84b575':'#b5ad62')
 for(let s of signs){box(x,.83,z+s*7,15,.18,.18,wood);box(x+s*7.5,.83,z,.18,.18,14,wood)
 for(let j=-2;j<=2;j++)post(x+j*3.7,z+s*7,1.16,.17,wood)}
-solid(x,z,15,14);tree(x+4,z-3,7)
-if(inner||n%3){giraffe(x-2,z+2,1.3);giraffe(x+2,z+3,.84)}
-else{tile(x,z,10,8,sea);tree(x-3,z,8)}
-break
+solid(x,z,15,14)
+if(k===5||k===7){tile(x,z-3,13,6,sea);oval(x-4,.28,z-3,4,.9,3,k===5?'#fffafa':'#93846c')}
+else tree(x+5,z-4,6)
+for(let j=0;j<3;j++)oval(x-5+j*.81,.3,z-4+j,.98,1+j*.45,1.3,k>=11?'#776355':'#457747')
+break}
 case 3:desks(x,z);if(n%2)desks(x,z-6)
 if(n%3===0){box(x,2.6,z+6,11,5.2,.3,teal);solid(x,z+6,11,.3)}
 break
@@ -231,7 +222,7 @@ for(let n=0;n<3;n++){
 const x=-11+dir*(n===2?-57:n*57)+[0,-19,12,-3,22][k]
 fleet.push({k,label,color,w,h,d,z,dir,speed,x,v:speed,wait:0,stop:-11,served:(x+11)*dir>0})}}
 }
-return {i,parts,tiles,walls,ground,sky,kkmp,bend,fleet}
+return {i,parts,tiles,walls,ground,sky,kkmp,bend,fleet,zoo}
 }
 function bend(z){return -14-2.35*Math.sin(.094*z)-.65*Math.sin(.18*z)}
 // River and bridge footprints are also used by navigation.
@@ -339,3 +330,138 @@ c.fillStyle='#ffbf37';c.fillRect(0,0,148,112)
 c.textAlign='center';c.font='bold 68px sans-serif';c.fillStyle='#12384a';c.fillText('01',74,81)
 c.fillStyle='white';c.fillText('TERMINAL ARUNA',584,81,808)
 return a}
+
+// Models face local +X. Each ellipsoid belongs to a moving body segment.
+const species=['Jerapah','Singa','Harimau','Rusa','Panda','Pinguin','Gajah','Kapibara','Gorila','Ular naga terbang','Kuda terbang','Kuda poni','T-Rex','Brontosaurus','Pteranodon','Guntur Karang']
+function animal(k){
+const pieces=[],both=[-1,1],black='#211e29',white='#fff6dd',gold='#ffbd35',dark='#633424'
+const fur=['#e4a441','#dfa038','#ef7b16','#b36635',white,'#26334a','#8696a7','#a56939','#433e48','#16a38e','#f4efdf','#ae5732','#699646','#54898c','#ae4e35','#4b467b'][k]
+const part=(x,y,z,w,h,d,c=fur,joint='')=>pieces.push({x,y,z,w,h,d,c,joint})
+const head=(x,y,z,w,h,d,c)=>part(x,y,z,w,h,d,c,'head')
+function face(x,y,r,ears=true){
+head(x,y,0,r,r*.94,r)
+for(let s of both){
+if(ears)head(x-.15*r,y+.73*r,s*.59*r,.26*r,.33*r,.25*r,k===4?black:fur)
+if(k===4)head(x+.67*r,y+.1*r,s*.58*r,.31*r,.36*r,.28*r,black)
+head(x+.81*r,y+.15*r,s*.56*r,.15*r,.17*r,.15*r,k===4?white:black)
+head(x+.88*r,y+.2*r,s*.6*r,.06*r,.06*r,.06*r,white)}
+head(x+.83*r,y-.25*r,0,.54*r,.36*r,.54*r,k===8?'#706978':white)
+head(x+1.28*r,y-.14*r,0,.16*r,.14*r,.22*r,black)}
+function legs(dx,dz,h,r,color=fur){
+for(let a of both)for(let b of both){
+part(a*dx,h/2,b*dz,r,h*.55,r,color,'leg'+(a*b))
+part(a*dx+.07,.15,b*dz,r*1.16,.18,r*1.1,[0,3,10,11].includes(k)?dark:color,'leg'+(a*b))}}
+function wings(color){
+for(let s of both)for(let j=0;j<10;j++){
+let u=j/9
+part(-u*.94,1.9+u*.68,s*(.36+u*3.55),1.17-u*.92,.17,.47,color,'wing')}}
+if(k===5){
+for(let a of [-1,0,1]){
+let x=a*1.42,y=a===0?1.25:.92
+part(x,y,0,.62,y,.67);part(x+.36,y-.08,0,.38,y*.84,.54,white)
+head(x,y*1.92,0,.56,.58,.58);head(x+.58,y*1.88,0,.39,.12,.2,gold)
+for(let s of both){
+head(x+.38,y*2.02,s*.35,.11,.12,.11,white);head(x+.46,y*2.02,s*.35,.06,.08,.08,black)
+part(x,y,s*.64,.24,.67,.15,black,'tail');part(x+.24,.1,s*.28,.42,.13,.19,gold)}}}
+else if(k===9){
+for(let j=0;j<26;j++){
+let x=3-j*.26,y=1.92+.69*Math.cos(j*.44),r=.49-j*.013
+part(x,y,0,r+.09,r,r,j%5?fur:gold,'wave')
+part(x,y+r,0,.12,r*.5,.09,'#d94332','wave')}
+face(3.28,2.61,.62,false)
+for(let s of both)head(3,3.21,s*.33,.11,.52,.1,gold)}
+else if(k===14){
+part(0,1.86,0,1.23,.52,.49);wings('#dc723c')
+head(1,2.31,0,.53,.49,.44);head(1.94,2.21,0,1.09,.18,.28,gold)
+head(.41,2.64,0,.76,.16,.18)
+for(let s of both)head(1.22,2.42,s*.36,.105,.11,.11,black)}
+else if(k===12||k===15){
+let big=k===15
+part(0,2.58,0,1.41,1.75,1.15)
+part(.89,2.61,0,.71,1.42,.88,big?'#94d6dc':'#bfd078')
+for(let s of both){
+part(-.3,1.45,s*.81,.72,1.52,.56);part(.18,.23,s*.81,1,.28,.53)
+part(1.21,2.75,s*.8,big?.69:.48,big?.73:.23,.23)
+for(let i=0;i<3;i++)part(1.05,.19,s*.8+(i-1)*.27,.3,.16,.11,white)}
+for(let j=0;j<12;j++)part(-1.12-j*.3,2.38-.12*j,0,.74-j*.04,.76-j*.055,.74-j*.055,fur,'tail')
+if(big){
+face(.45,4.45,1.16,false)
+for(let j=-3;j<=3;j++)head(.34,5.15+.19*Math.cos(j),j*.34,.3,.67,.24,j%2?'#fa8c40':'#ffcf57')
+for(let s of both)part(-.2,3.25,s*1.12,.91,.91,.66,'#326570')
+}else{
+head(1.14,4.14,0,1.31,.84,.84);head(2.06,4.02,0,.93,.54,.72)
+head(2.05,3.51,0,.93,.19,.69,'#652d29')
+for(let s of both){
+head(1.47,4.45,s*.77,.19,.19,.12,gold);head(1.5,4.45,s*.86,.09,.13,.06,black)
+for(let j=0;j<6;j++)head(1.47+j*.24,3.59,s*.57,.09,.17,.09,white)}}}
+else if(k===8){
+part(0,1.84,0,1.13,1.56,1.27);face(.32,3.23,.89,false)
+part(.77,2.14,0,.49,1.04,1.03,'#746e79')
+for(let s of both){
+part(-.52,.73,s*.69,.56,.76,.5);part(.35,2.46,s*1.16,.79,.78,.75)
+part(.88,1.43,s*1.28,.61,1.27,.56);part(1,.32,s*1.28,.67,.38,.55,black)}}
+else{
+let horse=k===10||k===11,high=k===0||k===13,ele=k===6
+let y=high?2.72:ele?2.11:horse||k===3?1.72:1.29
+let w=k===13?2.38:ele?1.96:1.49,r=ele||k===13?1.25:high?.83:.76
+part(0,y,0,w,r,r)
+legs(w*.61,r*.62,y,ele||k===13?.39:high||horse||k===3?.16:.28,k===4?black:fur)
+if(high||horse||k===3){
+let height=high?3.21:1.21
+for(let j=0;j<=9;j++){
+let x=w*.64+j*.091,h=y+j*height/10
+part(x,h,0,.46-j*.017,high?.56:.4,.39-j*.011)
+if(horse)part(x-.34,h,0,.19,.29,.29,k===10?'#dba645':dark)
+if(k===0&&j%2===0)for(let s of both)part(x,h,s*.31,.16,.17,.09,dark)}
+let x=w*.64+.91,h=y+height
+face(x,h,.55,k!==13)
+if(k===0)for(let s of both)head(x,h+.57,s*.21,.084,.31,.086,dark)
+if(k===3)for(let s of both)for(let j=0;j<6;j++){
+head(x-j*.1,h+.38+j*.17,s*(.21+j*.08),.12,.18,.12,dark)
+if(j%2)head(x-j*.1+.13,h+.58+j*.17,s*(.21+j*.08),.07,.27,.07,dark)}
+if(k===10)wings(white)
+if(k===13)for(let j=0;j<12;j++)part(-1.91-j*.27,y-j*.12,0,.71-j*.04,.72-j*.055,.74-j*.055,fur,'tail')
+}else if(ele){
+head(1.56,2.59,0,1.12,1.18,1.13)
+for(let s of both){
+head(1.29,2.7,s*1.11,.43,1.14,.87,'#718193')
+head(2.46,2.78,s*.59,.13,.13,.13,black)
+head(2.66,2.11,s*.52,.57,.12,.112,white)}
+for(let j=0;j<11;j++)part(2.59+.5*Math.max(0,(j-7)/3),2.6-.21*j+.39*Math.max(0,j-8),0,.31-j*.013,.34-j*.013,.3-j*.013,fur,'trunk')
+}else{
+if(k===1)part(1.12,1.96,0,1.05,1.16,1.12,'#883818','head')
+face(k===1?1.73:1.36,k===7?1.61:1.92,k===7?.61:.82)
+if(k===4)part(.64,1.31,0,.46,.83,.79,black)
+if(k===7)head(1.9,1.48,0,.49,.39,.48,'#80472b')}
+for(let s of both)for(let j=-3;j<=3;j++){
+let x=j*.34,z=s*r*Math.sqrt(1-(x/w)**2)
+if(k===0||k===3)part(x,y+.18*Math.sin(j*5),z,.13,.13,.07,k===0?dark:white)
+if(k===2)part(x,y+.24,z*.92,.093,.45,.11,black)}
+if(![4,7,13].includes(k))for(let j=0;j<7;j++)part(-w+.14-j*.16,y-.1*j,0,.22,horse?.26:.12,horse?.17:.12,horse||j===6?dark:fur,'tail')
+}
+return pieces}
+
+// One pose calculation shared by the WebGL and canvas renderers.
+export function poseZoo(zoo,t,px,pz,emit){
+for(let a of zoo){
+let {x,z,k,fly}=a
+if(Math.hypot(x-px,z-pz)>43)continue
+let phase=t*.67+x*.37+z,turn=.57+.17*Math.sin(phase),lift=0
+if(fly){
+turn=phase+Math.PI/2
+x+=2.36*Math.cos(phase);z+=2.36*Math.sin(phase)
+lift=2.62+.47*Math.sin(phase*2)
+}else if(k!==5){
+x+=.48*Math.sin(phase);z+=.25*Math.sin(phase)}
+let u=Math.cos(turn),v=Math.sin(turn),wing=Math.sin(phase*5)*.52,step=Math.cos(phase)*.16
+for(let q of a.model){
+let {x:i,y:j,z:l,w,h,d,c,joint}=q
+if(joint==='wing'){j+=Math.abs(l)*Math.sin(wing);l*=Math.cos(wing)}
+if(joint==='tail')l+=.14*Math.abs(i)*Math.sin(phase*3+i)
+if(joint==='trunk')l+=.23*(3-j)*Math.sin(phase*2)
+if(joint==='wave')l+=.43*Math.sin(i*1.6+phase*4)
+if(joint==='head')j+=.074*Math.sin(phase*2)
+if(joint==='leg1')i+=step
+if(joint==='leg-1')i-=step
+emit(x+i*u-l*v,j+lift,z+i*v+l*u,w,h,d,c,turn)
+}}}
