@@ -1,4 +1,4 @@
-import {kkmpFront,livery,terminalSign} from './venues.js'
+import {poseZoo,kkmpFront,livery,terminalSign} from './venues.js'
 // Shared façade artwork for WebGL and perspective canvas.
 export function frontage(q,night=false){
 let {kind,h,name}=q,a=document.createElement('canvas'),w=a.width=512,H=a.height=Math.round(h*36),c=a.getContext('2d'),seed=kind*277+31
@@ -168,6 +168,15 @@ if(a[1]<.3||b[1]<.3)continue
 let left=proj(a,6.115),right=proj(b,6.115)
 if(right[0]<0||left[0]>W||right[0]<=left[0])continue
 list.push([a[1]-.2,()=>c.drawImage(signboard,j*1024/56,0,1024/56,112,left[0],left[1],right[0]-left[0]+1,1.53*F/a[1])])}}
+if(site.zoo.length)poseZoo(site.zoo,t,X,Z,(x,y,z,w,h,d,color,turn)=>{
+let b=pt(x,z),depth=b[1]
+if(depth<.5||Math.abs(b[0])>depth*W/(2*F)+2)return
+let [u,v]=proj(b,y),s=F/depth,ct=cos(turn)*U+sin(turn)*V,st=sin(turn)*U-cos(turn)*V
+let r=s*Math.hypot(w*ct,d*st),rh=h*s
+if(r<.7)return
+list.push([depth-.45*Math.hypot(w*st,d*ct),()=>{
+oval(u,v,r,rh,color)
+if(r>6)oval(u-r*.16,v-rh*.24,r*.69,rh*.61,'#ffffff16')}])})
 for(let b of site.fleet)drawBus(list,b)
 for(let q of site.parts){
 let {x,y,z,w,h,d,c:tone,shape}=q,b=pt(x,z),dist=b[1],size=Math.max(w,h,d)
@@ -275,7 +284,7 @@ if(scarf){oval(6,-16,16,7,cloth,.5);oval(-12,-12,11,5,cloth,-.9)}}
 if(hat)poly([[-18,-10],[-17,-26],[17,-26],[18,-10]],'#211f22')
 c.restore()}
 return f=>{
-W=f.W;H=f.H;t=f.t;F=H*1.02;Y=.382*H
+W=f.W;H=f.H;t=f.t;F=H*1.02;Y=(site?.i===2&&!f.focus?.47:.382)*H
 if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
 let a=f.focus?0:f.yaw
 
@@ -284,6 +293,7 @@ U=cos(a);V=sin(a)
 let reach=4.65,cx=f.p.x+U*f.offset,cz=f.p.z+V*f.offset
 if(!f.focus)for(let k=.5;k<4.7;k+=.2)if(!clearPath(cx-V*k,cz+U*k)){reach=k-.24;break}
 X=f.focus?f.focus.x:cx-reach*V;Z=f.focus?f.focus.z+5:cz+reach*U
+if(f.watch){X=f.p.x+1.45;Z=f.p.z;F=Math.min(H*1.22,W*1.26);Y=H*(f.watch.high?.59:.48)}
 let list=[]
 if(site)drawVenue(list);else{
 c.fillStyle=grad(0,0,0,Y,...(dark?['#122239','#2d4864','#876975']:['#72acdb','#c0d9eb','#ffe5c7']));c.fillRect(0,0,W,H)
