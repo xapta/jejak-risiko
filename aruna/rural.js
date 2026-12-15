@@ -98,11 +98,11 @@ let width=Math.max(1,image.width*(v-u)*2/((right-left)*a[1]*b[1]*inv*inv))
 c.drawImage(image,image.width*start,0,width,image.height,px,Y+(2.15-h)*k,2.5,h*k+.5)
 }}])}
 }
-const skins=new Map(),signboard=site?.i===4?terminalSign():null
+const skins=new Map(),signboard=site?.i===4||site?.i===9?terminalSign(site.i===9):null
 function drawBus(list,b){
 let {x,z,w,d,h,dir}=b,r=h*.137
 if(pt(x,z)[1]<-w/2)return
-floor(x,z,w*.52,d*.59,'#15243950')
+if(!b.rail)floor(x,z,w*.52,d*.59,'#15243950')
 for(let j=0;j<4;j++){
 let sign=(j%2?-1:1)*dir,side=j<2
 if(side?(Z-z)*sign<=d/2:(X-x)*sign<=w/2)continue
@@ -118,9 +118,9 @@ let left=proj(u,0)[0],right=proj(v,0)[0]
 if(right<=left||right<0||left>W)continue
 list.push([(u[1]+v[1])/2,()=>{
 let size=F*2/(u[1]+v[1])
-c.drawImage(img,img.width*k/n,0,img.width/n,img.height,left,Y+(2.15-h)*size,right-left+1,(h-.32)*size+1)
+c.drawImage(img,img.width*k/n,0,img.width/n,img.height,left,Y+(2.15-h-(b.y||0))*size,right-left+1,(h-.32)*size+1)
 }])}
-if(side)for(let f of [.18,.82]){
+if(side&&!b.rail)for(let f of [.18,.82]){
 let a=edge(f)
 if(a[1]<.3)continue
 let [i,o]=proj(a,r),size=F*r/a[1],rx=size*Math.min(1,Math.abs(Z-z)/a[1])
@@ -161,11 +161,12 @@ let a=strip[j],b=strip[(j+1)%4]
 if(a[1]>.4)edges.push(a)
 if((a[1]>.4)!=(b[1]>.4))edges.push([a[0]+(b[0]-a[0])*(.4-a[1])/(b[1]-a[1]),.4])}
 if(edges.length>2)poly(edges.map(v=>proj(v,6)),'#fffad2')}
-if(signboard&&Z<17.11){
+let boardZ=site.i===9?9.74:17.11,boardY=site.i===9?3.245:6.115
+if(signboard&&Z<boardZ){
 for(let j=0;j<56;j++){
-let a=pt(-5-j*.25,17.11),b=pt(-5.25-j*.25,17.11)
+let a=pt(-5-j*.25,boardZ),b=pt(-5.25-j*.25,boardZ)
 if(a[1]<.3||b[1]<.3)continue
-let left=proj(a,6.115),right=proj(b,6.115)
+let left=proj(a,boardY),right=proj(b,boardY)
 if(right[0]<0||left[0]>W||right[0]<=left[0])continue
 list.push([a[1]-.2,()=>c.drawImage(signboard,j*1024/56,0,1024/56,112,left[0],left[1],right[0]-left[0]+1,1.53*F/a[1])])}}
 if(site.zoo.length)poseZoo(site.zoo,t,X,Z,(x,y,z,w,h,d,color,turn)=>{
@@ -178,7 +179,8 @@ list.push([depth-.45*Math.hypot(w*st,d*ct),()=>{
 oval(u,v,r,rh,color)
 if(r>6)oval(u-r*.16,v-rh*.24,r*.69,rh*.61,'#ffffff16')}])})
 for(let b of site.fleet)drawBus(list,b)
-for(let q of site.parts){
+for(let line of site.rail)for(let car of line.cars)drawBus(list,car)
+for(let q of site.rail.length?site.parts.concat(...site.rail.map(a=>a.details)):site.parts){
 let {x,y,z,w,h,d,c:tone,shape}=q,b=pt(x,z),dist=b[1],size=Math.max(w,h,d)
 if(site.i===7&&w===50)continue
 if(site.i===7&&h===.09&&d===3.8)continue
@@ -284,7 +286,7 @@ if(scarf){oval(6,-16,16,7,cloth,.5);oval(-12,-12,11,5,cloth,-.9)}}
 if(hat)poly([[-18,-10],[-17,-26],[17,-26],[18,-10]],'#211f22')
 c.restore()}
 return f=>{
-W=f.W;H=f.H;t=f.t;F=H*1.02;Y=(site?.i===2&&!f.focus?.47:.382)*H
+W=f.W;H=f.H;t=f.t;F=H*1.02;Y=(site?.i===9&&!f.focus?.55:site?.i===2&&!f.focus?.47:.382)*H
 if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
 let a=f.focus?0:f.yaw
 
@@ -293,7 +295,10 @@ U=cos(a);V=sin(a)
 let reach=4.65,cx=f.p.x+U*f.offset,cz=f.p.z+V*f.offset
 if(!f.focus)for(let k=.5;k<4.7;k+=.2)if(!clearPath(cx-V*k,cz+U*k)){reach=k-.24;break}
 X=f.focus?f.focus.x:cx-reach*V;Z=f.focus?f.focus.z+5:cz+reach*U
-if(f.watch){X=f.p.x+1.45;Z=f.p.z;F=Math.min(H*1.22,W*1.26);Y=H*(f.watch.high?.59:.48)}
+if(f.watch?.line){
+X=f.p.x;Z=f.p.z;F=Math.min(H*.96,W*1.04)
+Y=H*.48+F*(f.watch.line.y+1.68-2.15)/Math.abs(f.watch.line.z-Z)
+}else if(f.watch){X=f.p.x+1.45;Z=f.p.z;F=Math.min(H*1.22,W*1.26);Y=H*(f.watch.high?.59:.48)}
 let list=[]
 if(site)drawVenue(list);else{
 c.fillStyle=grad(0,0,0,Y,...(dark?['#122239','#2d4864','#876975']:['#72acdb','#c0d9eb','#ffe5c7']));c.fillRect(0,0,W,H)
