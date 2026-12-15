@@ -21,7 +21,7 @@ for(let s of [-1,1]){
 trees.push({x:x+8.5*s,z:z+3.6*s,h:4.8+random()*1.8,palm:id%4===0})
 trees.push({x:x-2.9*s,z:z+8.35*s,h:5.1+random()*1.7,palm:false})
 if(park)trees.push({x:x+s*4,z:z-s*3,h:6.6,palm:true})}}
-import {venue} from './venues.js'
+import {venue,kkmpFront} from './venues.js'
 let district=null
 export let site=null
 export function layout(i,r){
@@ -87,6 +87,14 @@ for(let {x,y,z,w,h,d,c,shape} of parts){
 if(shape==='oval')orb(paint(c),x,y,z,w/2,h/2,d/2)
 else if(shape==='round')tube(paint(c),x,y,z,w,h,d)
 else block(x,y,z,w,h,d,paint(c))}
+const depot=site.kkmp
+let texture=new T.CanvasTexture(kkmpFront());texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4
+const face=new T.Mesh(new T.PlaneGeometry(depot.w,depot.h),new T.MeshBasicMaterial({map:texture}))
+face.position.set(depot.x,depot.h/2,depot.front+.018);scene.add(face)
+for(let sign of [-1,1]){
+let pitch=sign*Math.atan2(1.4,5.55),length=Math.hypot(5.55,1.4)
+block(depot.x,4.87,depot.z+sign*2.775,18.8,.12,length,'#463845',null,pitch)
+for(let j=-52;j<=52;j++)block(depot.x+j*.18,4.95,depot.z+sign*2.775,.032,.04,length,'#766272',null,pitch)}
 if(i===3||i===7)skyLight.color.set(i===3?'#fff3e2':'#a4daff')
 }else{
 const asphalt=surface('#454d55','road',[30,30])
