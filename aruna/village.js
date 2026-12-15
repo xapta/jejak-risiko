@@ -232,7 +232,7 @@ if(seat||reading||selling){
 rigData.gear??={}
 rigData.prop=rigData.gear[pose]??=equipment(root,pose)
 rigData.prop.visible=true}
-let stride=a.stride,beat=sin(2*t+a.i),gesture=sin(3*t+a.i)
+let stride=camera?0:a.stride,beat=sin(2*t+a.i),gesture=sin(3*t+a.i)
 body.position.y=(seat?-.36:0)+.009*beat+.042*abs(stride)
 body.rotation.x=reading?.07:seat?.055:abs(stride)*.08
 head.rotation.y=.09*sin(t+a.i)
@@ -252,16 +252,21 @@ if(wave&&s===1){arm.rotation.z=1.87;elbow.rotation.z=1.15+.45*sin(t*5)}}
 for(let {leg,knee,s} of legs){
 leg.rotation.x=seat?-1.60:-s*.54*stride
 knee.rotation.x=seat?1.54:.06+Math.max(0,stride*s)*.75}
-if(camera)root.rotation.y=pi-.12}
+if(camera)root.rotation.y=-.08}
 let lastW=0,lastH=0
 const pins=new Map()
 function draw(f){
 let {W,H,p,yaw,t,actors,focus,say,night}=f,nearWall=false
 if(lastW!==W||lastH!==H){render.setPixelRatio(Math.min(1.45,devicePixelRatio));render.setSize(W,H,false);lastW=W;lastH=H}
-cam.aspect=W/H;cam.clearViewOffset();cam.fov=focus?37:55
+cam.aspect=W/H;cam.clearViewOffset();cam.fov=55;cam.near=.055
 if(focus){
-cam.position.set(focus.x,1.59,focus.z-1.58);cam.lookAt(focus.x,1.42,focus.z)
-cam.setViewOffset(W,H,W>800?W*.245:0,W>800?0:H*.32,W,H)
+// The head pivot is at 1.59 m and the eyes sit about 0.1 m above it.
+const {x,y,scale}=f.portraitFrame,distance=2.75
+cam.fov=2*Math.atan(H/(2*scale*distance))*180/pi
+cam.near=distance-.68
+cam.position.set(focus.x,1.68,focus.z+distance)
+cam.lookAt(focus.x,1.68,focus.z)
+cam.setViewOffset(W,H,W/2-x,H/2-y,W,H)
 }else{
 let range=4.65,X=p.x+cos(yaw)*f.offset,Z=p.z+sin(yaw)*f.offset
 for(let b=.4;b<4.7;b+=.18)if(!clearPath(X-b*sin(yaw),Z+b*cos(yaw))){range=Math.max(.32,b-.25);break}
