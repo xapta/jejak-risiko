@@ -21,7 +21,53 @@ for(let s of [-1,1]){
 trees.push({x:x+8.5*s,z:z+3.6*s,h:4.8+random()*1.8,palm:id%4===0})
 trees.push({x:x-2.9*s,z:z+8.35*s,h:5.1+random()*1.7,palm:false})
 if(park)trees.push({x:x+s*4,z:z-s*3,h:6.6,palm:true})}}
-export function clearPath(x,z){return abs(x)<59&&abs(z)<59&&!plots.some(q=>q.home&&abs(x-q.x)<6.85&&abs(z-q.z)<6.85)}
+const original=plots.map(q=>({...q}))
+let district=null
+function landmark(i,x,z,tone){
+const parts=[],stone='#e2e2d9',steel='#314658'
+const slab=(a,y,b,w,h,d,col=tone)=>parts.push([x+a,y,z+b,w,h,d,col])
+slab(0,.55,0,7,.6,7,stone)
+switch(i){
+case 0: // Balai pelayanan
+for(let a=-3;a<=3;a+=1.5)slab(a,3,0,.55,5,2,stone)
+slab(0,5.6,0,7.6,.55,3);slab(0,6.1,0,5,.5,2,steel);break
+case 1: // Simpang bertingkat
+for(let a of [-2,2]){slab(a,3,0,.8,6,.8,steel);slab(0,4+a,0,9,.6,2);slab(0,4+a,0,2,.65,9,stone)}break
+case 2: // Peti distribusi
+for(let a=0;a<4;a++)for(let j=0;j<4-a;j++)slab(j*1.65-2.5,1.6+a*1.55,0,1.58,1.46,3,(j+a)%2?tone:steel);break
+case 3: // Ambang eksposur
+for(let j=1;j<=5;j++)slab(j*1.3-4,.85+j*.86,0,1.15,j*1.72,2,j<4?steel:tone)
+slab(0,6,1.2,8,.25,.25,'#e55334');break
+case 4: // Observatorium
+slab(0,5,0,1.2,9,1.2,steel)
+for(let h of [7,9])slab(0,h,0,5,.45,5)
+slab(0,8,0,4,1.6,4,stone);slab(0,11,0,.18,4,.18);break
+case 5: // Timbangan kas
+slab(0,4,0,.55,7,.55,steel);slab(0,7,0,7,.34,.5)
+for(let a of [-2.7,2.7]){slab(a,5,0,.1,4,.1,stone);slab(a,3,0,2.5,.42,2.5)}break
+case 6: // Kios pasar
+for(let a of [-3,3])for(let b of [-2,2])slab(a,2.4,b,.25,4.5,.25,steel)
+for(let a=-4;a<=4;a++)slab(a,4.7,0,.98,.4,6,a%2?tone:stone)
+slab(0,1.5,1.8,6.4,1.4,.9);break
+case 7: // Matriks risiko
+for(let a=0;a<5;a++)for(let b=0;b<5;b++)slab(a*1.32-2.64,1.58+b*1.32,0,1.24,1.24,1,[tone,'#fec456','#ed7852'][Math.floor((a+b)/3)]);break
+case 8: // Panel energi
+for(let a of [-2,2]){slab(a,3,0,.25,5,.25,steel);for(let j=-2;j<=2;j++)slab(a,5-j*.24,j,3.85,.2,.94,j%2?steel:tone)}break
+case 9: // Buku register
+for(let j=0;j<7;j++)slab(0,1.23+j*.86,0,7-j*.4,.76,3.6,j%2?stone:tone)
+}
+return parts}
+export function layout(i,r){
+district=r;seed=913+31*(i+1)
+plots.forEach((q,j)=>{
+Object.assign(q,original[j]);q.parts=[];if(i<0)return
+let central=abs(q.x)===12&&abs(q.z)===12
+let kind=central&&q.z<0?r[4]:(j*5+Math.floor(j/6)*2+i*7)%12
+let park=central?q.z<0&&q.x*(i%2?1:-1)>0:
+[i%6, (i+3)%6].includes(j%6)&&j%3===i%3||((j*7+i*11)%19<2)
+if(central&&park)q.parts=landmark(i,q.x,q.z,r[5])
+Object.assign(q,{kind,home:!park,name:kind===r[4]?r[3].toUpperCase():names[kind],h:kind===r[4]?18+i*3:11+((kind*11+i*7)%34)})})}
+export function clearPath(x,z){return abs(x)<59&&abs(z)<59&&!plots.some(q=>q.home?abs(x-q.x)<6.85&&abs(z-q.z)<6.85:q.parts?.length&&abs(x-q.x)<4&&abs(z-q.z)<4)}
 export function createWorld(canvas){
 let gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
 if(!gl)return ruralCanvas(canvas,plots,trees,style)
@@ -57,8 +103,9 @@ if(kind==='stone')for(let i=0;i<512;i+=64){c.fillStyle='#43555b66';c.fillRect(i,
 let t=new T.CanvasTexture(a);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(...repeat);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
 return new T.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.045,roughness:1})}
 
+const block=(x,y,z,w,h,d,color,...rest)=>box(color,x,y,z,w,h,d,...rest)
 const asphalt=surface('#454d55','road',[30,30])
-box(0,-.15,0,208,.24,208,asphalt)
+block(0,-.15,0,208,.24,208,asphalt)
 const lit=new T.MeshBasicMaterial({color:0xffe3a1}),white='#e5e4d7',black='#203343',steel='#687985',gold='#cf9b52'
 const glass=new Map(),windows=[]
 function facade(q){
@@ -70,58 +117,66 @@ return glass.get(q.kind)}
 // Trotoar utama bebas kendaraan di sepanjang sumbu utara–selatan.
 const granite=surface('#babad0','stone',[1,3])
 for(let z=-60;z<=60;z+=24){
-box(0,-.012,z,6.06,.035,14,granite)
+block(0,-.012,z,6.06,.035,14,granite)
 for(let s of [-1,1]){
-box(s*1.52,.01,z,.14,.015,14,gold)
+block(s*1.52,.01,z,.14,.015,14,gold)
 for(let j of [-5.9,0,5.9]){
 tube(black,s*2.75,.43,z+j,.16,.86,.16);tube(lit,s*2.75,.75,z+j,.168,.09,.168)
 }}}
 for(let j=-48;j<=48;j+=24)for(let k=-48;k<=48;k+=24)for(let s of [-1,1]){
-for(let i=-3;i<=3;i++){box(j+s*3.5,-.012,k+i*.81,1.65,.014,.39,white);box(j+i*.81,-.012,k+s*3.5,.39,.014,1.65,white)}
-for(let i of [6,10,14,18]){if(j!==0)box(j+s*.11,-.012,k+i,.08,.008,2.3,gold);box(j+i,-.012,k+s*.11,2.3,.008,.08,gold)}}
+for(let i=-3;i<=3;i++){block(j+s*3.5,-.012,k+i*.81,1.65,.014,.39,white);block(j+i*.81,-.012,k+s*3.5,.39,.014,1.65,white)}
+for(let i of [6,10,14,18]){if(j!==0)block(j+s*.11,-.012,k+i,.08,.008,2.3,gold);block(j+i,-.012,k+s*.11,2.3,.008,.08,gold)}}
 for(let q of plots){
 let {x,z,h,w,home,kind}=q
-box(x,-.07,z,18,.15,18,'#babbb7')
+block(x,-.07,z,18,.15,18,'#babbb7')
 for(let r=-8;r<=8;r++){
-box(x,.012,z+r,18,.008,.018,'#858b8d');box(x+r,.013,z,.018,.008,18,'#858b8d')}
+block(x,.012,z+r,18,.008,.018,'#858b8d');block(x+r,.013,z,.018,.008,18,'#858b8d')}
 for(let s of [-1,1]){
-box(x+s*7.78,.028,z,.24,.02,15.7,'#d3aa5a');box(x,.028,z+s*7.78,15.7,.02,.24,'#d3aa5a')
+block(x+s*7.78,.028,z,.24,.02,15.7,'#d3aa5a');block(x,.028,z+s*7.78,15.7,.02,.24,'#d3aa5a')
 for(let k=0;k<18;k++){
 let color=k%2?white:steel
-box(x-8.5+k,.015,z+s*8.965,.998,.06,.105,color)
-box(x+s*8.965,.015,z-8.5+k,.105,.06,.998,color)}
+block(x-8.5+k,.015,z+s*8.965,.998,.06,.105,color)
+block(x+s*8.965,.015,z-8.5+k,.105,.06,.998,color)}
 let X=x+s*8.42,Z=z-6*s
 tube(black,X,2.57,Z,.114,5.1,.114);tube(steel,X,.5,Z,.2,.94,.2)
-box(X+s*.55,5.12,Z,1.3,.1,.17,black);box(X+s,5.055,Z,.6,.044,.16,lit)
-box(X-s*.43,3.55,Z,.76,1.65,.044,kind%2?'#bf623f':'#007d82')
-for(let j=0;j<3;j++)box(X-s*.43,3.9-j*.25,Z,.47,.059,.059,white,null,0,0,.25)
-for(let j of [-1,1])box(x+1.75*s+j*.82,.24,z+s*8.48,.12,.44,.5,black)
-for(let j=0;j<4;j++)box(x+1.75*s,.47,z+s*(8.24+j*.14),2,.1,.12,'#a4734b')
+block(X+s*.55,5.12,Z,1.3,.1,.17,black);block(X+s,5.055,Z,.6,.044,.16,lit)
+block(X-s*.43,3.55,Z,.76,1.65,.044,district?district[5]:kind%2?'#bf623f':'#007d82')
+for(let j=0;j<3;j++)block(X-s*.43,3.9-j*.25,Z,.47,.059,.059,white,null,0,0,.25)
+for(let j of [-1,1])block(x+1.75*s+j*.82,.24,z+s*8.48,.12,.44,.5,black)
+for(let j=0;j<4;j++)block(x+1.75*s,.47,z+s*(8.24+j*.14),2,.1,.12,'#a4734b')
 }
 if(!home){
-box(x,.1,z,13,.19,13,'#74945a');box(x,.16,z,7,.24,7,'#e4ddd1');box(x,.31,z,6.4,.04,6.4,'#60999f')
+block(x,.1,z,13,.19,13,'#74945a');block(x,.16,z,7,.24,7,'#e4ddd1');block(x,.31,z,6.4,.04,6.4,'#60999f')
+if(q.parts?.length){for(let part of q.parts)block(...part);continue}
 tube(white,x,1.04,z,.65,2,.65);tube(white,x,2,z,2.5,.16,2.5)
 continue}
-box(x,h/2,z,w*2,h,w*2,facade(q))
-box(x,h+.12,z,13.24,.33,13.24,steel);box(x,h+.72,z,8,1.12,8,steel)
+block(x,h/2,z,w*2,h,w*2,facade(q))
+block(x,h+.12,z,13.24,.33,13.24,steel);block(x,h+.72,z,8,1.12,8,steel)
 for(let s of [-1,1]){
-box(x,4.42,z+s*6.55,13.9,.21,2.27,black);box(x+s*6.55,4.42,z,2.27,.21,13.9,black)
-box(x,4.31,z+s*7.58,13.82,.056,.055,lit);box(x+s*7.58,4.31,z,.055,.056,13.82,lit)
+block(x,4.42,z+s*6.55,13.9,.21,2.27,black);block(x+s*6.55,4.42,z,2.27,.21,13.9,black)
+block(x,4.31,z+s*7.58,13.82,.056,.055,lit);block(x+s*7.58,4.31,z,.055,.056,13.82,lit)
 for(let k of [-6.42,-3.25,3.25,6.42]){
 let tone=kind%3===1?'#bb9873':kind%3===0?'#dedbd1':steel
-box(x+k,h*.5,z+s*6.56,.23,h,.32,tone);box(x+s*6.56,h*.5,z+k,.32,h,.23,tone)}
+block(x+k,h*.5,z+s*6.56,.23,h,.32,tone);block(x+s*6.56,h*.5,z+k,.32,h,.23,tone)}
 if(kind%2===0)for(let y=7.3;y<h;y+=3.01){
-box(x,y,z+s*6.58,13.45,.17,.55,white);box(x+s*6.58,y,z,.55,.17,13.45,white)}
+block(x,y,z+s*6.58,13.45,.17,.55,white);block(x+s*6.58,y,z,.55,.17,13.45,white)}
 }
 }
 for(let k=0;k<65;k++){
 let a=k*2.4,h=25+random()*82,d=100+random()*42
 let X=sin(a)*d,Z=cos(a)*d
-box(X,h/2,Z,14,h,15,facade(plots[k%plots.length]));box(X,h+.5,Z,11,1,12,steel)}
+block(X,h/2,Z,14,h,15,facade(plots[k%plots.length]));block(X,h+.5,Z,11,1,12,steel)}
 for(let {x,z,h,palm} of trees){
-box(x,.22,z,1.16,.42,1.18,steel);box(x,.44,z,1.06,.055,1.08,'#38352c')
+block(x,.22,z,1.16,.42,1.18,steel);block(x,.44,z,1.06,.055,1.08,'#38352c')
 tube('#695346',x,h*.37,z,.19,h*.74,.19)
 for(let j=0;j<11;j++){let a=j*2.4;piece(leaf,['#2c5940','#477046','#688848'][j%3],x+sin(a)*.64,h*.74+random()*1.13-.52,z+cos(a)*.63,.91,.96,.93)}
+}
+if(district){
+let accent=new T.MeshBasicMaterial({color:district[5]})
+for(let x of [-55,55]){
+for(let z of [-3,3]){block(x,2.6,z,.6,5.2,.6,steel);block(x,2.55,z,.66,4.8,.23,accent)}
+block(x,5.1,0,.75,.55,6.6,accent)
+for(let j=-2;j<=2;j++)block(x+j*.9,.025,0,.2,.03,5,accent)}
 }
 for(let [shape,m,arr] of batches.values()){let g=new T.InstancedMesh(shape,m,arr.length);arr.forEach((a,i)=>g.setMatrixAt(i,a));g.castShadow=shape!==cone&&shape!==leaf;g.receiveShadow=true;scene.add(g)}
 // Avatar berengsel di panggul, bahu, siku, lutut dan leher.
@@ -177,7 +232,8 @@ for(let {s,arm,elbow} of arms){arm.rotation.x=s*stride*.51-.045+.04*beat;elbow.r
 for(let {leg,knee,s} of legs){leg.rotation.x=-s*.54*stride;knee.rotation.x=.06+Math.max(0,stride*s)*.75}
 if(camera)root.rotation.y=pi-.12}
 let lastW=0,lastH=0
-return function draw(f){
+const pins=new Map()
+function draw(f){
 let {W,H,p,yaw,t,actors,focus,say,night}=f,nearWall=false
 if(lastW!==W||lastH!==H){render.setPixelRatio(Math.min(1.45,devicePixelRatio));render.setSize(W,H,false);lastW=W;lastH=H}
 cam.aspect=W/H;cam.clearViewOffset();cam.fov=focus?37:55
@@ -190,11 +246,19 @@ for(let b=.4;b<4.7;b+=.18)if(!clearPath(p.x-b*sin(yaw),p.z+b*cos(yaw))){range=Ma
 nearWall=range<1.8;cam.position.set(p.x-range*sin(yaw),2.19,p.z+range*cos(yaw))
 cam.lookAt(p.x+3*sin(yaw),1.43,p.z-3*cos(yaw))}
 cam.updateProjectionMatrix()
-scene.fog.color.set(night?'#2a3748':'#c9d8e0')
+sky.material.uniforms.sunny.value=night?0:1;scene.fog.color.set(night?'#2a3748':'#c9d8e0')
 for(let {m,textures} of windows){m.map=m.emissiveMap=textures[night?1:0];m.emissiveIntensity=night?.78:.28}
 light.position.set(cam.position.x-29,48,cam.position.z+20);light.target.position.copy(cam.position)
 light.intensity=night?.47:2.35;skyLight.intensity=night?.93:1.83
 for(let o of rigs.values())o.root.visible=false
 for(let a of actors)if(focus?a===focus:(!nearWall||a.i!==-1)&&Math.hypot(a.x-p.x,a.z-p.z)<27)avatar(a,t,a===focus&&say,a===focus)
+for(let pin of pins.values())pin.visible=false
+if(!focus)for(let a of actors)if(a.pin&&Math.hypot(a.x-p.x,a.z-p.z)<36){
+if(!pins.has(a.i)){let pin=new T.Mesh(new T.OctahedronGeometry(.19),new T.MeshBasicMaterial());pins.set(a.i,pin);scene.add(pin)}
+let pin=pins.get(a.i);pin.visible=true;pin.position.set(a.x,2.48+.08*sin(t*3),a.z);pin.rotation.y=t;pin.material.color.set(a.pin===2?'#deff51':'#ffac39')}
 render.render(scene,cam)}
+draw.dispose=()=>{
+scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()})
+windows.forEach(w=>w.textures.forEach(t=>t.dispose()));light.shadow.dispose();render.dispose()}
+return draw
 }
