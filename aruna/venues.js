@@ -127,10 +127,32 @@ if([1,2,8,9,0,6].includes(i)){tree(a,s*65,7+Math.cos(j)*2,i===8);tree(s*65,a,8+M
 if(i===4||i===2||i===8)oval(a,-3,s*82,31,22+Math.sin(a)*11,29,i===4?'#323553':'#4b8064')
 if(i===4)oval(a,16+Math.sin(j*52)*10,s*68,.36,.36,.36,cream)
 }}
+// The front faces +Z. Keep the service yard clear for the chapter encounter.
+const kkmp={x:12,z:-14,w:17.6,d:10,h:4.2,front:-9,meetX:14.1,meetZ:-6.35}
+function cooperative(){
+const {x,z,w,d,h,front}=kkmp
+solid(x,z,w,d)
+tile(x,-5.9,18.6,6.2,'#c2b7a3')
+box(x,h/2,z,w,h,d,'#dce3dd','cooperative')
+for(let n=0;n<3;n++)box(x-1.23,.055+n*.105,front+.59-n*.16,15.14,.108,1.25-n*.28,n===2?'#75848c':'#35414b')
+for(let j=0;j<=6;j++)box(x-8.72+j*2.08,1.55,front+.073,.14,2.56,.16,'#eff1e7')
+for(let a of [-8.73,3.75,6.28,8.73])box(x+a,2.08,front+.08,.14,4.16,.19,'#ebeee8')
+box(x-2.5,2.9,front+.57,12.8,.145,1.23,'#473741')
+box(x-2.5,2.83,front+1.18,12.86,.11,.09,'#ecede6')
+for(let j=0;j<5;j++)box(x-7.6+j*2.5,2.77,front+.89,1.26,.055,.108,'#fff3b0')
+for(let s of signs){
+box(x,4.17,z+s*5.54,18.82,.25,.16,'#342c3a')
+box(x+s*8.81,3.52,z,.08,.53,9.9,'#293641')
+for(let n=-2;n<=2;n++)box(x+s*8.86,2,z+n*2,.13,4,.14,'#f2f3ed')
+box(x+s*8.36,.45,front+1.58,.72,.9,.72,'#646e76')
+oval(x+s*8.36,1.3,front+1.58,1.06,1.24,1.06,'#41824d')}
+box(x,5.6,z,18.85,.14,.18,'#59424b')
+}
 let n=0
 for(let a=-3;a<=2;a++)for(let b=-3;b<=2;b++){
 let x=a*24+12,z=b*24+12,inner=Math.abs(x)===12&&Math.abs(z)===12
 n++
+if(a===0&&b===-1){cooperative();continue}
 switch(i){
 case 0:
 if(inner||n%3===0)museum(x,z)
@@ -167,5 +189,44 @@ if(i===1){for(let s of signs){post(s*5,-7,8,.16,iron);box(s*5+1.33,7.6,-7,2.7,.7
 terrace(0,-62,36,5,9,cream)}
 if(i===0||i===9){for(let s of signs)post(s*5,-6,7,.7,i===0?cream:wood);roof(0,7,-6,13,5,i===0?teal:red)}
 if(i===5){for(let s of signs)post(s*6,-10,11,.8,'#efad25');box(0,11,-10,17,1.2,1,'#efad25')}
-return {i,parts,tiles,walls,ground,sky}
+return {i,parts,tiles,walls,ground,sky,kkmp}
 }
+
+// Original painted details shared by both renderers, in facade coordinates.
+export function kkmpFront(){
+let a=document.createElement('canvas'),c=a.getContext('2d')
+a.width=2048;a.height=512
+const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
+const grad=(x,y,w,h,...colors)=>{let g=c.createLinearGradient(x,y,x+w,y+h);colors.forEach((col,j)=>g.addColorStop(j/(colors.length-1),col));return g}
+rect(0,0,2048,512,grad(0,0,0,512,'#6c7883','#e1e8e7','#fbfbf2'))
+rect(0,15,2048,61,'#162331')
+for(let x=0;x<2048;x+=235)rect(x,0,10,94,'#d9e0e1')
+for(let y=22;y<76;y+=11)rect(0,y,2048,2,'#394754')
+for(let j=0;j<6;j++){
+let x=18+j*242
+rect(x-5,154,239,324,'#27303d')
+if(j===1||j===4){
+rect(x,164,228,306,grad(x,164,228,305,'#152d39','#486573','#132737'))
+for(let k of [0,111,222])rect(x+k,164,5,306,'#9faeaf')
+rect(x,206,227,5,'#bacbc9')
+for(let k of [95,126])rect(x+k,302,5,54,'#dfe8e7')
+rect(x,420,226,48,'#e1eff018')
+}else{
+rect(x,161,228,309,grad(x,161,0,309,'#5a1121','#b5283b','#851326'))
+for(let n=0;n<4;n++){
+rect(x+n*57,161,3,306,'#631426')
+for(let y of [213,370])for(let r=0;r<5;r++){
+rect(x+n*57+10,y+7*r,39,4,'#541323')
+rect(x+n*57+10,y+7*r+4,39,2,'#da5960')}}
+}}
+rect(0,146,1460,86,grad(0,146,0,86,'#14223398','#14223300'))
+rect(1474,95,275,376,grad(1474,95,260,360,'#a4b9c0','#d7e2e4','#8ca4ac'))
+rect(1770,99,255,406,grad(1770,99,230,0,'#141e26','#263744','#576571'))
+rect(1784,142,111,280,'#101921')
+rect(1770,425,255,80,grad(0,425,0,80,'#314250','#a4adb1'))
+c.textAlign='center';c.lineJoin='round';c.lineWidth=10;c.strokeStyle='#9d1628'
+c.beginPath();c.moveTo(1547,210);c.lineTo(1611,161);c.lineTo(1675,210);c.moveTo(1566,199);c.lineTo(1566,252);c.lineTo(1656,252);c.lineTo(1656,199);c.stroke()
+for(let dx of [-17,3])for(let dy of [207,227])rect(1611+dx,dy,14,14,'#9d1628')
+for(let [s,y,font,col] of [['KKMP',318,65,'#94162a'],['KOPERASI',357,30,'#1e3244'],['MERAH PUTIH',395,32,'#90152c']]){
+c.font='900 '+font+'px Arial';c.fillStyle='#ffffffab';c.fillText(s,1612,y+2,248);c.fillStyle=col;c.fillText(s,1611,y,248)}
+return a}
