@@ -1,9 +1,9 @@
 // Dimensions in metres. One scene description for WebGL and the lightweight renderer.
 export function venue(i){
 const parts=[],tiles=[],walls=[],signs=[-1,1],wood='#884927',cream='#fff0c9',brass='#dbab57',iron='#273447',sea='#369da5',red='#b7422f',teal='#246571',neon='#45e4fa'
-const ground=['#d7bfa4','#ba8b73','#8fa858','#a49080','#bcae99','#bbac96','#c88e5f','#99bc5a','#75a34b','#bac6c8'][i]
-const lane=['#f3dfbf','#d5b58f','#d9b477','#d2c7b6','#e7d9c2','#8a9398','#edc486','#e2bd80','#e2c496','#ebdfc9'][i]
-const sky=[['#549ccf','#ffdfaa'],['#418ed6','#fceec9'],['#5ca9be','#fbeba6'],['#936fa0','#ffc58c'],['#419cdb','#ffeabb'],['#2989bc','#cbf7f7'],['#5dadd7','#fff1cd'],['#459cd9','#fff4ce'],['#72bfe4','#ffebb5'],['#489ed1','#ffebc2']][i]
+const ground=['#d7bfa4','#ba8b73','#8fa858','#d6bd96','#bcae99','#bbac96','#c88e5f','#99bc5a','#75a34b','#bac6c8'][i]
+const lane=['#f3dfbf','#d5b58f','#d9b477','#cc9568','#e7d9c2','#8a9398','#edc486','#e2bd80','#e2c496','#ebdfc9'][i]
+const sky=[['#549ccf','#ffdfaa'],['#418ed6','#fceec9'],['#5ca9be','#fbeba6'],['#51a7df','#ffedc3'],['#419cdb','#ffeabb'],['#2989bc','#cbf7f7'],['#5dadd7','#fff1cd'],['#459cd9','#fff4ce'],['#72bfe4','#ffebb5'],['#489ed1','#ffebc2']][i]
 const box=(x,y,z,w,h,d,c,shape='box')=>parts.push({x,y,z,w,h,d,c,shape})
 const oval=(...a)=>box(...a,'oval'),post=(x,z,h,w,c)=>box(x,h/2,z,w,h,w,c,'round')
 const tile=(x,z,w,d,c)=>tiles.push({x,z,w,d,c})
@@ -51,14 +51,6 @@ for(let y of [.4,7.25])box(X,y,Z,1.14,.55,1.14,brass)}}
 box(x,7.8,z,15.5,.66,13.6,cream)
 for(let k=0;k<5;k++)box(x,8.2+k*.31,z,15-k*2.7,.34,13,cream)
 oval(x,9,z,9,8,9,'#358582');box(x,13.2,z,.38,2,.38,brass,'round')}
-function desks(x,z){
-for(let a of signs){
-let X=x+3*a
-solid(X,z,3.6,5);box(X,.6,z,3.5,1.2,1.4,wood);box(X,1.23,z,4,.1,1.66,cream)
-for(let s of signs){box(X+s,1.69,z,1.34,.85,.13,iron);box(X+s,1.7,z+.08,1.2,.69,.05,teal)
-box(X+s,.46,z+1.45,.89,.92,.86,iron);box(X+s,1.14,z+1.8,.86,.91,.15,iron)}
-}
-box(x,3.9,z,10,.12,.5,'#fff3b0')}
 function garden(x,z,n){
 tile(x,z,15,13,sea)
 for(let a of signs){
@@ -80,18 +72,9 @@ if(n%4===1){
 for(let s of signs)post(x+s*5,z,14,.85,'#f3b536')
 box(x,14,z,14,1.3,2,'#ef9d21');box(x,12,z,3,3,2,teal)}}
 // Paving, lighting and skyline are specific to the venue.
-for(let a=-48;a<=48;a+=24){
-tile(a,0,i===7?2.4:i===2?5:7,130,lane);tile(0,a,130,i===7?3:i===6?9:6,lane)
-if(i===3)for(let s of signs){
-box(a+s*3,6.1,0,.22,.12,124,cream)
-box(a+s*3,.03,0,.12,.04,124,brass)}
-}
+if(i!==3)for(let a=-48;a<=48;a+=24){
+tile(a,0,i===7?2.4:i===2?5:7,130,lane);tile(0,a,130,i===7?3:i===6?9:6,lane)}
 for(let s of signs){
-if(i===3){
-box(0,6.8,0,130,.35,130,i===3?'#d4c2a8':'#132439')
-for(let a=-60;a<=60;a+=6){
-box(a,3.2,s*62,5.9,6.5,.5,i===3?'#b4c4cd':'#112439')
-box(s*62,3.2,a,.5,6.5,5.9,i===3?'#92a6b0':'#112439')}}
 if(i===5)tile(s*76,0,30,170,sea)
 for(let j=-7;j<=7;j++){
 let a=j*9
@@ -101,10 +84,11 @@ if(i===4||i===9){tree(a,s*65,6+j%3);box(a,6,s*73,8,19+11*Math.cos(j*42),7,j%2?'#
 }}
 // The front faces +Z. Keep the service yard clear for the chapter encounter.
 const kkmp={x:12,z:-14,w:17.6,d:10,h:4.2,front:-9,meetX:14.1,meetZ:-6.35}
+if(i===3)Object.assign(kkmp,{z:-54,front:-49,meetZ:-46.35})
 function cooperative(){
 const {x,z,w,d,h,front}=kkmp
 solid(x,z,w,d)
-tile(x,-5.9,18.6,6.2,'#c2b7a3')
+tile(x,front+3.1,18.6,6.2,'#c2b7a3')
 box(x,h/2,z,w,h,d,'#dce3dd','cooperative')
 for(let n=0;n<3;n++)box(x-1.23,.055+n*.105,front+.59-n*.16,15.14,.108,1.25-n*.28,n===2?'#75848c':'#35414b')
 for(let j=0;j<=6;j++)box(x-8.72+j*2.08,1.55,front+.073,.14,2.56,.16,'#eff1e7')
@@ -146,8 +130,11 @@ if(k===5||k===7){tile(x,z-3,13,6,sea);oval(x-4,.28,z-3,4,.9,3,k===5?'#fffafa':'#
 else tree(x+5,z-4,6)
 for(let j=0;j<3;j++)oval(x-5+j*.81,.3,z-4+j,.98,1+j*.45,1.3,k>=11?'#776355':'#457747')
 break}
-case 3:desks(x,z);if(n%2)desks(x,z-6)
-if(n%3===0){box(x,2.6,z+6,11,5.2,.3,teal);solid(x,z+6,11,.3)}
+case 3:
+if(Math.abs(x)===60||Math.abs(z)===60){
+if(z===-60&&x===12)break
+if(n%3===0){tree(x,z,8);tree(x-4,z+3,6)}
+else terrace(x,z,13,9,5+n%4,'#f8dca9')}
 break
 case 4:
 if(z===-12||Math.abs(z)===60){
@@ -200,6 +187,79 @@ for(let j=-3;j<=3;j++)post(x+j*1.9,Z,1.05,.17,wood)
 for(let y of [.47,.92])box(x,y,Z,11.6,.1,.12,wood)
 }
 }
+}
+const carts=[]
+if(i===3){
+const green='#81ac47',stripe='#fff1c5',bark='#66432c'
+tile(0,0,68,68,'#d2a584');tile(0,0,64,64,green)
+for(let s of signs){
+tile(s*28,0,2.6,57,lane);tile(0,s*28,57,2.6,lane)}
+tile(0,0,4,68,lane);tile(0,0,68,4,lane)
+tile(0,0,12,12,'#a9bc5a')
+for(let side=0;side<4;side++){
+let swap=side%2===1,sign=side<2?-1:1
+const xy=(a,b)=>swap?[b*sign,a]:[a,b*sign]
+function base(a,b,w,d,c){let [x,z]=xy(a,b);tile(x,z,swap?d:w,swap?w:d,c)}
+function bar(a,b,y,w,h,d,c){let [x,z]=xy(a,b);box(x,y,z,swap?d:w,h,swap?w:d,c)}
+function wall(a,b,w,d){let [x,z]=xy(a,b);solid(x,z,swap?d:w,swap?w:d)}
+base(0,38,84,8,'#434e59')
+for(let b of [34.36,41.64])base(0,b,68,.12,stripe)
+for(let a=-30;a<=30;a+=5)if(Math.abs(a)>3)base(a,38,2.45,.12,stripe)
+for(let a=-3;a<=3;a++)base(a*.77,38,.42,7,stripe)
+for(let a of [-28,28]){let [x,z]=xy(a,32);post(x,z,1.68,.5,cream)}
+for(let [lo,hi] of [[-32,-26],[-22,-3],[3,22],[26,32]]){
+let mid=(lo+hi)/2
+wall(mid,32,hi-lo,.24)
+for(let y of [.22,1.08])bar(mid,32,y,hi-lo,.085,.1,iron)
+for(let j=lo;j<hi;j+=.63)bar(j,32,.63,.055,1.26,.06,iron)
+for(let a of [lo,hi]){
+bar(a,32,.84,.49,1.68,.49,cream);bar(a,32,1.65,.65,.15,.65,stripe)
+let [x,z]=xy(a,32);oval(x,1.92,z,.33,.4,.33,brass)}}
+for(let a of [-17,17]){
+let [x,z]=xy(a,29.95)
+post(x,z,3.85,.16,iron);oval(x,3.96,z,.62,.75,.62,'#fff3b0')
+bar(a,30,4.39,.77,.12,.77,iron)
+bar(a,30,.47,4,.18,.73,wood);bar(a,30.29,.85,4,.64,.14,wood)
+for(let k of [-1,1])bar(a+k*1.62,30,.24,.14,.48,.57,iron)
+wall(a,30,4,.8)}
+for(let j=0;j<5;j++){
+let a=(side===0?[-33,-19,-7,28,36]:[-32,-17,-6,11,28])[j]
+let n=side*5+j,[x,z]=xy(a,45.5),[nx,nz]=xy(0,-1)
+let color=['#bc3135','#007e83','#dd7629','#674590','#307653'][(j+side)%5]
+let name=snacks[n]
+carts.push({name,color,x,z,nx,nz,side,n})
+wall(a,45.5,3.66,1.65)
+bar(a,45.5,.72,3.5,.85,1.52,color);bar(a,45.5,1.19,3.8,.12,1.78,cream)
+bar(a,45.5,2.72,4.2,.18,2.4,color)
+for(let k=-4;k<=4;k++)bar(a+k*.45,45.5,2.83,.44,.09,2.36,k%2?color:cream)
+for(let s of signs){
+bar(a+s*1.68,45.5,1.89,.11,1.68,.13,wood)
+let [X,Z]=xy(a+s*1.29,44.74)
+oval(X,.44,Z,swap?.22:.86,.86,swap?.86:.22,iron)
+let [u,v]=xy(a+s*1.29,44.6);oval(u,.44,v,.28,.28,.28,brass)}
+bar(a,44.34,2.31,4,.69,.1,color)
+let drink=[11,12,17,18].includes(n),sweet=n===19
+for(let f=-3;f<=3;f++){
+let [X,Z]=xy(a+f*.4,45.04),C=['#ffad43','#f8d87a','#d9843d','#a84b25','#ffd152','#974323','#d39c61','#ffc634','#cf712d','#d94f2b','#ebbf6b','#ef87ab','#8bc768','#d7a253','#f6e5b1','#954629','#dd5234','#c37924','#ffa31b','#ef97c7'][n]
+if(drink){box(X,1.5,Z,.27,.51,.27,C);box(X,1.78,Z,.31,.045,.31,cream);box(X,1.88,Z,.035,.2,.035,red)}
+else if(sweet){box(X,1.44,Z,.04,.4,.04,cream);oval(X,1.73,Z,.42,.53,.42,f%2?C:'#9adcf3')}
+else if([2,3,4,5,10,16].includes(n)){box(X,1.31,Z,.04,.04,.83,wood);for(let k=-1;k<=1;k++)oval(X+nx*k*.19,1.4,Z+nz*k*.19,.24,.21,.24,C)}
+else{oval(X,1.3,Z,.4,.22,.39,cream);oval(X,1.42,Z,.35,.22,.32,C)}
+}}}
+// Banyan trunk, spreading roots, umbrella crown and aerial roots.
+solid(0,0,6.2,6.2);post(0,0,10,3.7,bark)
+for(let j=0;j<20;j++){
+let a=j*2.4,X=Math.cos(a),Z=Math.sin(a),r=1.48+.38*Math.sin(7*j)
+oval(r*X,4.43,r*Z,1.31,10,1.27,j%2?bark:'#835433')
+for(let m=1;m<5;m++){
+let d=1.6+m*.65
+oval(X*d,.85-.17*m,Z*d,1.47,2.1-.4*m,1.43,bark)
+oval(X*d*1.35,5.66+m*.83,Z*d*1.35,2.23,2.6,2.17,bark)}
+for(let m=0;m<3;m++){
+let d=4.6+m*2.85,h=3.5+2.85*Math.cos(j*6.72+m)
+box(X*d,9.55-h*.5,Z*d,.078,h,.08,bark,'round')
+oval(X*d,13.96-m*1.93+Math.sin(9*j),Z*d,10-m,6.86-m*.53,9.9-m,['#245d42','#367b3e','#518e36','#71a640'][(j+3-m)%4])}}
+oval(0,15,0,14,7.4,15,'#5c993f')
 }
 const fleet=[]
 if(i===4){
@@ -262,7 +322,7 @@ solid(x,z,4,.75)}
 for(let a of signs)post(x+a*5,8,3.1,.19,iron)}
 for(let z of [7,-29,31])tile(0,z,126,.28,'#ffbf39')
 }
-return {i,parts,tiles,walls,ground,sky,kkmp,bend,fleet,zoo,rail}
+return {i,parts,tiles,walls,ground,sky,kkmp,bend,fleet,zoo,rail,carts}
 }
 function bend(z){return -14-2.35*Math.sin(.094*z)-.65*Math.sin(.18*z)}
 // River and bridge footprints are also used by navigation.
@@ -574,4 +634,14 @@ if(!cab)for(let x of [18,190])rect(x,184,48,18,j===2?'#fffbb7':'#e93633')
 rect(0,2,w,43,dark)}
 c.fillStyle='#ffffff';c.textAlign='center';c.font='bold 34px sans-serif'
 c.fillText(b.label.toUpperCase(),w/2,side&&!cab?205:36,side&&!cab?268:231)
+return a}
+
+const snacks=['Cilok','Tahu Bulat','Sate Taichan','Sate Ayam','Telur Gulung','Bakso Bakar','Pentol Kuah','Jasuke','Martabak Mini','Seblak','Cilor','Es Doger','Es Cendol','Batagor','Siomay','Kue Cubit','Sosis dan Nugget Bakar','Es Teh Jumbo','Es Jeruk Peras','Harum Manis']
+export function cartSign(q){
+const a=document.createElement('canvas');a.width=512;a.height=88
+const c=a.getContext('2d')
+c.fillStyle=q.color;c.fillRect(0,0,512,88)
+c.strokeStyle='#ffdc96';c.lineWidth=3;c.strokeRect(5,5,502,78)
+c.fillStyle='#fff9dd';c.font='bold 55px sans-serif';c.textAlign='center'
+c.fillText(q.name.toUpperCase(),256,63,470)
 return a}
