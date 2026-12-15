@@ -19,6 +19,7 @@
 <div id=pad><div><button data-k=a>◀</button> <button data-k=d>▶</button></div><div><button data-k=s>▼</button> <button data-k=w>▲</button></div></div>
 <div id=veil hidden><div role=dialog aria-modal=true id=card></div></div>
 <script type=module>
+import {lessons} from './questions.js'
 import * as T from './three.module.min.js'
 import {people,titles,dates,opening,cliff,chapters,sides,tasks} from './story.js'
 const $=id=>document.getElementById(id),M=[
@@ -476,36 +477,64 @@ function placeStart(){keys={};v=0;p.set(target[0],0,target[1]+8);orient();zoneGa
 function visit(k){track(k);closePanel();p.set(target[0],0,target[1]+2.8);yaw=0;zoneGather();activity(k)}
 function board(){
 let [roman,page,title,district]=regions[zone]
-panel('BAB '+roman+'　 /　 '+district+'　 /　 HLM. '+page,title,'<p>'+opening[zone]+'</p><small>'+score(zone)+'/8 SELESAI　·　PILIH UNTUK LANGSUNG KE LOKASI</small>')
-stops.forEach(({x,z},k)=>btn((done(k)?'✓ ':k===goal?'◆ ':'○ ')+stopName(k)+'　· '+Math.round(Math.hypot(x-p.x,z-p.z))+' m',()=>visit(k),k===goal))
+panel('BAB '+roman+'　 /　 '+district+'　 /　 HLM. '+page,title,'<p>Enam diskusi dari Buku Ajar, satu praktik dan satu uji kasus. Jawab kedua pertanyaan dengan benar untuk menuntaskan setiap diskusi.</p><small>'+score(zone)+'/8 SELESAI　·　PILIH UNTUK LANGSUNG KE LOKASI</small>')
+stops.forEach(({x,z},k)=>btn((done(k)?'✓ ':k===goal?'◆ ':'○ ')+stopName(k)+'　· '+Math.round(Math.hypot(x-p.x,z-p.z))+' m'+(k<6?'　·　'+lessons[zone][k].title:''),()=>visit(k),k===goal))
 grid([['Berkas kasus',()=>dossier(board)],['Jalan kaki',closePanel],['← Bab '+regions[(zone+9)%10][0],()=>enter((zone+9)%10)],['Bab '+regions[(zone+1)%10][0]+' →',()=>enter((zone+1)%10)]])
 btn('Peta semua bab',atlas)}
-function reward(k,feedback,ok=true){
+function reward(k,feedback,ok=true,explanations=''){
 if(ok){marks[zone+'-'+k]=1;try{localStorage.setItem(atlasKey,JSON.stringify(marks))}catch{stored=false}
 beep(620);chooseNext()}
 let full=score(zone)===8
 panel('BAB '+regions[zone][0]+'　 /　 '+score(zone)+' DARI 8',ok?full?'Wilayah tuntas':'Tantangan selesai':'Tinjau kembali','<p>'+feedback+'</p>'+(stored?'':'<p>Progres tidak dapat disimpan di perangkat.</p>'))
+if(explanations)append(explanations)
 if(!ok)btn('Coba lagi',()=>activity(k),true)
 else if(full)btn('Ke '+regions[(zone+1)%10][3]+' →',()=>enter((zone+1)%10),true)
 else btn('Ikuti rute · '+stopName(goal),closePanel,true)
 btn('Daftar tantangan',board);btn('Jelajah bebas',closePanel);btn('Peta bab',atlas)}
+// In exploration, the selected chapter and stop determine the questions, even
+// when an actor appears in more than one stop. Campaign decisions stay separate.
+const caseAlternatives=[
+'Jumlah paket yang sudah dikirim bulan lalu.',
+'Pilih rute baru dulu dan catat risiko setelah setahun.',
+'Pihak pemasok yang menerima laporan dari gudang.',
+'Naikkan toleransi sepihak sesuai eksposur terkini.',
+'Kirim hanya angka omzet bulan lalu dan tunggu rapat rutin.',
+'Bayar Rp34,2 juta hari ini dan minta pemasok menunggu sisanya.',
+'Tetapkan hasil penilaian sebelum menentukan kriteria.',
+'Anggap seluruh faktur tepat waktu karena SOP tersedia.',
+'Naikkan batas menjadi 14% tanpa meninjau penyebab.',
+'Serahkan semua penilaian kepada pendamping lalu bubarkan tim internal.'
+]
+const casePages=['3–13','53–57','74–83','112–126','159–161','207–209','222–240','276–282','303–313','338–345']
 function activity(k){
 if(k===6)return practice()
-let i=stops[k].id,m=M[zone],r=chapters[zone][k]
-function ask(second=false,prior='',positive=true){
-let [q,...opts]=k===7?[condition(m[5]),...m.slice(6,9)]:second?missionRound(zone,k,positive):[condition(r[2]),...r.slice(3).map(t=>t.slice(1))]
-panel('BAB '+regions[zone][0]+'　 /　 '+(k===7?'UJI KASUS':second?'2 DARI 2':'1 DARI 2'),actorName(i),'<div class=mini>'+jobTitle(i)+'</div>'+prior+questionBox(q)+'<small>PILIH JAWABAN AHMAD</small>')
+const c=zone,i=stops[k].id,m=M[c],exam=k===7
+const lesson=exam?{ref:casePages[c],source:'Uji kasus',items:[[m[5],m.slice(6,9).concat(caseAlternatives[c]),0,m[9]]]}:lessons[c][k]
+const review=[],orders=lesson.items.map(()=>{
+let ids=[0,1,2,3]
+for(let j=3;j>0;j--){let r=Math.floor(Math.random()*(j+1));[ids[j],ids[r]]=[ids[r],ids[j]]}
+return ids})
+function ask(){
+const n=review.length,[q,opts,key,why]=lesson.items[n],order=orders[n]
+let prior=n?'<details class="prior"><summary>'+review[0].status+' · Lihat pembahasan pertama</summary>'+review[0].html+'</details>':''
+const source=n?'Penerapan':lesson.source
+panel('BAB '+regions[c][0]+'　 /　 '+(exam?'UJI KASUS':'DISKUSI '+(k+1)+'　·　'+(n+1)+' DARI 2'),actorName(i),'<div class=mini>'+jobTitle(i)+'</div><div class=mini>Buku Ajar · '+source+' · Materi hlm. '+lesson.ref+'</div>'+prior+questionBox(q)+'<small>PILIH JAWABAN AHMAD</small>')
 focusOn(i,q);readQuestion(q,i)
-let start=Math.floor(Math.random()*opts.length),locked=false
-opts.forEach((_,n)=>{let j=(n+start)%opts.length
-btn('ABCD'[n]+'　'+opts[j],()=>{
-if(locked)return;locked=true
-if(k===7)return reward(k,m[9],j===0)
-if(second)return reward(k,(j===0?'Tepat. ':'Pertimbangkan jawaban ini. ')+opts[0]+(!positive?'<p>Tinjau keputusan pertama bersama '+actorName(i)+'.</p>':''),j===0&&positive)
-let code=r[3+j][0],good='adt'.includes(code)
-ask(true,'<div class="prior">Ahmad · '+opts[j]+'<div>'+reaction(i,code)+' '+effects[code][3]+'</div></div>',good)
-}).className='answer'})
-btn('Berkas kasus',()=>dossier(()=>ask(second,prior,positive))).className='doclink'
+let locked=false
+order.forEach((j,pos)=>{
+btn('ABCD'[pos]+'　'+opts[j],()=>{
+if(locked||c!==zone||review.length!==n)return
+locked=true
+let ok=j===key,status=ok?'Tepat':'Belum tepat'
+let html='<p>Ahmad memilih '+ 'ABCD'[pos]+' · '+opts[j]+'</p>'+(ok?'':'<b>Jawaban tepat '+ 'ABCD'[order.indexOf(key)]+' · '+opts[key]+'</b>')+'<p>'+why+'</p>'
+review.push({ok,status,html,q})
+if(review.length<lesson.items.length)return ask()
+let count=review.filter(a=>a.ok).length
+let explanations=review.map(({status,html,q,ok},j)=>'<details '+(!ok||j===review.length-1?'open':'')+'><summary>'+(j+1)+' · '+status+' — '+q+'</summary>'+html+'</details>').join('')
+reward(k,'<b>'+count+' dari '+review.length+' benar</b> · Buku Ajar, Bab '+regions[c][0]+', hlm. '+lesson.ref,count===review.length,explanations)
+},false).className='answer'
+})
+if(exam||c===5||c===9)btn('Berkas kasus',()=>dossier(ask)).className='doclink'
 btn('Kembali ke jalan',closePanel)}
 ask()}
 function zoneGather(){
