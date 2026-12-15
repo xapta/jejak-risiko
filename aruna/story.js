@@ -1,4 +1,4 @@
-// Desa Aruna • tokoh, jadwal dan percakapan. Kode pilihan dipetakan ke dampak di campaign.js.
+// Kota Aruna • tokoh, jadwal dan percakapan. Kode pilihan dipetakan ke dampak di campaign.js.
 export const people=[
 ['Pak Kabayan','Ketua pengurus','#dfa446',[5,0,6,12],'Kalau kita tak segera bergerak, kapan usaha ini tumbuh?'],
 ['Nyi Iteung','Bendahara','#2fa995',[3,5,7,5],'Saya bisa tunjukkan buku kasnya. Tolong jaga nama anggota.'],
@@ -15,7 +15,7 @@ export const people=[
 export const titles=['Peringatan pertama','Di balik angka','Siapa yang bertanggung jawab?','Garis merah','Laporan yang dibungkam','Sebelum pukul sembilan','Batas penugasan','Bukti tidak berbohong','Harga sebuah pencegahan','Rapat terakhir']
 export const dates=['3 Agu','5 Agu','10 Agu','14 Agu','20 Agu','20 Agu','7 Sep','15 Sep','28 Sep','8 Okt']
 export const opening=[
-'Pagi menyapu atap Desa Aruna. Di ponsel Ahmad, nama Laras menyala. “Tiga warung terlambat menerima barang. Aneh, laporan koperasi mencatat semua target tercapai.”',
+'Pagi menyapu atap Kota Aruna. Di ponsel Ahmad, nama Laras menyala. “Tiga warung terlambat menerima barang. Aneh, laporan koperasi mencatat semua target tercapai.”',
 'Ruang keuangan masih sepi. Nyi Iteung menutup pintu dan menyodorkan dua grafik. Penjualan menanjak. Garis kas justru jatuh.',
 'Sebuah truk kembali dengan muatan utuh. Sopir menunggu di pintu gudang. Lima orang memegang surat jalan yang sama. Tidak ada yang mau menandatanganinya.',
 'Tawaran stok Agustusan tinggal sehari. Kabayan melihat kesempatan. Di seberang meja, Iteung menghitung berapa lama koperasi masih bisa membayar gaji.',
@@ -134,7 +134,7 @@ export const tasks=[
 ['Panel batas','Seret penanda atau ketuk angka dalam urutan selera, toleransi, eksposur, kapasitas. Satuan juta rupiah.',['40','48','51','80']],
 ['Berkas eskalasi','Pilih isi laporan mendesak. Ketuk lagi untuk membatalkan.',['Batas dan selisih','Dampak layanan','Tindakan, pemilik dan tenggat'],['Nama seluruh pelanggan','Hanya omzet rata-rata']],
 ['Memo krisis','Pilih langkah sesuai rekomendasi studi kasus. Nilai dalam juta rupiah.',['21 Agustus • bayar 11','26 Agustus • bayar 45','4 September • bayar 22','Bekukan tempo baru dan tagih minimal 10,5 sebelum 2 September','Rapat Sabtu dan persetujuan pengurus untuk sisa fasilitas'],['21 Agustus • bayar 15','Ambil seluruh fasilitas tanpa rapat','Buka tempo baru']],
-['Kriteria dampak','Skala simulasi layanan. Susun tingkat gangguan dari 1 hingga 5.',['Satu kiriman terlambat kurang dari sejam','Satu warung terlambat sehari','Satu rute terhenti sehari','Beberapa rute terhenti dua hari','Seluruh desa terhenti seminggu']],
+['Kriteria dampak','Skala simulasi layanan. Susun tingkat gangguan dari 1 hingga 5.',['Satu kiriman terlambat kurang dari sejam','Satu warung terlambat sehari','Satu rute terhenti sehari','Beberapa rute terhenti dua hari','Seluruh kota terhenti seminggu']],
 ['Matriks 5 × 5','Simulasi 12 dari 50 faktur terlambat. Kemungkinan 1–5 memakai batas 5%, 15%, 30%, 60%, 100%. Dampak 4. Pilih sel yang sesuai.'],
 ['Anggaran mitigasi','Pilih program dalam pagu Rp50 juta. Sisa dana boleh disimpan.',['Digitalisasi','Pelatihan','Perbaikan gudang','Pengingat piutang','Diversifikasi pemasok','Pengujian kontrol'],[20,8,25,12,15,7]],
 ['Lampiran tujuh syarat','Pilih tujuh usulan. Perubahan kriteria harus melalui rapat.',['Tambah kolom bukti dan sasaran','Uji dasar skor residual dari bukti','Tinjau kriteria Desember','Hubungkan kas dengan laporan mingguan','Ajukan contoh kriteria ke rapat 3 November','Undang dua pemilik warung','Pengawas memilih sampel sendiri'],['Tim tamu menjadi pemilik register','Anggap skor awal sudah final','Penyusun mengesahkan sendiri'] ]]
