@@ -1,4 +1,4 @@
-import {cartSign,poseZoo,kkmpFront,livery,terminalSign} from './venues.js'
+import {poseAir,cartSign,poseZoo,kkmpFront,livery,terminalSign} from './venues.js'
 // Shared façade artwork for WebGL and perspective canvas.
 export function frontage(q,night=false){
 let {kind,h,name}=q,a=document.createElement('canvas'),w=a.width=512,H=a.height=Math.round(h*36),c=a.getContext('2d'),seed=kind*277+31
@@ -47,7 +47,8 @@ function poly(points,col){c.beginPath();for(let [x,y] of points)c.lineTo(x,y);c.
 function oval(x,y,a,b,col,ang=0){c.fillStyle=col;c.beginPath();c.ellipse(x,y,a,b,ang,0,PI*2);c.fill()}
 function line(x,y,u,v,w,col){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.lineWidth=w;c.strokeStyle=col;c.stroke()}
 function pt(x,z){return [(x-X)*U+(z-Z)*V,(x-X)*V-(z-Z)*U]}
-function proj([x,d],h){return [W/2+x*F/d,Y+(2.15-h)*F/d]}
+let eye=2.15
+function proj([x,d],h){return [W/2+x*F/d,Y+(eye-h)*F/d]}
 function floor(x,z,w,d,col){let arr=[pt(x-w,z-d),pt(x+w,z-d),pt(x+w,z+d),pt(x-w,z+d)];groundPoly(arr,col)}
 function groundPoly(arr,col){let b=[]
 for(let i=0;i<4;i++){let u=arr[i],v=arr[(i+1)%4];if(u[1]>.5)b.push(u);if((u[1]>.5)!=(v[1]>.5))b.push([u[0]+(v[0]-u[0])*(.5-u[1])/(v[1]-u[1]),.5])}if(b.length>2)poly(b.map(a=>proj(a,0)),col)}
@@ -98,7 +99,7 @@ let width=Math.max(1,image.width*(v-u)*2/((right-left)*a[1]*b[1]*inv*inv))
 c.drawImage(image,image.width*start,0,width,image.height,px,Y+(2.15-h)*k,2.5,h*k+.5)
 }}])}
 }
-const skins=new Map(),signboard=site?.i===4||site?.i===9?terminalSign(site.i===9):null
+const skins=new Map(),signboard=[0,4,9].includes(site?.i)?terminalSign(site.i===9,site.i===0):null
 function drawBus(list,b){
 let {x,z,w,d,h,dir}=b,r=h*.137
 if(pt(x,z)[1]<-w/2)return
@@ -163,15 +164,21 @@ if(Math.min(u[1],v[1])<.2)continue
 let left=proj(u,2.655),right=proj(v,2.655)
 if(right[0]<0||left[0]>W||right[0]<=left[0])continue
 list.push([u[1]-.25,()=>c.drawImage(img,j*16,0,16,88,left[0],left[1],right[0]-left[0]+1,.69*F/u[1])])}}
-let boardZ=site.i===9?9.74:17.11,boardY=site.i===9?3.245:6.115
-if(signboard&&Z<boardZ){
+let boardZ=site.i===0?-6.65:site.i===9?9.74:17.11,boardY=site.i===0?5.485:site.i===9?3.245:6.115
+if(signboard&&(site.i===0?Z>boardZ:Z<boardZ)){
 for(let j=0;j<56;j++){
-let a=pt(-5-j*.25,boardZ),b=pt(-5.25-j*.25,boardZ)
+let dx=site.i===0?1:-1,a=pt(-12+dx*(j*.25-7),boardZ),b=pt(-12+dx*(j*.25-6.75),boardZ)
 if(a[1]<.3||b[1]<.3)continue
 let left=proj(a,boardY),right=proj(b,boardY)
 if(right[0]<0||left[0]>W||right[0]<=left[0])continue
 list.push([a[1]-.2,()=>c.drawImage(signboard,j*1024/56,0,1024/56,112,left[0],left[1],right[0]-left[0]+1,1.53*F/a[1])])}}
-if(site.zoo.length)poseZoo(site.zoo,t,X,Z,(x,y,z,w,h,d,color,turn)=>{
+for(let a of site.flights){
+let b=pt(a.x,a.z)
+if(b[1]>1){
+let [u,v]=proj(b,0)
+oval(u,v,.32*a.span*F/b[1],.09*a.span*F/b[1],'#1c34452b')}}
+let animate=site.flights.length?poseAir:poseZoo
+if(site.zoo.length||site.flights.length)animate(site.flights.length?site.flights:site.zoo,t,X,Z,(x,y,z,w,h,d,color,turn)=>{
 let b=pt(x,z),depth=b[1]
 if(depth<.5||Math.abs(b[0])>depth*W/(2*F)+2)return
 let [u,v]=proj(b,y),s=F/depth,ct=cos(turn)*U+sin(turn)*V,st=sin(turn)*U-cos(turn)*V
@@ -288,16 +295,22 @@ if(scarf){oval(6,-16,16,7,cloth,.5);oval(-12,-12,11,5,cloth,-.9)}}
 if(hat)poly([[-18,-10],[-17,-26],[17,-26],[18,-10]],'#211f22')
 c.restore()}
 return f=>{
-W=f.W;H=f.H;t=f.t;F=H*1.02;Y=(site?.i===3&&!f.focus?.61:site?.i===9&&!f.focus?.55:site?.i===2&&!f.focus?.47:.382)*H
+W=f.W;H=f.H;t=f.t;F=H*1.02;Y=(site?.i===0&&!f.focus?.55:site?.i===3&&!f.focus?.61:site?.i===9&&!f.focus?.55:site?.i===2&&!f.focus?.47:.382)*H
 if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
-let a=f.focus?0:f.yaw
+let a=f.focus?0:f.watch?.air?(f.watch.air.z<0?0:PI):f.yaw
 
-dark=f.night
+dark=f.night;eye=2.15
 U=cos(a);V=sin(a)
 let reach=4.65,cx=f.p.x+U*f.offset,cz=f.p.z+V*f.offset
 if(!f.focus)for(let k=.5;k<4.7;k+=.2)if(!clearPath(cx-V*k,cz+U*k)){reach=k-.24;break}
 X=f.focus?f.focus.x:cx-reach*V;Z=f.focus?f.focus.z+5:cz+reach*U
-if(f.watch?.line){
+if(f.watch?.air){
+let air=f.watch.air
+X=air.x;Z=air.z+(air.z<0?1:-1)*air.span*1.35
+F=Math.min(H*1.14,W*1.08)
+eye=air.y+(air.k===9?3:0)+air.span*.24
+Y=H*.49-F*.24/1.35
+}else if(f.watch?.line){
 X=f.p.x;Z=f.p.z;F=Math.min(H*.96,W*1.04)
 Y=H*.48+F*(f.watch.line.y+1.68-2.15)/Math.abs(f.watch.line.z-Z)
 }else if(f.watch){X=f.p.x+1.45;Z=f.p.z;F=Math.min(H*1.22,W*1.26);Y=H*(f.watch.high?.59:.48)}
