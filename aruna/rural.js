@@ -60,6 +60,16 @@ const grain=stamp(256,256,()=>{for(let i=0;i<24000;i++){c.fillStyle=i%2?'#1b240d
 let tile=c.createPattern(grain,'repeat')
 
 let fronts=new Map(),dark=false
+function sculpture([x,y,z,w,h,d,tone],list){
+let corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>pt(x+a*w/2,z+b*d/2))
+if(corners.some(t=>t[1]<.25))return
+let top=corners.map(t=>proj(t,y+h/2)),low=corners.map(t=>proj(t,y-h/2))
+list.push([pt(x,z)[1],()=>{
+for(let i=0;i<4;i++){
+let j=(i+1)%4
+if(top[i][0]>top[j][0]){let face=[top[i],top[j],low[j],low[i]];poly(face,tone);if(i%2)poly(face,'#11223e66')}}
+if(y+h/2<2.15)poly(top,tone)
+}])}
 function tower(q,list){
 let {x,z,h,w,kind}=q,idx=kind+(dark?12:0)
 if(!fronts.has(idx))fronts.set(idx,frontage(q,dark))
@@ -155,7 +165,7 @@ for(let s of [-1,1]){
 floor(x+s*7.78,z,.105,7.8,'#ce9442');floor(x,z+s*7.78,7.8,.105,'#ce9442')
 for(let j=-8;j<=8;j++){floor(x+s*8.94,z+j,.065,.5,j%2?'#eef2df':'#39424c');floor(x+j,z+s*8.94,.5,.065,j%2?'#eef2df':'#39424c')}}}
 if(home){floor(x+1,z+1,7.1,7.3,'#1428343d');tower(q,list)}
-else{floor(x,z,6,6,'#75924c');floor(x,z,3.7,3.7,'#e3d9c9');floor(x,z,3.35,3.35,'#6ca7b3')}
+else{for(let part of q.parts||[])sculpture(part,list);floor(x,z,6,6,'#75924c');floor(x,z,3.7,3.7,'#e3d9c9');floor(x,z,3.35,3.35,'#6ca7b3')}
 for(let k of [-1,1])lamp(x+8.42*k,z-6*k,list)}
 for(let i=-48;i<=48;i+=24)for(let j=-48;j<=48;j+=24){
 let [l,d]=pt(i,j);if(d< -22||d>44||abs(l)>55)continue
@@ -176,7 +186,8 @@ let [u,v]=proj(b,0),k=F*h/d
 list.push([d,()=>{oval(u+k*.09,v,k*.29,k*.04,'#2725194d');c.drawImage(broad[Math.floor(h*2)%3],u-.3*k,v-k,k*.6,k);c.fillStyle='#505c66';c.fillRect(u-F*.52/d,v-F*.44/d,F*1.04/d,F*.44/d)}])}
 if(!f.focus)for(let q of f.actors){let b=pt(q.x,q.z),d=b[1];if((q.i===-1&&reach<1.8)||d<.7||d>60)continue
 let [x,y]=proj(b,0)
-list.push([d,()=>avatar(x,y,F/d*2,q,q.i>=0,false)])}
+list.push([d,()=>{avatar(x,y,F/d*2,q,q.i>=0,false)
+if(q.pin){let [,top]=proj(b,2.48);oval(x,top,Math.max(4,F*.16/d),Math.max(5,F*.22/d),q.pin===2?'#deff51':'#ffac39')}}])}
 list.sort((a,b)=>b[0]-a[0]).forEach(([d,paint])=>{c.globalAlpha=Math.max(.35,1-Math.max(d-14,0)/95);paint()});c.globalAlpha=1
 if(f.focus){let wide=W>800,k=wide?Math.min(H*1.52,W*.87):H*.61;avatar(W*(wide?.25:.5),k+H*(wide?.11:.02),k,f.focus,true,f.say)}
 }}
