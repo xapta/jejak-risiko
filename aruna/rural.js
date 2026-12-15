@@ -1,3 +1,4 @@
+import {kkmpFront} from './venues.js'
 // Shared façade artwork for WebGL and perspective canvas.
 export function frontage(q,night=false){
 let {kind,h,name}=q,a=document.createElement('canvas'),w=a.width=512,H=a.height=Math.round(h*36),c=a.getContext('2d'),seed=kind*277+31
@@ -60,7 +61,44 @@ const grain=stamp(256,256,()=>{for(let i=0;i<24000;i++){c.fillStyle=i%2?'#1b240d
 let tile=c.createPattern(grain,'repeat')
 
 let fronts=new Map(),dark=false
+const kkmpImage=site?kkmpFront():null
+function drawCoop(list){
+const {x,z,front,h,w}=site.kkmp
+// Clip the two roof slopes and their gables at the near plane.
+function facet(points,color){
+let v=points.map(([u,y,l])=>[...pt(x+u,z+l),y]),out=[]
+for(let j=0;j<v.length;j++){
+let a=v[j],b=v[(j+1)%v.length]
+if(a[1]>.25)out.push(a)
+if((a[1]>.25)!==(b[1]>.25)){
+let t=(.25-a[1])/(b[1]-a[1]);out.push([a[0]+t*(b[0]-a[0]),.25,a[2]+t*(b[2]-a[2])])}}
+if(out.length>=3)list.push([out.reduce((s,a)=>s+a[1],0)/out.length,()=>poly(out.map(p=>proj(p,p[2])),color)])}
+for(let sign of [-1,1]){
+let end=sign*5.55
+facet([[-9.4,4.14,end],[9.4,4.14,end],[9.4,5.6,0],[-9.4,5.6,0]],'#514453')
+for(let n=-46;n<=46;n++){
+let k=n*.2
+facet([[k,4.15,end],[k+.032,4.15,end],[k+.032,5.61,0],[k,5.61,0]],'#807182')}
+facet([[8.8*sign,4.12,-5.55],[8.8*sign,4.12,5.55],[8.8*sign,5.6,0]],'#544653')}
+if(Z<=front)return
+// Project in narrow strips so the artwork follows the wall when viewed obliquely.
+const image=kkmpImage
+for(let n=0;n<24;n++){
+let u=n/24,v=(n+1)/24
+let a=pt(x+(u-.5)*w,front+.026),b=pt(x+(v-.5)*w,front+.026)
+if(a[1]<.1||b[1]<.1)continue
+let left=proj(a,0)[0],right=proj(b,0)[0]
+if(right<=left||right<0||left>W)continue
+list.push([(a[1]+b[1])/2,()=>{
+for(let px=Math.max(0,left);px<Math.min(W,right);px+=2){
+let f=(px-left)/(right-left),inv=(1-f)/a[1]+f/b[1],k=F*inv
+let start=u+(v-u)*f/b[1]/inv
+let width=Math.max(1,image.width*(v-u)*2/((right-left)*a[1]*b[1]*inv*inv))
+c.drawImage(image,image.width*start,0,width,image.height,px,Y+(2.15-h)*k,2.5,h*k+.5)
+}}])}
+}
 function drawVenue(list){
+drawCoop(list)
 let indoor=site.i===3||site.i===7
 c.fillStyle=grad(0,0,0,Y,...(indoor?[site.i===7?'#061326':'#9b8c87',site.sky[1]]:site.sky));c.fillRect(0,0,W,Y+1)
 c.fillStyle=site.ground;c.fillRect(0,Y,W,H)
@@ -86,6 +124,7 @@ let corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,l])=>pt(x+a*w/2,z+l*d/2))
 let top=corners.map(([x,d])=>proj([x,Math.max(.2,d)],y+h/2)),low=corners.map(([x,d])=>proj([x,Math.max(.2,d)],y-h/2))
 for(let j=0;j<4;j++){
 let k=(j+1)%4
+if(shape==='cooperative'&&j===2)continue
 if(top[j][0]<=top[k][0]||Math.max(corners[j][1],corners[k][1])<.3)continue
 let face=[top[j],top[k],low[k],low[j]]
 list.push([(corners[j][1]+corners[k][1])/2,()=>{poly(face,tone);if(j%2)poly(face,'#11223e55')}])}
