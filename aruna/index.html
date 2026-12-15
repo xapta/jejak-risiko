@@ -4,7 +4,9 @@
 @media(pointer:coarse),(max-width:760px){#pad{display:flex!important}#hint{display:none}footer{bottom:80px}#map{width:112px}#job{padding:9px;top:65px}h2{font-size:18px}header{top:10px}header button{font-size:12px;padding:10px}#tip{top:32%}}
 @media(max-height:500px){#map{width:85px}#job{top:48px;padding:6px}h2{margin:1px 0}footer{bottom:66px}#speed{font-size:31px}}
 </style><link rel=stylesheet href="game.css">
-<canvas id=world></canvas><div class=shade></div>
+<style>
+#card .steps{display:flex;gap:6px;margin:13px 0}#card .prior{border-radius:9px;background:#071f187a;font-size:13px;color:#cce0cc;padding:10px 12px}#card .prior small{color:var(--lime)}#card .prior div{margin-top:6px;color:#fff2cc}#card details{margin-top:10px;cursor:pointer;padding:10px;background:#ffffff0c;border-radius:9px;font-size:14px}#card button.answer{font-size:15px;line-height:1.35;white-space:normal}#card .answer:focus-visible{outline:2px solid var(--lime)}#card.chat .doclink{width:auto;font-size:12px;margin-top:8px;padding:8px 12px}#card.chat blockquote{font-size:17px}#card.chat button{margin-top:7px}@media(max-width:800px){#card.chat .prior{font-size:12px}#card.chat button.answer{font-size:14px;padding:10px}#card.chat blockquote{font-size:15px}#card.chat:focus-within{max-height:65dvh}}
+</style><canvas id=world></canvas><div class=shade></div>
 <header><strong>JEJAK <i>RISIKO</i></strong><div><button id=residents>Warga</button> <button id=reset title="Kembali ke jalan">↻</button> <button id=menu>☰ Ponsel <span id=count></span></button></div></header>
 <div id=weather></div><button hidden id=talk></button><div id=job></div><div id=tip></div>
 <footer><canvas id=map width=400 height=400></canvas></footer>
@@ -26,10 +28,10 @@ const $=id=>document.getElementById(id),M=[
 [60,60,'Unit Distribusi','Alarm tunggakan','Perlakuan dan pemantauan','Batas tunggakan simulasi 10%. Kinerja kini 14%. Pilih rencana yang dapat diuji bulan depan.','Manajer menagih tiap pekan, mengarsipkan bukti dan melapor bila rasio tetap di atas 10% pada akhir bulan.','Tulis “optimalkan penagihan” dan tutup risiko hari ini.','Alihkan semua tugas penagihan kepada pengawas.','Tindakan perlu pemilik, jadwal, indikator, bukti dan pemicu eskalasi. Nilai kembali risiko yang tersisa.'],
 [60,120,'Aula Koperasi','Rapat 8 Oktober','Studi kasus C • Register','Ambu Haseum dan Cepot punya satu minggu untuk menyusun register. Kriteria masih sementara. Apa syarat penugasan agar register dapat dipercaya?','Dokumentasikan asumsi, minta pemilik melampirkan bukti, tugaskan penguji terpisah dan tetapkan jadwal tinjauan.','Biarkan penyusun mengesahkan bukti sendiri agar cepat selesai.','Bekukan skor sementara sebagai angka final dan hentikan pembaruan.','Pisahkan penyusun dan penguji. Kaitkan setiap entri dengan bukti, pemilik, pemantauan dan pelaporan agar register dipakai dalam keputusan.']]
 import {createWorld,clearPath,plots} from './village.js'
-import {profile,reply} from './dialog.js'
+import {condition,round,missionRound} from './dialog.js'
 const p=new T.Vector3(),beacon={position:new T.Vector3()},{sin,cos,PI:pi}=Math
 let keys={},v=0,yaw=0,time=0,prev=0,ctx=$('map').getContext('2d'),audio,focus=-1,voiceEnd=0
-function silence(){focus=-1;voiceEnd=0;window.speechSynthesis?.cancel();if(recognition){recognition.abort();recognition=null}}
+function silence(){focus=-1;voiceEnd=0;window.speechSynthesis?.cancel();}
 function beep(freq){if(!window.AudioContext)return;audio??=new AudioContext;let a=audio.createOscillator(),g=audio.createGain();a.frequency.value=freq;a.connect(g);g.connect(audio.destination);g.gain.value=.08;g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.32);a.start();a.stop(audio.currentTime+.35)}
 function show(html){silence();keys={};v=0;$('veil').hidden=false;$('card').innerHTML=html;$('card').scrollTop=0}
 function btn(label,fn,main=false){let b=document.createElement('button');b.textContent=label;b.onclick=fn;if(main)b.className='main';$('card').append(b);return b}
@@ -106,7 +108,7 @@ $('card').className='intro'
 btn(S.started?S.ch===10?'Lihat hasil kampanye →':'Lanjutkan • '+sceneName()+' →':'Mulai cerita　→',()=>{if(!S.started){S.started=true;snapshot();brief()}else if(S.ch===10)finish();else resume()},true)
 grid([['Panduan',()=>help(home)],['Temui warga →',()=>{if(!S.started){S.started=true;snapshot()}villageList()}]])
 if(!stored)append('<p>Penyimpanan perangkat tidak tersedia.</p>')}
-function help(back){panel('PANDUAN','Jelajahi Desa Aruna','<p>Gunakan W/S untuk berjalan, A/D atau geser layar untuk menoleh. Tahan Shift untuk berlari. Tekan E di dekat warga, atau pilih Warga untuk langsung berbicara dengan siapa saja.</p><p>Ketuk kartu misi untuk berpindah ke tujuan. Di percakapan misi, buka Diskusi sebelum menentukan tindakan. Ketik pertanyaan, tanggapi jawaban, atau gunakan tombol topik. Avatar memahami topik kasus melalui aturan percakapan lokal.</p><p>Melalui Ponsel (M), pilih berkas, misi sampingan atau ulangi bab. Progres dan riwayat disimpan di browser ini. Gunakan R jika tersesat.</p>');btn('Kembali',back,true)}
+function help(back){panel('PANDUAN','Jelajahi Desa Aruna','<p>Gunakan W/S untuk berjalan, A/D atau geser layar untuk menoleh. Tahan Shift untuk berlari. Tekan E di dekat warga, atau pilih Warga untuk langsung berbicara dengan siapa saja.</p><p>Ketuk kartu misi untuk berpindah ke tujuan. NPC bertanya dan Ahmad memilih jawaban. Jawaban menentukan tindak lanjut. Setiap pertemuan memuat maksimal lima pertanyaan.</p><p>Melalui Ponsel (M), pilih berkas, misi sampingan atau ulangi bab. Progres dan ringkasan diskusi disimpan di browser ini. Gunakan R jika tersesat.</p>');btn('Kembali',back,true)}
 function brief(){hud();panel('BAB '+(S.ch+1)+'　 /　 '+day()+' 2026',titles[ch()],'<small>'+M[ch()][4]+'</small><blockquote>'+opening[ch()]+'</blockquote><p>'+people[who][0]+' menunggu di '+addr(+row()[1])+'.</p>');$('card').className='cinema';btn('Ikuti rute　→',resume,true);btn('Langsung ke lokasi',jump);btn('Buka ponsel',menu)}
 function schedule(){return ['Pagi','Siang','Sore','Malam'][period()]}
 function hud(){
@@ -152,17 +154,9 @@ if(S.ch===9&&S.k===0)return 'Hasil program • '+(S.budget.includes(2)?'Gudang t
 if(S.ch===5&&S.k===7)return 'Memo studi kasus • Rp11 juta hari ini, Rp45 juta pada 26 Agustus dan Rp22 juta pada 4 September. Rapat pengurus tetap dilaksanakan.'
 let last=S.history.filter(h=>h.name===people[who][0]).pop()
 return last?'Catatan Ahmad • '+last.text:''}
-function talk(){
-let r=row(),i=who,m=recall(),a=S.rel[i]
-panel((side()?'MISI WARGA':'BAB '+(S.ch+1))+'　 /　 '+target[2].toUpperCase(),'',portrait(i)+(m?'<article>'+m+'</article>':'')+'<blockquote>“'+r[2]+'”</blockquote><small>JAWAB SEBAGAI AHMAD</small>')
-focusOn(i,r[2]);btn('Diskusi dengan '+actorName(i)+'　→',()=>discussion(i,talk),true)
-if(!side())btn('▤　'+briefs[ch()][1],()=>dossier(talk)).className='doclink';if(window.speechSynthesis)btn('▶　Dengarkan dialog',()=>speak(r[2])).className='doclink';let opts=r.slice(3),j=(S.ch+phase()+i)%opts.length
-for(let op of opts.slice(j).concat(opts.slice(0,j)))btn(op.slice(1),()=>decide(op))
-if(a[0]+a[3]>=110&&a[2]<55&&a[4]<40)append('<p class=mini>Informasi terbuka • '+M[ch()][9]+'</p>')
-else if(a[3]<45||a[4]>=40)append('<p class=warn>Narasumber hanya bersedia memberi pernyataan resmi.</p>')
-btn('Ponsel',menu)}
+function talk(){discussion(who,menu,true)}
 function record(id,name,text,out,code){S.history.push({id,name,text,out,code,title:sceneName()})}
-function decide(op){
+function decide(op,closing){
 let code=op[0],i=who,[style,delta,rel]=effects[code],before=S.stats.slice(),a=S.rel[i],trust=a[0]
 shift(S.stats,delta);shift(a,rel)
 if(code==='a'&&a[1]>=70)shift(S.stats,[0,1,0,1,0,0]);if(i===4)shift(S.rel[3],[0,code==='x'?-5:2,0,0,code==='x'?6:0])
@@ -177,7 +171,7 @@ let done=side()&&phase()===1,finishChapter=!side()&&S.k===7
 if(side()){S.done[S.side]=phase()+1;if(done)S.side=-1}else S.k++
 beep(code==='x'?165:450);save()
 if(finishChapter)return complete()
-panel(style.toUpperCase()+'　 /　 '+(done?'MISI WARGA SELESAI':'CATATAN KEPUTUSAN'),people[i][0],'<blockquote>“'+reaction(i,code)+'”</blockquote><p>'+effects[code][3]+'</p><article>'+changes+'<br><b>Kepercayaan NPC '+(a[0]>=trust?'+':'')+(a[0]-trust)+'</b></article>')
+panel(style.toUpperCase()+'　 /　 '+(done?'MISI WARGA SELESAI':'CATATAN KEPUTUSAN'),people[i][0],'<blockquote>“'+(closing||reaction(i,code))+'”</blockquote><p>'+effects[code][3]+'</p><article>'+changes+'<br><b>Kepercayaan NPC '+(a[0]>=trust?'+':'')+(a[0]-trust)+'</b></article>')
 hud();btn(done?'Kembali ke cerita →':stage()===6&&!side()?'Mulai praktik →':'Lanjut • '+target[2]+' →',resume,true);btn('Ponsel',menu)}
 function error(note){beep(150);S.wrong++;save();$('note').textContent=note;$('note').scrollIntoView({block:'nearest'})}
 function practice(){
@@ -241,7 +235,7 @@ if(u>=80&&(f<70||c<50))return 2
 if(f>=80&&c>=85&&u>=85&&g>=85&&o>=80&&i>=90&&s.history.find(h=>h.id==='9-7')?.code!=='p')return 0
 return 1}
 function finalTalk(){panel('EPILOG　 /　 HALAMAN KOPERASI','Matahari terbenam',portrait(3)+'<p>Pekerja menutup gudang. Cepot membereskan meja. Abah menggeser secangkir kopi ke arah Ahmad.</p><blockquote>“Sekarang koperasi ini sudah bebas dari risiko?”</blockquote>')
-focusOn(3,'Pertanyaan terakhir');btn('Diskusi dengan Abah',()=>discussion(3,finalTalk));
+focusOn(3,'Pertanyaan terakhir');
 ;['Sudah. Semua risiko sudah kita kendalikan.','Belum. Kita perlu menghilangkan semua risiko.','Risiko tetap ada. Kita lebih siap memahami, mengambil dan mengelolanya.'].forEach((t,i)=>btn(t,()=>{if(i!==2)return error('Renungkan lagi. Setiap keputusan menyisakan ketidakpastian.');record('epilog','Abah Jamrong',t,'Abah tersenyum.','a');S.ending=ending(S);save();finish()}));append('<p id=note class=warn></p>')}
 function finish(){if(S.ending<0)return finalTalk()
 let [name,t,desc]=endings[S.ending];panel('AKHIR '+String.fromCharCode(65+S.ending)+' / 5　 •　 '+name,t,'<blockquote>'+desc+'</blockquote>'+bars(metrics,S.stats)+'<p>'+S.history.filter(h=>effects[h.code]).length+' keputusan · '+Object.values(S.done).filter(n=>n===2).length+' misi warga · '+S.wrong+' koreksi</p><p>“Keberanian mengambil risiko harus disertai kemampuan untuk mempertanggungjawabkannya.”</p>');btn('Jelajah bebas',closePanel,true);grid([['Map biru',journal],['Ulang dari bab…',book],['Misi warga',sideMenu],['Cerita baru',()=>{if(confirm('Mulai lagi dan hapus progres cerita saat ini?')){S=blank();S.started=true;snapshot();reset();brief()}}]])}
@@ -263,40 +257,60 @@ $('talk').hidden=near<0
 if(near>=0)$('talk').textContent='E · Sapa '+actorName(near)
 }
 function greet(){if(near<0)return;if(near===who)return arrive();discussion(near,closePanel)}
-let voice=true,recognition
-function discussion(i,back){
-let label=actorName(i),start=profile(i)[0]+' '+profile(i)[2]
+function discussion(i,back,mission=false){
+const label=actorName(i),isSide=mission&&side(),r=mission?row():null
+const limit=mission?2:5,offset=isSide?phase():0
+let n=offset,positive=true,first=null,entries=[],closed=false
 if(i>=12&&!S.met.includes(i-12))S.met.push(i-12)
-let bank=S.conversations??={},mem=bank[i]??={entries:[],pending:true,topic:'peran',round:0}
-panel('OBROLAN DESA　 /　 '+stamp(clock()),label,'<div class="mini">'+jobTitle(i)+(i<12?'　·　'+mood(i)+'　·　Kepercayaan <span id="confidence">'+S.rel[i][0]+'</span>':'')+'</div><div id="thread" role="log" aria-live="polite"></div><div class="suggest"></div><form id="compose"><input aria-label="Tulis pesan" id="msg" maxlength="280" placeholder="Tanya atau sampaikan pendapat…" autocomplete="off"><button class="main" type="submit">Kirim ↑</button></form><div class="mini" id="micStatus"></div><div id="options"></div>')
-focusOn(i,start)
-const thread=$('thread'),input=$('msg')
-function bubble(str,mine=false){let line=document.createElement('div');line.className=mine?'mine':'theirs';line.textContent=str;thread.append(line);thread.scrollTop=thread.scrollHeight}
-bubble(start);for(let [q,a] of mem.entries){bubble(q,true);bubble(a)}
-function say(text){voiceEnd=time+Math.min(8,text.length*.057);if(voice&&window.speechSynthesis)speak(text)}
-function send(q){
-q=q.trim().slice(0,280);if(!q)return;input.value='';bubble(q,true)
-let ans=reply(i,q,mem,{identity:'Saya '+label+', '+jobTitle(i).toLowerCase(),last:S.history.filter(h=>h.name===label).at(-1)?.text,scene:i===who&&row()?.[2]?row()[2]:briefs[ch()][2]})
-mem.topic=ans.topic;mem.pending=ans.known
-if(ans.accepted){
-if(!mem.round&&i<12){shift(S.rel[i],[2,1,-1,2,-1]);$('confidence').textContent=S.rel[i][0]}
-mem.round++;mem.promise=q}
-mem.entries.push([q,ans.text]);if(mem.entries.length>12)mem.entries.shift()
-bubble(ans.text);save();say(ans.text);suggest()
+function present(){
+if(closed||n>=limit)return
+let opening=mission&&n===offset
+let [q,...answers]=opening?[condition(r[2]),...r.slice(3).map(op=>op.slice(1))]:mission?missionRound(ch(),stage(),positive):round(i,n,positive)
+let context=opening?recall():''
+let prev=entries.at(-1)
+let shown=prev?'<div class="prior"><small>AHMAD</small> '+prev.answer+'<div>'+prev.feedback+'</div></div>':context?'<article>'+context+'</article>':''
+panel((mission?(isSide?'MISI WARGA':'BAB '+(S.ch+1)):'OBROLAN DESA')+'　 /　 '+(n+1)+' DARI '+limit,label,'<div class="mini">'+jobTitle(i)+'</div><div class="steps">'+Array.from({length:limit},(_,j)=>'<span style="height:4px;flex:1;border-radius:3px;background:'+(j<=n?'var(--lime)':'#ffffff25')+'"></span>').join('')+'</div>'+shown+'<blockquote>'+q+'</blockquote><small>PILIH JAWABAN AHMAD</small>')
+focusOn(i,q)
+let index=n,shiftBy=Math.floor(Math.random()*answers.length)
+let locked=false
+for(let j=0;j<answers.length;j++){
+let k=(j+shiftBy)%answers.length
+const b=btn('ABCD'[j]+'　'+answers[k],()=>{
+if(locked||closed||index!==n)return
+locked=true
+if(opening)first=r[k+3]
+positive=opening?'adt'.includes(first[0]):k===0
+let feedback=opening?reaction(i,first[0]):positive?'Langkah itu bisa kita pertanggungjawabkan.':'Ada hal yang perlu diperbaiki. '+answers[0]
+if(!opening&&n===1&&!mission&&i===1&&positive)feedback='Betul. Batas kas Rp23 juta tetap terjaga.'
+if(!opening&&n===2&&!mission&&positive)feedback='Bukti itu bisa kita cocokkan dengan keterangan pihak lain.'
+entries.push({q,answer:answers[k],feedback,positive})
+n++
+if(!isSide&&n<limit)present()
+else end()
+})
+b.className='answer'}
+if(mission&&!isSide)btn('▤　'+briefs[ch()][1],()=>dossier(present)).className='doclink'
+if(window.speechSynthesis)btn('▶　Dengarkan',()=>speak(q)).className='doclink'
+if(!mission)btn('Akhiri pertemuan',()=>{closed=true;back()})
+else if(opening)btn('Ponsel',menu)
 }
-function suggest(){
-let g=document.querySelector('.suggest');g.innerHTML=''
-for(let str of (mem.entries.length?['Mengapa?','Bukti apa?','Saran Anda?','Ingat usul saya?']:['Apa kendalanya?','Bukti apa?','Apa peran Anda?'])){let b=btn(str,()=>send(str));g.append(b)}}
-suggest();$('compose').onsubmit=e=>{e.preventDefault();send(input.value)}
-let opts=$('options')
-opts.append(btn('← Kembali',back))
-if(window.speechSynthesis){let b=btn(voice?'Suara aktif':'Suara mati',()=>{voice=!voice;b.textContent=voice?'Suara aktif':'Suara mati';if(voice)say(mem.entries.at(-1)?.[1]||start);else window.speechSynthesis.cancel()});opts.append(b)}
-const Engine=window.SpeechRecognition||window.webkitSpeechRecognition
-if(Engine)opts.append(btn('Dikte',()=>{if(!confirm('Dikte memakai mikrofon dan layanan pengenalan suara browser. Audio dapat diproses penyedia browser. Lanjutkan?'))return
-try{let rec=new Engine();recognition=rec;rec.lang='id-ID';rec.onresult=e=>{input.value=e.results[0][0].transcript.slice(0,280);input.focus()};rec.onerror=()=>{if($('micStatus'))$('micStatus').textContent='Dikte tidak tersedia. Ketik pesan Anda.'};rec.onend=()=>{if($('micStatus')?.textContent==='Mendengarkan…')$('micStatus').textContent='Periksa pesan sebelum dikirim.'};rec.start();$('micStatus').textContent='Mendengarkan…'}catch{$('micStatus').textContent='Gunakan keyboard untuk bertanya.'}}))
-save();thread.scrollTop=thread.scrollHeight}
+function end(){
+if(closed)return;closed=true
+let count=entries.filter(x=>x.positive).length
+S.dialogues??={}
+S.dialogues[i]={entries,date:day(),title:mission?sceneName():'Obrolan desa'}
+if(mission){
+if(!isSide)shift(S.rel[i],[0,0,0,positive?1:-1,0])
+return decide(first,entries.at(-1).feedback)}
+if(i<12){S.hints??={};if(!S.hints['meet'+i]){shift(S.rel[i],[count>=3?2:0,1,-1,1,0]);S.hints['meet'+i]=true}}
+save();let last=entries.at(-1)
+panel('PERTEMUAN SELESAI　 /　 '+limit+' DARI '+limit,label,'<blockquote>'+last.feedback+' Terima kasih, Ahmad. Kita cukupkan sampai di sini.</blockquote><p>'+count+' dari '+limit+' jawaban mendukung pengelolaan risiko.</p>')
+focusOn(i,last.feedback);btn('Selesai',back,true)
+entries.forEach((e,j)=>append('<details><summary>'+(j+1)+' · '+e.answer+'</summary><p>'+e.q+'</p><b>'+e.feedback+'</b></details>'))
+}
+present()}
 function villageList(){
-panel('DESA ARUNA','Temui warga','<p>Pilih nama untuk membuka percakapan. Riwayat 12 pertukaran terakhir per orang tersimpan di browser ini.</p>')
+panel('DESA ARUNA','Temui warga','<p>Pilih satu warga. Jawab hingga lima pertanyaan dan lihat tanggapan atas keputusan Ahmad.</p>')
 btn('Kembali ke desa',closePanel,true)
 for(let i=0;i<64;i++){let a=actors[i+1];btn(actorName(i)+' · '+jobTitle(i)+'　'+Math.round(Math.hypot(a.x-p.x,a.z-p.z))+' m',()=>discussion(i,villageList))}
 }
