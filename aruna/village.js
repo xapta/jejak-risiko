@@ -1,6 +1,6 @@
-// Desa Aruna. Satuan dunia dalam meter.
+// Kota Aruna. Satuan dunia dalam meter.
 import * as T from './three.module.min.js'
-import {ruralCanvas} from './rural.js'
+import {ruralCanvas,frontage} from './rural.js'
 const pi=Math.PI,{sin,cos,abs}=Math
 let seed=913
 const random=()=> (seed=seed*16807%2147483647)/2147483647
@@ -9,12 +9,19 @@ export function style(i){
 let k=i<0?17:i
 return {i,cloth:i<0?'#ae5226':wardrobe[k%wardrobe.length],skin:['#ba734b','#d4996f','#c58358','#b57b55','#bd7851','#d69a75'][k%6],scarf:[1,2,5,9,10].includes(i)||i>=12&&i%3===1,hat:[0,3,8].includes(i)||i>=12&&i%4===0,grey:[3,7,8].includes(i)||i>12&&i%7===0,spec:[1,3,4,10,11].includes(i)||i>=12&&i%6===0}}
 export const plots=[],trees=[]
+const names=['GALERI  ARUNA','KOPI  SENJA','BANK  ARUNA','PUSAT  DATA','KOPERASI','PASAR  KOTA','BALAI  KOTA','TRANSIT','PUSTAKA','STUDIO  08','RUANG  KERJA','KLINIK']
 for(let r=-3;r<=2;r++)for(let c=-3;c<=2;c++){
-let x=r*24+12,z=c*24+12,home=(r===-1&&c===0||r===0&&c===-1||random()>.45)&&!(r===0&&c===0)
-plots.push({x,z,home,color:['#f1d49d','#e6ddc1','#9ab8a5','#cbac82'][plots.length%4]})
-for(let n=0;n<(home?5:2);n++)trees.push({x:x+(n%2?1:-1)*(7+random()*1.8),z:z+(n<2?6:-7)+random()*2,h:4+random()*4,palm:n%3!==2})
-}
-export function clearPath(x,z){return abs(x)<60&&abs(z)<60&&!plots.some(q=>q.home&&abs(x-q.x)<5.3&&abs(z-q.z)<4.9)}
+let x=r*24+12,z=c*24+12,id=plots.length,kind=(id*5+Math.floor(id/6)*3)%12
+if(r===0&&c===0)kind=1
+if(r===-1&&c===0)kind=4
+if(r===0&&c===-1)kind=6
+let park=(r===-1&&c===-1)||(r===1&&c===1)||(r===-2&&c===1)
+plots.push({x,z,home:!park,kind,name:names[kind],h:[20,14,45,28,11,14,18,34,25,39,56,22][kind],w:6.5})
+for(let s of [-1,1]){
+trees.push({x:x+8.5*s,z:z+3.6*s,h:4.8+random()*1.8,palm:id%4===0})
+trees.push({x:x-2.9*s,z:z+8.35*s,h:5.1+random()*1.7,palm:false})
+if(park)trees.push({x:x+s*4,z:z-s*3,h:6.6,palm:true})}}
+export function clearPath(x,z){return abs(x)<59&&abs(z)<59&&!plots.some(q=>q.home&&abs(x-q.x)<6.85&&abs(z-q.z)<6.85)}
 export function createWorld(canvas){
 let gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
 if(!gl)return ruralCanvas(canvas,plots,trees,style)
@@ -24,7 +31,7 @@ const scene=new T.Scene(),cam=new T.PerspectiveCamera(52,1,.055,420),light=new T
 const skyLight=new T.HemisphereLight(0xfff8ef,0x9b8d69,1.9)
 scene.add(skyLight,light,light.target)
 light.castShadow=true;light.shadow.mapSize.set(1536,1536);Object.assign(light.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:.1,far:145});light.shadow.normalBias=.018;light.shadow.bias=-.00018
-scene.fog=new T.FogExp2(0xece9c6,.013)
+scene.fog=new T.FogExp2(0xc9d8e0,.009)
 const sky=new T.Mesh(new T.SphereGeometry(285,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{sunny:{value:1}},vertexShader:'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
 varying vec3 ray;uniform float sunny;
 float h(vec2 p){return fract(sin(dot(p,vec2(45.1,79.7)))*5429.);}
@@ -46,56 +53,76 @@ const box=(...args)=>piece(cube,...args),orb=(...args)=>piece(ball,...args),tube
 function surface(base,kind,repeat){
 let a=document.createElement('canvas');a.width=a.height=512;let c=a.getContext('2d');c.fillStyle=base;c.fillRect(0,0,512,512)
 for(let j=0;j<27000;j++){c.fillStyle=random()<.45?'#291d1230':'#fff2bb38';c.fillRect(random()*512,random()*512,random()*4+1,random()*2+1)}
-if(kind==='roof')for(let i=0;i<512;i+=16){c.fillStyle='#67281588';c.fillRect(i,0,3,512);c.fillStyle='#ffbc8644';c.fillRect(i+4,0,2,512);if(i%32===0){c.fillStyle='#441f1b99';c.fillRect(0,i,512,2)}}
-if(kind==='wood')for(let i=0;i<512;i+=32){c.fillStyle='#271b1388';c.fillRect(i,0,2,512)}
+if(kind==='stone')for(let i=0;i<512;i+=64){c.fillStyle='#43555b66';c.fillRect(i,0,1,512);c.fillRect(0,i,512,1)}
 let t=new T.CanvasTexture(a);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(...repeat);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
 return new T.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.045,roughness:1})}
-const ground=surface('#77934a','',[36,36]),earth=surface('#c0a071','',[1,50]),tile=surface('#ab5131','roof',[2,1]),boards=surface('#89502f','wood',[1,1])
-box(0,-.15,0,205,.24,205,ground)
-for(let i=-48;i<=48;i+=24){box(i,-.022,0,4.2,.045,144,earth);box(0,-.016,i,4.2,.045,144,earth,null,0,pi/2)}
-for(let ring=0;ring<2;ring++)for(let i=0;i<52;i++){
-let a=i*2*pi/52,h=17+random()*30+ring*24,d=98+ring*37
-piece(cone,ring?'#5a8073':'#466e4a',d*sin(a),h*.16-8,d*cos(a),34,h,33,null,0,a)}
-const rice=['#91ad35','#bac554','#80993b','#aec047'],timber='#613822'
-for(let {x,z,home,color} of plots){
-if(home){
-box(x,.24,z,9.8,.54,8.9,'#938476');box(x,2.04,z,8.8,3.1,6.6,color)
+
+const asphalt=surface('#454d55','road',[30,30])
+box(0,-.15,0,208,.24,208,asphalt)
+const lit=new T.MeshBasicMaterial({color:0xffe3a1}),white='#e5e4d7',black='#203343',steel='#687985',gold='#cf9b52'
+const glass=new Map(),windows=[]
+function facade(q){
+if(!glass.has(q.kind)){
+let textures=[false,true].map(n=>{let t=new T.CanvasTexture(frontage(q,n));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})
+let m=new T.MeshStandardMaterial({map:textures[0],emissiveMap:textures[0],emissive:0xffffff,emissiveIntensity:.27,roughness:.24,metalness:.16})
+glass.set(q.kind,m);windows.push({m,textures})}
+return glass.get(q.kind)}
+// Trotoar utama bebas kendaraan di sepanjang sumbu utara–selatan.
+const granite=surface('#babad0','stone',[1,3])
+for(let z=-60;z<=60;z+=24){
+box(0,-.012,z,6.06,.035,14,granite)
 for(let s of [-1,1]){
-box(x,4.45,z+s*2.28,10.9,.19,5.76,tile,null,s*.447)
-box(x,2.67,z+s*3.99,10.25,.12,2.46,tile,null,s*.24)
-box(x,1.48,z+s*3.34,1.46,2.16,.14,boards)
-box(x+.48,1.42,z+s*3.43,.08,.08,.08,'#f4cc62')
-for(let j of [-4,-2,2,4])tube(timber,x+j,1.56,z+s*4.31,.16,2.46,.16)
-for(let j of [-2.64,2.64]){
-box(x+j,1.77,z+s*3.36,1.6,1.49,.12,'#362c25')
-for(let k of [-.34,.34])box(x+j+k,1.8,z+s*3.435,.58,1.2,.059,'#536862')
-box(x+j,1.79,z+s*3.48,1.56,.062,.062,timber)}
-box(x, .14,z+s*4.72,2.1,.27,.58,'#938476')
-for(let j=0;j<10;j++)box(x+4.4*s,3.62+j*.17,z,.18,.18,6.8-j*.67,boards)
-for(let j=-9;j<=9;j+=1.5){if(abs(j)<2)continue;tube('#8a6839',x+j,.51,z+8*s,.085,1.06,.085)}
-for(let j of [-5.6,5.6])for(let k of [.4,.8])box(x+j,k,z+8*s,7.4,.075,.08,'#b48c57')
+box(s*1.52,.01,z,.14,.015,14,gold)
+for(let j of [-5.9,0,5.9]){
+tube(black,s*2.75,.43,z+j,.16,.86,.16);tube(lit,s*2.75,.75,z+j,.168,.09,.168)
+}}}
+for(let j=-48;j<=48;j+=24)for(let k=-48;k<=48;k+=24)for(let s of [-1,1]){
+for(let i=-3;i<=3;i++){box(j+s*3.5,-.012,k+i*.81,1.65,.014,.39,white);box(j+i*.81,-.012,k+s*3.5,.39,.014,1.65,white)}
+for(let i of [6,10,14,18]){if(j!==0)box(j+s*.11,-.012,k+i,.08,.008,2.3,gold);box(j+i,-.012,k+s*.11,2.3,.008,.08,gold)}}
+for(let q of plots){
+let {x,z,h,w,home,kind}=q
+box(x,-.07,z,18,.15,18,'#babbb7')
+for(let r=-8;r<=8;r++){
+box(x,.012,z+r,18,.008,.018,'#858b8d');box(x+r,.013,z,.018,.008,18,'#858b8d')}
+for(let s of [-1,1]){
+box(x+s*7.78,.028,z,.24,.02,15.7,'#d3aa5a');box(x,.028,z+s*7.78,15.7,.02,.24,'#d3aa5a')
+for(let k=0;k<18;k++){
+let color=k%2?white:steel
+box(x-8.5+k,.015,z+s*8.965,.998,.06,.105,color)
+box(x+s*8.965,.015,z-8.5+k,.105,.06,.998,color)}
+let X=x+s*8.42,Z=z-6*s
+tube(black,X,2.57,Z,.114,5.1,.114);tube(steel,X,.5,Z,.2,.94,.2)
+box(X+s*.55,5.12,Z,1.3,.1,.17,black);box(X+s,5.055,Z,.6,.044,.16,lit)
+box(X-s*.43,3.55,Z,.76,1.65,.044,kind%2?'#bf623f':'#007d82')
+for(let j=0;j<3;j++)box(X-s*.43,3.9-j*.25,Z,.47,.059,.059,white,null,0,0,.25)
+for(let j of [-1,1])box(x+1.75*s+j*.82,.24,z+s*8.48,.12,.44,.5,black)
+for(let j=0;j<4;j++)box(x+1.75*s,.47,z+s*(8.24+j*.14),2,.1,.12,'#a4734b')
 }
-tube('#77331d',x,5.78,z,.36,11,.36,null,0,0,pi/2)
-}else{
-for(let n=0;n<4;n++){
-let Z=z-7.2+4.8*n,col=rice[Math.floor(random()*4)]
-box(x,.045,Z,18.6,.1,4.47,col)
-box(x,.09,Z-2.28,19,.19,.26,'#656b32')
-for(let r=0;r<12;r++)box(x,.15,Z-2+r*.35,18,.17,.15,col)
-for(let j=0;j<600;j++)piece(cone,col,x+random()*18-9,.325,Z+random()*4.3-2.15,.085,.34+random()*.35,.088,null,0,0,random()*.54-.27)
+if(!home){
+box(x,.1,z,13,.19,13,'#74945a');box(x,.16,z,7,.24,7,'#e4ddd1');box(x,.31,z,6.4,.04,6.4,'#60999f')
+tube(white,x,1.04,z,.65,2,.65);tube(white,x,2,z,2.5,.16,2.5)
+continue}
+box(x,h/2,z,w*2,h,w*2,facade(q))
+box(x,h+.12,z,13.24,.33,13.24,steel);box(x,h+.72,z,8,1.12,8,steel)
+for(let s of [-1,1]){
+box(x,4.42,z+s*6.55,13.9,.21,2.27,black);box(x+s*6.55,4.42,z,2.27,.21,13.9,black)
+box(x,4.31,z+s*7.58,13.82,.056,.055,lit);box(x+s*7.58,4.31,z,.055,.056,13.82,lit)
+for(let k of [-6.42,-3.25,3.25,6.42]){
+let tone=kind%3===1?'#bb9873':kind%3===0?'#dedbd1':steel
+box(x+k,h*.5,z+s*6.56,.23,h,.32,tone);box(x+s*6.56,h*.5,z+k,.32,h,.23,tone)}
+if(kind%2===0)for(let y=7.3;y<h;y+=3.01){
+box(x,y,z+s*6.58,13.45,.17,.55,white);box(x+s*6.58,y,z,.55,.17,13.45,white)}
 }
-box(x-9.28,.055,z,.69,.04,19.2,'#79a89c')
-}}
+}
+for(let k=0;k<65;k++){
+let a=k*2.4,h=25+random()*82,d=100+random()*42
+let X=sin(a)*d,Z=cos(a)*d
+box(X,h/2,Z,14,h,15,facade(plots[k%plots.length]));box(X,h+.5,Z,11,1,12,steel)}
 for(let {x,z,h,palm} of trees){
-tube('#715139',x,h/2,z,palm?.23:.46,h,palm?.23:.46)
-if(palm){for(let j=0;j<10;j++){
-let a=j*2.4,b=random()*1.25
-for(let n=0;n<5;n++){let l=n*.68,H=h+.6+b*l-.46*l*l
-piece(leaf,j%2?'#37642e':'#527c2d',x+l*sin(a),H,z+l*cos(a),.47-n*.07,.087,.69,null,Math.atan(.92*l-b),a)}}}
-else for(let n=0;n<11;n++){let a=n*2.4;piece(leaf,['#285835','#476e2b','#638739'][n%3],x+sin(a)*1.46,h+random()*1.8-1.1,z+cos(a)*1.55,1.9,1.82,1.82)}
+box(x,.22,z,1.16,.42,1.18,steel);box(x,.44,z,1.06,.055,1.08,'#38352c')
+tube('#695346',x,h*.37,z,.19,h*.74,.19)
+for(let j=0;j<11;j++){let a=j*2.4;piece(leaf,['#2c5940','#477046','#688848'][j%3],x+sin(a)*.64,h*.74+random()*1.13-.52,z+cos(a)*.63,.91,.96,.93)}
 }
-for(let i=0;i<7e3;i++){let x=random()*122-61,z=random()*122-61;if(abs(x-Math.round(x/24)*24)<2.1||abs(z-Math.round(z/24)*24)<2.1)continue
-piece(cone,i%2?'#829b37':'#66782b',x,.11,z,.07,random()*.44,.07,null,0,0,random()*.6)}
 for(let [shape,m,arr] of batches.values()){let g=new T.InstancedMesh(shape,m,arr.length);arr.forEach((a,i)=>g.setMatrixAt(i,a));g.castShadow=shape!==cone&&shape!==leaf;g.receiveShadow=true;scene.add(g)}
 // Avatar berengsel di panggul, bahu, siku, lutut dan leher.
 function rig(i){
@@ -151,21 +178,23 @@ for(let {leg,knee,s} of legs){leg.rotation.x=-s*.54*stride;knee.rotation.x=.06+M
 if(camera)root.rotation.y=pi-.12}
 let lastW=0,lastH=0
 return function draw(f){
-let {W,H,p,yaw,t,actors,focus,say,night}=f
+let {W,H,p,yaw,t,actors,focus,say,night}=f,nearWall=false
 if(lastW!==W||lastH!==H){render.setPixelRatio(Math.min(1.45,devicePixelRatio));render.setSize(W,H,false);lastW=W;lastH=H}
 cam.aspect=W/H;cam.clearViewOffset();cam.fov=focus?37:55
 if(focus){
 cam.position.set(focus.x,1.59,focus.z-1.58);cam.lookAt(focus.x,1.42,focus.z)
 cam.setViewOffset(W,H,W>800?W*.245:0,W>800?0:H*.32,W,H)
 }else{
-cam.position.set(p.x-4.65*sin(yaw),2.19,p.z+4.65*cos(yaw))
+let range=4.65
+for(let b=.4;b<4.7;b+=.18)if(!clearPath(p.x-b*sin(yaw),p.z+b*cos(yaw))){range=Math.max(.32,b-.25);break}
+nearWall=range<1.8;cam.position.set(p.x-range*sin(yaw),2.19,p.z+range*cos(yaw))
 cam.lookAt(p.x+3*sin(yaw),1.43,p.z-3*cos(yaw))}
 cam.updateProjectionMatrix()
-sky.position.copy(cam.position);sky.material.uniforms.sunny.value=night?.13:1
-scene.fog.color.set(night?'#354956':'#ecedce')
+scene.fog.color.set(night?'#2a3748':'#c9d8e0')
+for(let {m,textures} of windows){m.map=m.emissiveMap=textures[night?1:0];m.emissiveIntensity=night?.78:.28}
 light.position.set(cam.position.x-29,48,cam.position.z+20);light.target.position.copy(cam.position)
-light.intensity=night?1:2.25;skyLight.intensity=night?1.25:1.9
+light.intensity=night?.47:2.35;skyLight.intensity=night?.93:1.83
 for(let o of rigs.values())o.root.visible=false
-for(let a of actors)if(focus?a===focus:Math.hypot(a.x-p.x,a.z-p.z)<27)avatar(a,t,a===focus&&say,a===focus)
+for(let a of actors)if(focus?a===focus:(!nearWall||a.i!==-1)&&Math.hypot(a.x-p.x,a.z-p.z)<27)avatar(a,t,a===focus&&say,a===focus)
 render.render(scene,cam)}
 }
