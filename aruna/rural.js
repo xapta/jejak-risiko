@@ -38,7 +38,7 @@ for(let x of [0,117,382,498])rect(x,shop+40,14,118,trim)
 return a}
 // Proyeksi perspektif untuk perangkat yang tidak menyediakan WebGL 2.
 const {sin,cos,PI,abs}=Math
-export function ruralCanvas(canvas,plots,trees,style){
+export function ruralCanvas(canvas,plots,trees,style,site,clearPath){
 let c=canvas.getContext('2d'),W,H,F,Y,U,V,X,Z,seed=11,t
 let rand=()=> (seed=seed*16807%2147483647)/2147483647
 function grad(x,y,a,b,...stops){let g=c.createLinearGradient(x,y,a,b);stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s));return g}
@@ -60,16 +60,38 @@ const grain=stamp(256,256,()=>{for(let i=0;i<24000;i++){c.fillStyle=i%2?'#1b240d
 let tile=c.createPattern(grain,'repeat')
 
 let fronts=new Map(),dark=false
-function sculpture([x,y,z,w,h,d,tone],list){
-let corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>pt(x+a*w/2,z+b*d/2))
-if(corners.some(t=>t[1]<.25))return
-let top=corners.map(t=>proj(t,y+h/2)),low=corners.map(t=>proj(t,y-h/2))
-list.push([pt(x,z)[1],()=>{
-for(let i=0;i<4;i++){
-let j=(i+1)%4
-if(top[i][0]>top[j][0]){let face=[top[i],top[j],low[j],low[i]];poly(face,tone);if(i%2)poly(face,'#11223e66')}}
-if(y+h/2<2.15)poly(top,tone)
-}])}
+function drawVenue(list){
+let indoor=site.i===3||site.i===7
+c.fillStyle=grad(0,0,0,Y,...(indoor?[site.i===7?'#061326':'#9b8c87',site.sky[1]]:site.sky));c.fillRect(0,0,W,Y+1)
+c.fillStyle=site.ground;c.fillRect(0,Y,W,H)
+for(let q of site.tiles)floor(q.x,q.z,q.w/2,q.d/2,q.c)
+for(let q of site.walls)floor(q.x+.42,q.z+.52,q.w/2+.2,q.d/2+.2,'#131a3426')
+c.fillStyle=tile;c.fillRect(0,Y,W,H)
+if(indoor)for(let k=-48;k<=48;k+=24)for(let s of [-1,1]){
+let strip=[pt(k+s*3-.15,-63),pt(k+s*3+.15,-63),pt(k+s*3+.15,63),pt(k+s*3-.15,63)]
+let edges=[]
+for(let j=0;j<4;j++){
+let a=strip[j],b=strip[(j+1)%4]
+if(a[1]>.4)edges.push(a)
+if((a[1]>.4)!=(b[1]>.4))edges.push([a[0]+(b[0]-a[0])*(.4-a[1])/(b[1]-a[1]),.4])}
+if(edges.length>2)poly(edges.map(v=>proj(v,6)),site.i===7?'#59dcff':'#fffad2')}
+for(let q of site.parts){
+let {x,y,z,w,h,d,c:tone,shape}=q,b=pt(x,z),dist=b[1],size=Math.max(w,h,d)
+if(dist<.25||dist>60+size||Math.abs(b[0])>dist*W/(2*F)+size||size<.5&&dist>26||d>100)continue
+if(shape==='oval'){
+let [u,v]=proj(b,y),r=F*(w*Math.abs(U)+d*Math.abs(V))/(2*dist),rh=F*h/(2*dist)
+list.push([dist-Math.min(w,d)*.35,()=>{oval(u,v,r,rh,tone);oval(u-r*.16,v-rh*.23,r*.74,rh*.64,'#ffffff12')}])
+continue}
+let corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,l])=>pt(x+a*w/2,z+l*d/2))
+let top=corners.map(([x,d])=>proj([x,Math.max(.2,d)],y+h/2)),low=corners.map(([x,d])=>proj([x,Math.max(.2,d)],y-h/2))
+for(let j=0;j<4;j++){
+let k=(j+1)%4
+if(top[j][0]<=top[k][0]||Math.max(corners[j][1],corners[k][1])<.3)continue
+let face=[top[j],top[k],low[k],low[j]]
+list.push([(corners[j][1]+corners[k][1])/2,()=>{poly(face,tone);if(j%2)poly(face,'#11223e55')}])}
+if(y+h/2<2.15)list.push([dist,()=>{poly(top,tone);poly(top,'#ffffff20')}])
+else if(y-h/2>2.15)list.push([dist,()=>{poly(low,tone);poly(low,'#11223e44')}])
+}}
 function tower(q,list){
 let {x,z,h,w,kind}=q,idx=kind+(dark?12:0)
 if(!fronts.has(idx))fronts.set(idx,frontage(q,dark))
@@ -145,8 +167,10 @@ let a=f.focus?0:f.yaw
 dark=f.night
 U=cos(a);V=sin(a)
 let reach=4.65
-if(!f.focus)for(let k=.5;k<4.7;k+=.2)if(plots.some(q=>q.home&&abs(q.x-f.p.x+V*k)<6.85&&abs(q.z-f.p.z-U*k)<6.85)){reach=k-.24;break}
+if(!f.focus)for(let k=.5;k<4.7;k+=.2)if(!clearPath(f.p.x-V*k,f.p.z+U*k)){reach=k-.24;break}
 X=f.focus?f.focus.x:f.p.x-reach*V;Z=f.focus?f.focus.z+5:f.p.z+reach*U
+let list=[]
+if(site)drawVenue(list);else{
 c.fillStyle=grad(0,0,0,Y,...(dark?['#122239','#2d4864','#876975']:['#72acdb','#c0d9eb','#ffe5c7']));c.fillRect(0,0,W,H)
 for(let layer=0;layer<2;layer++)for(let j=0;j<100;j++){
 let b=j*PI/50-a
@@ -155,7 +179,6 @@ let x=W*.5+F*Math.tan(b),w=.084*F/cos(b)**2,h=H*(.057+abs(sin(j*52+layer))*.16)*
 c.fillStyle=dark?'#132b41':layer?'#698495':'#91a9b8';c.fillRect(x,Y-h,w,h+2)
 for(let y=Y-h+2;y<Y;y+=8){c.fillStyle=dark?'#fdd49788':'#c9d8db55';c.fillRect(x+2,y,w-4,2)}}
 c.fillStyle=grad(0,Y,0,H,'#797d85','#515967','#353a42');c.fillRect(0,Y,W,H)
-let list=[]
 for(let q of plots){
 let {x,z,home}=q,[l,d]=pt(x,z);if(d< -16||abs(l)>Math.max(d,0)*W/F+26)continue
 floor(x,z,9,9,'#c3bfb7')
@@ -165,7 +188,7 @@ for(let s of [-1,1]){
 floor(x+s*7.78,z,.105,7.8,'#ce9442');floor(x,z+s*7.78,7.8,.105,'#ce9442')
 for(let j=-8;j<=8;j++){floor(x+s*8.94,z+j,.065,.5,j%2?'#eef2df':'#39424c');floor(x+j,z+s*8.94,.5,.065,j%2?'#eef2df':'#39424c')}}}
 if(home){floor(x+1,z+1,7.1,7.3,'#1428343d');tower(q,list)}
-else{for(let part of q.parts||[])sculpture(part,list);floor(x,z,6,6,'#75924c');floor(x,z,3.7,3.7,'#e3d9c9');floor(x,z,3.35,3.35,'#6ca7b3')}
+else{floor(x,z,6,6,'#75924c');floor(x,z,3.7,3.7,'#e3d9c9');floor(x,z,3.35,3.35,'#6ca7b3')}
 for(let k of [-1,1])lamp(x+8.42*k,z-6*k,list)}
 for(let i=-48;i<=48;i+=24)for(let j=-48;j<=48;j+=24){
 let [l,d]=pt(i,j);if(d< -22||d>44||abs(l)>55)continue
@@ -184,6 +207,7 @@ c.fillStyle=tile;c.fillRect(0,Y,W,H)
 for(let q of trees){let {x,z,h,palm}=q,b=pt(x,z),d=b[1];if(d<.7||abs(b[0])>d*W/F*.5+5)continue
 let [u,v]=proj(b,0),k=F*h/d
 list.push([d,()=>{oval(u+k*.09,v,k*.29,k*.04,'#2725194d');c.drawImage(broad[Math.floor(h*2)%3],u-.3*k,v-k,k*.6,k);c.fillStyle='#505c66';c.fillRect(u-F*.52/d,v-F*.44/d,F*1.04/d,F*.44/d)}])}
+}
 if(!f.focus)for(let q of f.actors){let b=pt(q.x,q.z),d=b[1];if((q.i===-1&&reach<1.8)||d<.7||d>60)continue
 let [x,y]=proj(b,0)
 list.push([d,()=>{avatar(x,y,F/d*2,q,q.i>=0,false)
