@@ -588,7 +588,7 @@ function board(){
 let [roman,page,title,district]=regions[zone]
 panel('BAB '+roman+'　 /　 '+district+'　 /　 HLM. '+page,title,'<p>Enam diskusi dari Buku Ajar, satu praktik dan satu uji kasus. Jawab kedua pertanyaan dengan benar untuk menuntaskan setiap diskusi.</p><small>'+score(zone)+'/8 SELESAI　·　PILIH UNTUK LANGSUNG KE LOKASI</small>')
 if(zone===7)btn('Jembatan Air Terjun · Ikuti jalur batu ke goa',()=>{track(0);closePanel();placeStart()},true)
-if(zone===0)btn('Pantau Penerbangan · 12 wahana',airshow,true)
+if(zone===0)btn('Pantau Penerbangan · '+site.flights.length+' wahana',airshow,true)
 if(zone===3)btn('Jelajah Jajanan · 20 gerobak',snacksTour,true)
 if(zone===9)btn('Pantau Kereta · 5 jalur',platform,true)
 if(zone===2)btn('Jelajah Satwa · 16 jenis',safari,true)
