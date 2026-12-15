@@ -757,24 +757,18 @@ if(shuttle)put(0,-.8,0,6.25,.57,1,ink)
 for(let a of [-3,3])for(let s of pair){
 put(a,-1.17,s*.58,.09,.58,.09,silver)
 put(a,-1.73,s*.58,.38,.38,.21,ink)}
-}else if(k===2){
-put(0,0,0,2.59,1.34,1.28,red);put(1,.29,0,1.75,1.02,1.21,blue)
-put(-3.62,.18,0,3.72,.34,.39,red);put(-6.69,.93,0,.46,1.35,.18,red)
-put(0,1.45,0,.16,.66,.16,ink);rotor(0,2.02,0,5.49)
-for(let s of pair){put(.05,-1.57,s,2.54,.1,.13,ink);for(let a of pair)put(a,-1.14,s*.91,.11,.54,.13,ink)}
 }else if(k===3){
 put(0,0,0,10,3.03,3.03,'#ffe4ac');put(0,-.53,0,10,.48,3.05,red)
 put(-8.17,.1,0,1.64,3.54,.25,blue);put(-8,0,0,1.91,.18,4.6,blue)
 put(.6,-3,0,2.72,.8,1.15,blue)
 for(let s of pair)for(let j=-2;j<=2;j++)put(.62+j*.68,-3.12,s*1.06,.23,.23,.13,sky)
-}else if([4,5,6].includes(k)){
-let C=k===4?gold:k===5?'#2988ce':'#853ce8'
+}else if([4,6].includes(k)){
+let C=k===4?gold:'#853ce8'
 put(0,0,0,2.81,.72,1.31,C);put(.12,.62,0,1.65,.83,1.13,ink)
 put(.22,.77,0,1.34,.7,1.14,blue)
 if(k===4)for(let a of pair){
 put(a*1.34,.61,0,.23,.15,2.98,white)
 for(let b of pair)rotor(a*1.34,.82,b*2.72,1.22)}
-if(k===5){wings(4.45,white,1);wheels(1.65,.46);put(-2.3,.6,0,.75,1,.1,red)}
 if(k===6)for(let a of pair)for(let b of pair){put(a*1.5,-.3,b*1.12,.82,.27,.51,ink);put(a*1.5,-.54,b*1.12,.7,.13,.42,sky)}
 }else if(k===8){
 put(0,0,0,4.8,.84,4.8,silver);put(0,.74,0,2.41,1.66,2.41,blue)
@@ -804,10 +798,11 @@ put(.27,-.21,0,1.72,.094,.1,wood)}
 return parts}
 
 function airTraffic(){
-const names=['Pesawat komersial','Jet tempur','Helikopter','Zeppelin','Taksi terbang (eVTOL)','Mobil terbang (Terrafugia)','Hovercar','Pesawat ulang-alik','Piring terbang (UFO)','Kapal bajak laut terbang','Permadani terbang','Kereta kuda bersayap']
-return names.map((label,k)=>{
-const group=[[0,1,7],[2,4,5],[6,8,10],[3,9,11]].find(g=>g.includes(k))
-const path=[0,2,6,3].indexOf(group[0])
+// Stable model IDs also select camera spans and flight heights.
+const routes=[[0,1,7],[4],[6,8,10],[3,9,11]]
+const names={0:'Pesawat komersial',1:'Jet tempur',3:'Zeppelin',4:'Taksi terbang (eVTOL)',6:'Hovercar',7:'Pesawat ulang-alik',8:'Piring terbang (UFO)',9:'Kapal bajak laut terbang',10:'Permadani terbang',11:'Kereta kuda bersayap'}
+return Object.entries(names).map(([id,label])=>{
+const k=Number(id),path=routes.findIndex(g=>g.includes(k)),group=routes[path]
 return {k,label,model:aircraft(k),path,phase:group.indexOf(k)*Math.PI*2/3+path*.67,
 span:[22,15,15,24,10,13,8,18,12,18,8,14][k],color:['#f56438','#1d99be','#b551c3','#ebbd33'][path]}
 })}
