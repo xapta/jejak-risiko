@@ -1,9 +1,9 @@
 // Dimensions in metres. One scene description for WebGL and the lightweight renderer.
 export function venue(i){
 const parts=[],tiles=[],walls=[],signs=[-1,1],wood='#884927',cream='#fff0c9',brass='#dbab57',iron='#273447',sea='#369da5',red='#b7422f',teal='#246571',neon='#45e4fa'
-const ground=['#d7bfa4','#ba8b73','#8fa858','#a49080','#bcae99','#bbac96','#c88e5f','#99bc5a','#75a34b','#ba8960'][i]
-const lane=['#f3dfbf','#d5b58f','#d9b477','#d2c7b6','#e7d9c2','#8a9398','#edc486','#e2bd80','#e2c496','#d9ae7c'][i]
-const sky=[['#549ccf','#ffdfaa'],['#418ed6','#fceec9'],['#5ca9be','#fbeba6'],['#936fa0','#ffc58c'],['#419cdb','#ffeabb'],['#2989bc','#cbf7f7'],['#5dadd7','#fff1cd'],['#459cd9','#fff4ce'],['#72bfe4','#ffebb5'],['#393768','#f68b64']][i]
+const ground=['#d7bfa4','#ba8b73','#8fa858','#a49080','#bcae99','#bbac96','#c88e5f','#99bc5a','#75a34b','#bac6c8'][i]
+const lane=['#f3dfbf','#d5b58f','#d9b477','#d2c7b6','#e7d9c2','#8a9398','#edc486','#e2bd80','#e2c496','#ebdfc9'][i]
+const sky=[['#549ccf','#ffdfaa'],['#418ed6','#fceec9'],['#5ca9be','#fbeba6'],['#936fa0','#ffc58c'],['#419cdb','#ffeabb'],['#2989bc','#cbf7f7'],['#5dadd7','#fff1cd'],['#459cd9','#fff4ce'],['#72bfe4','#ffebb5'],['#489ed1','#ffebc2']][i]
 const box=(x,y,z,w,h,d,c,shape='box')=>parts.push({x,y,z,w,h,d,c,shape})
 const oval=(...a)=>box(...a,'oval'),post=(x,z,h,w,c)=>box(x,h/2,z,w,h,w,c,'round')
 const tile=(x,z,w,d,c)=>tiles.push({x,z,w,d,c})
@@ -97,7 +97,7 @@ for(let j=-7;j<=7;j++){
 let a=j*9
 if([1,2,8,9,0,6].includes(i)){tree(a,s*65,7+Math.cos(j)*2,i===8);tree(s*65,a,8+Math.sin(j)*2,i===8)}
 if(i===2||i===8)oval(a,-3,s*82,31,22+Math.sin(a)*11,29,'#4b8064')
-if(i===4){tree(a,s*65,6+j%3);box(a,6,s*73,8,19+11*Math.cos(j*42),7,j%2?'#769aaa':'#b5cbd1')}
+if(i===4||i===9){tree(a,s*65,6+j%3);box(a,6,s*73,8,19+11*Math.cos(j*42),7,j%2?'#769aaa':'#b5cbd1')}
 }}
 // The front faces +Z. Keep the service yard clear for the chapter encounter.
 const kkmp={x:12,z:-14,w:17.6,d:10,h:4.2,front:-9,meetX:14.1,meetZ:-6.35}
@@ -168,12 +168,16 @@ break
 case 8:if(inner||n%3===0)garden(x,z,n)
 else{tree(x-3,z,8,true);tree(x+3,z+3,6);tile(x,z,9,8,'#9bc860')}
 break
-case 9:if(inner||n%2)pavilion(x,z,15)
-else{tree(x,z,9);tree(x+5,z+4,7)}break
+case 9:
+if(z===-12&&Math.abs(x)>20){
+terrace(x,z,14,9,6,cream)
+box(x,3.6,z+5,15,.45,2.8,teal)
+}else if(z===60){tree(x,z,7);tree(x-4,z+1,5)}
+break
 }}
 if(i===1){for(let s of signs){post(s*5,-7,8,.16,iron);box(s*5+1.33,7.6,-7,2.7,.76,.07,red);box(s*5+1.33,6.84,-7,2.7,.76,.07,'#ffffff')}
 terrace(0,-62,36,5,9,cream)}
-if(i===0||i===9){for(let s of signs)post(s*5,-6,7,.7,i===0?cream:wood);roof(0,7,-6,13,5,i===0?teal:red)}
+if(i===0){for(let s of signs)post(s*5,-6,7,.7,i===0?cream:wood);roof(0,7,-6,13,5,i===0?teal:red)}
 if(i===5){for(let s of signs)post(s*6,-10,11,.8,'#efad25');box(0,11,-10,17,1.2,1,'#efad25')}
 if(i===7){
 for(let j=0;j<46;j++){
@@ -222,7 +226,43 @@ for(let n=0;n<3;n++){
 const x=-11+dir*(n===2?-57:n*57)+[0,-19,12,-3,22][k]
 fleet.push({k,label,color,w,h,d,z,dir,speed,x,v:speed,wait:0,stop:-11,served:(x+11)*dir>0})}}
 }
-return {i,parts,tiles,walls,ground,sky,kkmp,bend,fleet,zoo}
+const rail=i===9?createRail():[]
+if(i===9)timetable(rail,0)
+for(let line of rail){
+const {z,y,k}=line
+for(let x=-84;x<=84;x+=8){
+if(k===4){box(x,y+4,z,8.03,.095,.11,iron);continue}
+box(x,y-.53,z,8.01,.77,4.36,'#81949c')
+for(let s of signs){
+box(x,y-.075,z+s*.88,8.02,.15,.16,iron)
+box(x,y-.39,z+s*2.19,8.01,.16,.09,'#ffc441')}}
+for(let x=-60;x<=60;x+=24){
+let Z=k===4?z+1.9:z
+post(x,Z,k===4?y+4:y-.62,k===4?.4:1.25,k===4?iron:'#718c96')
+solid(x,Z,1.36,1.36)
+if(k===4){box(x,y+4.1,z+1,.38,.32,2.8,iron);continue}
+box(x,y-1.1,z,3,.6,3.74,'#a4b4b6')
+if(Math.abs(x)>40)continue
+let side=z<0?-1:1,P=z+side*4.4
+box(x,y+.24,P,24,.64,4.4,'#cfd6d5')
+box(x,y+.58,P-side*1.87,24,.052,.26,'#ffc633')
+box(x,y+5,P,24,.26,5.1,teal)
+box(x,y+4.83,P-side*2.47,24,.16,.16,'#38c4bc')
+for(let a of signs){
+let X=x+a*6
+box(X,y+2.6,P+side, .24,4.7,.24,iron)
+box(X,y+4.78,P,3.2,.12,.3,'#fff3b0')}
+}}
+if(i===9){
+for(let x of [-36,-12,12,36]){
+for(let z of [6,-28,30]){
+box(x,.49,z,4,.18,.74,teal);box(x,.86,z+.33,4,.72,.13,teal)
+for(let a of signs)box(x+a*1.7,.25,z,.18,.5,.53,iron)
+solid(x,z,4,.75)}
+for(let a of signs)post(x+a*5,8,3.1,.19,iron)}
+for(let z of [7,-29,31])tile(0,z,126,.28,'#ffbf39')
+}
+return {i,parts,tiles,walls,ground,sky,kkmp,bend,fleet,zoo,rail}
 }
 function bend(z){return -14-2.35*Math.sin(.094*z)-.65*Math.sin(.18*z)}
 // River and bridge footprints are also used by navigation.
@@ -294,6 +334,7 @@ b.x+=b.dir*Math.min(space,b.v*dt)
 if(b.x*b.dir>90){b.x-=180*b.dir;b.served=false}
 }}
 export function livery(b,face){
+if(b.rail)return trainSkin(b,face)
 const a=document.createElement('canvas'),side=face<2,front=face===2
 let w=a.width=side?768:256,h=a.height=256,c=a.getContext('2d')
 const rect=(x,y,W,H,col)=>{c.fillStyle=col;c.fillRect(x,y,W,H)}
@@ -322,13 +363,13 @@ for(let j=0;j<4;j++)rect(63,171+j*8,130,5,ink)
 for(let x of [9,203]){rect(x,170,44,34,ink);rect(x+4,175,36,18,front?'#fffbd0':'#ff3524')}
 rect(102,213,52,15,'#ffca33')}
 return a}
-export function terminalSign(){
+export function terminalSign(station=false){
 const a=document.createElement('canvas');a.width=1024;a.height=112
 let c=a.getContext('2d')
 c.fillStyle='#12384a';c.fillRect(0,0,1024,112)
 c.fillStyle='#ffbf37';c.fillRect(0,0,148,112)
 c.textAlign='center';c.font='bold 68px sans-serif';c.fillStyle='#12384a';c.fillText('01',74,81)
-c.fillStyle='white';c.fillText('TERMINAL ARUNA',584,81,808)
+c.fillStyle='white';c.fillText(station?'STASIUN ARUNA':'TERMINAL ARUNA',584,81,808)
 return a}
 
 // Models face local +X. Each ellipsoid belongs to a moving body segment.
@@ -465,3 +506,72 @@ if(joint==='leg1')i+=step
 if(joint==='leg-1')i-=step
 emit(x+i*u-l*v,j+lift,z+i*v+l*u,w,h,d,c,turn)
 }}}
+
+// Track, deck height, direction, braking time and starting phase.
+function createRail(){
+return [
+['Whoosh','#da2033',12,3.8,1,8,7],
+['KRL','#e34736',-36,4.1,-1,11,6],
+['LRT','#ef8523',36,5.4,-1,10,14],
+['MRT','#1863b0',-55,6,1,10,1],
+['Kereta gantung','#ffba22',20,10,-1,16,16]
+].map(([label,color,z,y,dir,duration,phase],k)=>{
+const cars=[],details=[],cab=k===4,w=cab?3.25:k===0?15:12,h=cab?2.69:3.36,d=cab?2.4:3.02
+for(let j=0;j<(cab?3:4);j++){
+let shift=cab?(j-1)*15*dir:(1.5-j)*(w+.34)*dir
+cars.push({rail:true,k:k+6,label,color,z,y,dir,w,h,d,shift,x:0})
+function add(u,v,l,W,H,D,c,shape='box'){
+details.push({shift:shift+dir*u,x:0,y:y+v,z:z+l,w:W,h:H,d:D,c,shape})}
+if(cab){
+add(0,3.34,0,.16,1.34,.16,'#20314a')
+add(0,3.92,0,.9,.22,.3,'#243743')
+add(0,.26,0,w,.25,d,color)
+}else{
+add(0,.3,0,w+.34,.49,d*.78,'#263643')
+add(0,h+.1,0,w*.56,.2,d*.72,'#aab9c2')
+if(k===0&&(j===0||j===3)){
+let side=j===0?1:-1
+for(let n=0;n<18;n++){
+let f=n/18,ht=2.98-2.19*f**1.35,depth=d*(1-.73*f*f)
+add(side*(w/2+.15+n*.3),.35+ht/2,0,.319,ht,depth,'#f7f5ea')
+add(side*(w/2+.15+n*.3),.34+ht,0,.32,.12,depth*.95,n>2&&n<11?'#142f49':color)
+add(side*(w/2+.15+n*.3),.81,0,.325,.17,depth+.04,color)}
+}}}
+return {label,color,z,y,dir,k,duration,phase,cars,details,clock:0}
+})}
+export function timetable(lines,dt){
+for(let a of lines){
+let length=a.duration,period=2*length+5
+a.clock=(a.clock+dt)%period
+let t=(a.clock+a.phase)%period
+let q=t<length?t-length:Math.max(0,t-length-5)
+let u=Math.abs(q)/length
+a.x=(a.k===0?-35:-10)+a.dir*Math.sign(q)*(a.k===4?102:142)*u*u*(2-u)
+a.status=q===0?'Berhenti':q<0?'Mendekat':'Berangkat'
+for(let c of a.cars)c.x=a.x+c.shift
+for(let c of a.details)c.x=a.x+c.shift
+}}
+function trainSkin(b,j){
+let a=document.createElement('canvas'),side=j<2,cab=b.k===10
+let w=a.width=side&&!cab?1024:256,h=a.height=256,c=a.getContext('2d')
+let rect=(x,y,l,d,col)=>{c.fillStyle=col;c.fillRect(x,y,l,d)}
+const dark='#10283a',pale=b.k===7?'#c7ced1':'#f5f5ec',stripe=b.color
+let glass=c.createLinearGradient(0,30,0,160)
+glass.addColorStop(0,'#142837');glass.addColorStop(.45,'#497796');glass.addColorStop(1,'#142338')
+rect(0,0,w,h,cab?stripe:pale);rect(0,0,w,19,stripe);rect(0,216,w,40,stripe)
+rect(0,50,w,105,dark)
+if(side&&!cab){
+for(let k=0;k<12;k++){
+let x=k*85.33
+if([1,10].includes(k)){
+rect(x,26,84,216,stripe);rect(x+8,52,68,94,glass);rect(x+41,27,3,210,dark)}
+else{rect(x+4,56,77,92,glass);rect(x+5,60,74,4,'#b3cad9')}}
+rect(0,161,w,7,stripe)
+rect(365,171,294,44,b.k===6?stripe:dark)
+}else{
+rect(10,47,w-20,111,glass);rect(125,47,6,110,dark)
+if(!cab)for(let x of [18,190])rect(x,184,48,18,j===2?'#fffbb7':'#e93633')
+rect(0,2,w,43,dark)}
+c.fillStyle='#ffffff';c.textAlign='center';c.font='bold 34px sans-serif'
+c.fillText(b.label.toUpperCase(),w/2,side&&!cab?205:36,side&&!cab?268:231)
+return a}
