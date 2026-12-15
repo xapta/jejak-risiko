@@ -403,9 +403,13 @@ c.fillStyle=a.color;for(let b of a.cars)if(Math.abs(b.x)<65)c.fillRect(b.x-b.w/2
 if(zone===4)for(let b of site.fleet){c.fillStyle=b.color;c.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)}
 if(zone===7){
 c.fillStyle='#138fae'
-for(let z=-64;z<64;z++)c.fillRect(site.bend(z)-4.5,z,9,1.4)
+for(let z=-38;z<64;z++)c.fillRect(site.bend(z)-4.5,z,9,1.4)
 c.fillStyle='#945a31'
-for(let z=-48;z<=48;z+=24)c.fillRect(site.bend(z)-6,z-2,12,4)}
+c.fillRect(-15,-38,3,14)
+c.fillStyle='#263246';c.fillRect(-17,-59,7,21)
+c.fillStyle='#73ebff';c.fillRect(-18,-38,9,2)
+c.fillStyle='#945a31'
+for(let z=-24;z<=48;z+=24)c.fillRect(site.bend(z)-6,z-2,12,4)}
 c.fillStyle=zone===7?'#548446':'#3c5261';for(let q of site.walls)c.fillRect(q.x-q.w/2,q.z-q.d/2,q.w,q.d)
 }else{
 for(let q of plots){c.fillStyle=q.home?'#65778c':'#457b69';c.fillRect(q.x-7,q.z-7,14,14)}
@@ -544,7 +548,7 @@ goal=k;let {x,z,id}=stops[k];target=[x,z];who=id;orient()
 let r=regions[zone]
 $('job').innerHTML='<small><b>BAB '+r[0]+' • '+r[3].toUpperCase()+'　'+score(zone)+'/8</b></small><h2>'+stopName(k)+'</h2><div id=route></div>'
 $('tip').textContent=''}
-function stopName(k){return k===1?'Diskusi 2 · '+actorName(stops[k].id)+' di KKMP':k<6?'Diskusi '+(k+1)+' · '+actorName(stops[k].id):k===6?tasks[zone][0]:'Uji kasus · '+M[zone][3]}
+function stopName(k){if(zone===7&&k===0)return "Diskusi 1 · Cepot di Goa Air Terjun";return k===1?'Diskusi 2 · '+actorName(stops[k].id)+' di KKMP':k<6?'Diskusi '+(k+1)+' · '+actorName(stops[k].id):k===6?tasks[zone][0]:'Uji kasus · '+M[zone][3]}
 function placeStart(){releaseControls();p.set(stops[goal].startX,0,stops[goal].startZ);orient();zoneGather()}
 function visit(k){track(k);closePanel();p.set(target[0],0,target[1]+2.8);yaw=0;zoneGather();activity(k)}
 function toCoop(){track(1);closePanel();placeStart()}
@@ -583,6 +587,7 @@ btn('Kembali ke tantangan',board)}
 function board(){
 let [roman,page,title,district]=regions[zone]
 panel('BAB '+roman+'　 /　 '+district+'　 /　 HLM. '+page,title,'<p>Enam diskusi dari Buku Ajar, satu praktik dan satu uji kasus. Jawab kedua pertanyaan dengan benar untuk menuntaskan setiap diskusi.</p><small>'+score(zone)+'/8 SELESAI　·　PILIH UNTUK LANGSUNG KE LOKASI</small>')
+if(zone===7)btn('Jembatan Air Terjun · Ikuti jalur batu ke goa',()=>{track(0);closePanel();placeStart()},true)
 if(zone===0)btn('Pantau Penerbangan · 12 wahana',airshow,true)
 if(zone===3)btn('Jelajah Jajanan · 20 gerobak',snacksTour,true)
 if(zone===9)btn('Pantau Kereta · 5 jalur',platform,true)
@@ -599,6 +604,7 @@ panel('BAB '+regions[zone][0]+'　 /　 '+score(zone)+' DARI 8',ok?full?'Wilayah
 if(explanations)append(explanations)
 if(!ok)btn('Coba lagi',()=>activity(k),true)
 else if(full)btn('Ke '+regions[(zone+1)%10][3]+' →',()=>enter((zone+1)%10),true)
+else if(zone===7&&k===0)btn('Keluar goa · '+stopName(goal),()=>{closePanel();placeStart()},true)
 else btn('Ikuti rute · '+stopName(goal),closePanel,true)
 btn('Daftar tantangan',board);btn('Jelajah bebas',closePanel);btn('Peta bab',atlas)}
 // In exploration, the selected chapter and stop determine the questions, even
@@ -670,7 +676,7 @@ if(c===3&&k===3)Object.assign(s,{x:-18,z:-5,startX:-16,startZ:3})
 if(c===3&&k===6)Object.assign(s,{x:18,z:19,startX:18,startZ:26})
 if(c===9&&k===0)Object.assign(s,{x:-5.8,z:1.1,startX:-3.2,startZ:-6.25})
 if(c===4&&k===0)Object.assign(s,{x:-5.8,z:1.25,startX:-3.6,startZ:-6.5})
-if(c===7&&k===0)Object.assign(s,{x:-8.15,z:-2.55,startX:-7.2,startZ:6.5})
+if(c===7&&k===0)Object.assign(s,{x:-13.5,z:-55,startX:-13.5,startZ:-24})
 s.partner=s.pose==='chat'?56+k:-1;s.side=-sign
 }}
 const touchLayout=window.matchMedia?.('(any-pointer:coarse),(max-width:800px)')
@@ -701,6 +707,9 @@ let dx=target[0]-p.x,dz=target[1]-p.z,ang=Math.atan2(dx,-dz)-yaw
 if(watch?.air){
 $('route').textContent=watch.air.label+' · '+watch.air.state
 $('talk').hidden=true
+return}
+if(zone===7&&goal===0){
+$('route').textContent=Math.round(Math.hypot(dx,dz))+' m · '+(p.z<-38?'Ikuti lentera ke Cepot':p.z<=-23&&Math.abs(p.x+13.5)<2?'Ikuti batu di balik air terjun':'Lewati jembatan hulu')+' · Ketuk ke lokasi'
 return}
 let label=watch?.line?watch.line.label+' · '+watch.line.status+'　|　':''
 if(zone===3){
