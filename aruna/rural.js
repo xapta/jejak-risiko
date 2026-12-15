@@ -1,4 +1,4 @@
-import {poseAir,cartSign,poseZoo,kkmpFront,livery,terminalSign} from './venues.js'
+import {cascade,poseAir,cartSign,poseZoo,kkmpFront,livery,terminalSign} from './venues.js'
 // Shared façade artwork for WebGL and perspective canvas.
 export function frontage(q,night=false){
 let {kind,h,name}=q,a=document.createElement('canvas'),w=a.width=512,H=a.height=Math.round(h*36),c=a.getContext('2d'),seed=kind*277+31
@@ -136,6 +136,9 @@ for(let q of site.tiles)floor(q.x,q.z,q.w/2,q.d/2,q.c)
 for(let q of site.walls)floor(q.x+.42,q.z+.52,q.w/2+.2,q.d/2+.2,'#131a3426')
 c.fillStyle=tile;c.fillRect(0,Y,W,H)
 if(site.i===7){
+if(Z<-38&&Math.abs(X+13.5)<3.5){
+c.fillStyle=grad(0,0,0,H,'#121923','#2c3a4c','#525b66');c.fillRect(0,0,W,H)
+}else{
 // Layered ridges beyond the playable hills.
 for(let j=0;j<3;j++){
 let ridge=[[0,Y],[W,Y]]
@@ -143,17 +146,25 @@ for(let u=W;u>=-6;u-=6){
 let a=Math.atan2(V,U)+Math.atan((u-W/2)/F)
 ridge.push([u,Y-F*(.29-j*.078+.048*sin(a*7+j*3)+.034*sin(a*13+j)+.015*cos(a*25+j))])}
 poly(ridge,['#87bad0','#65a29e','#518967'][j])}
-for(let z=-78;z<78;z+=2){
+}
+for(let z=-38;z<78;z+=2){
 let x=site.bend(z),b=site.bend(z+2)
 for(let [w,col] of [[4.6,'#a5dfbd'],[4.36,'#4acaba'],[3.6,'#23a9b3'],[2.25,'#168da6']]){
 groundPoly([pt(x-w,z),pt(x+w,z),pt(b+w,z+2.025),pt(b-w,z+2.025)],col)}}
 for(let j=0;j<490;j++){
 let z=(j*17.71+t*1.52)%148-74,x=site.bend(z)+4.16*sin(j*31.2)+.08*cos(t*2+j)
-if(pt(x,z)[1]<.6)continue
+if(z<-38||pt(x,z)[1]<.6)continue
 floor(x,z,.022+.016*sin(t*3+j),.12+.38*Math.abs(sin(j)),j%3?'#c6fff38c':'#ffffffde')}
-for(let z=-48;z<=48;z+=24){
+for(let z=-24;z<=48;z+=24){
 for(let j=-12;j<=12;j++)floor(site.bend(z)+j*.48,z,.246,1.9,j%3?'#bd7942':'#d39152')}
 }
+if(site.i===7)cascade(t,(x,y,z,w,h,d,color,foam)=>{
+let b=pt(x,z),depth=b[1]
+if(depth<.24||depth>69)return
+let [u,v]=proj(b,y),s=F/depth,r=w*s*.57
+list.push([depth-.1,()=>{
+if(foam)oval(u,v,r,h*s*.5,color)
+else{c.fillStyle=color;c.fillRect(u-r,v-s*h*.5,r*2+.6,s*h)}}])})
 for(let a of site.carts){
 let x=a.x+1.24*a.nx,z=a.z+1.24*a.nz
 if((X-x)*a.nx+(Z-z)*a.nz<0||pt(x,z)[1]>36)continue
@@ -192,6 +203,7 @@ for(let line of site.rail)for(let car of line.cars)drawBus(list,car)
 for(let q of site.rail.length?site.parts.concat(...site.rail.map(a=>a.details)):site.parts){
 let {x,y,z,w,h,d,c:tone,shape}=q,b=pt(x,z),dist=b[1],size=Math.max(w,h,d)
 if(site.i===7&&w===50)continue
+if(site.i===7&&Math.abs(x+13.5)<5&&z<=-38&&h===.06){floor(x,z,w/2,d/2,tone);continue}
 if(site.i===7&&h===.09&&d===3.8)continue
 if(dist<.25||dist>60+size||Math.abs(b[0])>dist*W/(2*F)+size||size<.5&&dist>26||d>100)continue
 if(shape==='oval'){
@@ -302,8 +314,11 @@ let a=f.focus?0:f.watch?.air?(f.watch.air.z<0?0:PI):f.yaw
 dark=f.night;eye=2.15
 U=cos(a);V=sin(a)
 let reach=4.65,cx=f.p.x+U*f.offset,cz=f.p.z+V*f.offset
-if(!f.focus)for(let k=.5;k<4.7;k+=.2)if(!clearPath(cx-V*k,cz+U*k)){reach=k-.24;break}
+if(!f.focus)for(let k=.5;k<4.7;k+=.2)if(!clearPath(cx-V*k,cz+U*k,site?.i===7)){reach=k-.24;break}
 X=f.focus?f.focus.x:cx-reach*V;Z=f.focus?f.focus.z+5:cz+reach*U
+if(site?.i===7&&!f.focus&&Math.abs(f.p.x+13.5)<4&&f.p.z>=-37&&f.p.z<-18){
+let view=Math.max(0,U)*Math.min(1,(f.p.z+37)/10)
+Y+=H*.225*view;F-=H*.56*view}
 if(f.watch?.air){
 let air=f.watch.air
 X=air.x;Z=air.z+(air.z<0?1:-1)*air.span*1.35
