@@ -39,6 +39,7 @@ const $=id=>document.getElementById(id),M=[
 [0,60,'Pusat Data','Bukti di balik skor','Penilaian risiko','Dari 50 faktur, 12 terlambat. SOP mengharuskan pengingat, tetapi log pelaksanaan kosong. Bagaimana menilai risiko setelah pengendalian?','Uji pelaksanaan dengan bukti lain dan tandai ketidakpastian sebelum mengakui penurunan risiko.','Turunkan kemungkinan dua tingkat karena SOP telah disahkan.','Gunakan 24% sebagai nilai kerugian rupiah.','Frekuensi historis berbeda dari dampak. Keberadaan SOP belum membuktikan efektivitasnya. Bandingkan hasil analisis dengan kriteria.'],
 [60,60,'Unit Distribusi','Alarm tunggakan','Perlakuan dan pemantauan','Batas tunggakan simulasi 10%. Kinerja kini 14%. Pilih rencana yang dapat diuji bulan depan.','Manajer menagih tiap pekan, mengarsipkan bukti dan melapor bila rasio tetap di atas 10% pada akhir bulan.','Tulis “optimalkan penagihan” dan tutup risiko hari ini.','Alihkan semua tugas penagihan kepada pengawas.','Tindakan perlu pemilik, jadwal, indikator, bukti dan pemicu eskalasi. Nilai kembali risiko yang tersisa.'],
 [60,120,'Aula Koperasi','Rapat 8 Oktober','Studi kasus C • Register','Ambu Haseum dan Cepot punya satu minggu untuk menyusun register. Kriteria masih sementara. Apa syarat penugasan agar register dapat dipercaya?','Dokumentasikan asumsi, minta pemilik melampirkan bukti, tugaskan penguji terpisah dan tetapkan jadwal tinjauan.','Biarkan penyusun mengesahkan bukti sendiri agar cepat selesai.','Bekukan skor sementara sebagai angka final dan hentikan pembaruan.','Pisahkan penyusun dan penguji. Kaitkan setiap entri dengan bukti, pemilik, pemantauan dan pelaporan agar register dipakai dalam keputusan.']]
+import {advanceFleet} from './venues.js'
 import {createWorld,clearPath,plots,layout,site} from './village.js'
 import {condition,round,missionRound} from './dialog.js'
 const p=new T.Vector3(),beacon={position:new T.Vector3()},{sin,cos,PI:pi}=Math
@@ -393,6 +394,7 @@ function radar(){
 let c=ctx;c.fillStyle='#192c40';c.fillRect(0,0,400,400);c.save();c.translate(200,200);c.rotate(-yaw);c.scale(2.25,2.25);c.translate(-p.x,-p.z)
 if(site){c.fillStyle=site.ground;c.fillRect(-63,-63,126,126)
 for(let q of site.tiles){c.fillStyle=q.c;c.fillRect(q.x-q.w/2,q.z-q.d/2,q.w,q.d)}
+if(zone===4)for(let b of site.fleet){c.fillStyle=b.color;c.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)}
 if(zone===7){
 c.fillStyle='#138fae'
 for(let z=-64;z<64;z++)c.fillRect(site.bend(z)-4.5,z,9,1.4)
@@ -473,7 +475,7 @@ v=drive*(run?6.4:3.45)
 yaw+=Math.max(-1,Math.min(1,(keys.d||0)-(keys.a||0)+turn))*dt*1.9
 let x=p.x+sin(yaw)*v*dt,z=p.z-cos(yaw)*v*dt
 function open(X,Z){
-return clearPath(X,Z)&&!actors.some(a=>a.i>=0&&a.pose&&Math.hypot(a.x-X,a.z-Z)<(a.pose==='sell'?1.15:.56))}
+return clearPath(X,Z)&&!site?.fleet.some(b=>Math.abs(X-b.x)<b.w/2+.45&&Math.abs(Z-b.z)<b.d/2+.4)&&!actors.some(a=>a.i>=0&&a.pose&&Math.hypot(a.x-X,a.z-Z)<(a.pose==='sell'?1.15:.56))}
 if(open(x,p.z))p.x=x
 if(open(p.x,z))p.z=z
 }
@@ -482,7 +484,7 @@ const regions=[
 ['II',39,'Prinsip, Kerangka, dan Proses Manajemen Risiko','Sekolah Merdeka',7,'#75cfff'],
 ['III',69,'Tata Kelola Risiko (1): Kepemilikan Risiko','Kebun Binatang',10,'#f5b774'],
 ['IV',98,'Tata Kelola Risiko (2): Batas Risiko','Kantor Cakrawala',2,'#fe9482'],
-['V',140,'Tata Kelola Risiko (3): Pengawasan dan Pelaporan Risiko','Observatorium',8,'#bda6ff'],
+['V',140,'Tata Kelola Risiko (3): Pengawasan dan Pelaporan Risiko','Terminal Aruna',8,'#ffb668'],
 ['VI',178,'Studi Kasus (A): Tata Kelola Risiko pada Koperasi','Pelabuhan Niaga',4,'#f8cc72'],
 ['VII',220,'Register Risiko (1): Lingkup, Konteks, dan Kriteria Risiko','Pasar Buah',5,'#a6e688'],
 ['VIII',257,'Register Risiko (2): Penilaian Risiko','Lembah Aruna',3,'#79eab4'],
@@ -496,7 +498,7 @@ let total=regions.reduce((a,_,i)=>a+score(i),0)
 panel('KOTA ARUNA　 /　 JEJAK RISIKO','Peta bab','<div class="submap">Pilih wilayah untuk menjelajah sebagai Ahmad.　<b>'+total+' / 80 tantangan</b></div><div id="lineup"></div>')
 $('card').className='atlas'
 regions.forEach(([roman,page,title,district,kind,tone],i)=>{
-let b=btn(title,()=>enter(i));b.className=i===7?'district valley':'district';b.style.setProperty('--tone',tone)
+let b=btn(title,()=>enter(i));b.className=i===4?'district terminal':i===7?'district valley':'district';b.style.setProperty('--tone',tone)
 b.style.setProperty('--col',i%2?'99%':'1%')
 b.style.setProperty('--row',(.3+24.85*Math.floor(i/2))+'%')
 b.innerHTML='<div class="art" aria-hidden="true"></div><small>BAB '+roman+'　·　HLM. '+page+'</small><div class="chapter">'+title+'</div><div class="caption">'+district+' <span>'+score(i)+'/8</span></div><div class="bar"><div style="width:'+score(i)*12.5+'%"></div></div>'
@@ -515,7 +517,7 @@ function enter(i){
 rebuild(i);document.body.className='explore'
 $('menu').textContent='Peta bab';$('residents').textContent='Tantangan';$('hint').textContent='W S  Jalan　 A D  Putar　 E  Sapa　 M  Peta bab'
 $('weather').className=i===5?'rain':''
-document.querySelector('.shade').className='shade '+([4,9].includes(i)?'night':[2,5,9].includes(i)?'late':'')
+document.querySelector('.shade').className='shade '+([9].includes(i)?'night':[2,5,9].includes(i)?'late':'')
 let ids=chapters[i].map(r=>+r[0]),helpers=people.map((_,j)=>j).filter(j=>!ids.includes(j))
 let coords=[[0,0],[24,0],[24,-24],[0,-24],[-24,-24],[-24,0],[-24,24],[0,24]]
 stops=ids.concat(helpers.slice(0,2)).map((id,k)=>{
@@ -615,6 +617,7 @@ s.pose=order[k%order.length]
 if(s.pose==='sell'&&![0,1,2,5,6,8].includes(c))s.pose='read'
 s.startX=s.x;s.startZ=s.z+4.8
 s.x+=sign*(5.8+(k%3)*.8);s.z-=2.55
+if(c===4&&k===0)Object.assign(s,{x:-5.8,z:1.25,startX:-3.6,startZ:-6.5})
 if(c===7&&k===0)Object.assign(s,{x:-8.15,z:-2.55,startX:-7.2,startZ:6.5})
 s.partner=s.pose==='chat'?56+k:-1;s.side=-sign
 }}
@@ -628,6 +631,7 @@ if(i<0){Object.assign(a,{x:p.x,z:p.z,rot:pi-yaw,stride:sin(time*(Math.abs(v)>4?1
 let stop=stops.find(s=>s.id===i),friend=stops.find(s=>s.partner===i)
 let x=stop?stop.x:friend?friend.x+friend.side*1.36:24*(i%5-2)+(i%2?2.65:-2.65)
 let z=stop?stop.z:friend?friend.z+.36:24*(Math.floor(i/5)%5-2)+sin(time*.17+i*13)*9
+if(zone===4&&!stop&&!friend)z=24*(Math.floor(i/5)%5-2)+sin(time*.17+i*13)*4
 let dist=Math.hypot(p.x-x,p.z-z),priority=i===who?3:stop?2:1
 if(dist<4.2&&(priority>rank||priority===rank&&dist<min)){near=i;min=dist;rank=priority}
 let pose=stop?.pose||(friend?'chat':''),rot=dist<4?Math.atan2(p.x-x,p.z-z):cos(time*.17+i*13)>0?0:pi
@@ -661,12 +665,13 @@ function frame(t){let dt=Math.min(.09,(t-prev)/1000);prev=t;time+=dt
 if(!draw||$("card").className==="atlas")return requestAnimationFrame(frame)
 if($('veil').hidden){
 movePlayer(dt)
+if(zone===4)advanceFleet(site.fleet,p,dt)
 if(zone<0)tick(dt);radar()}
 if(zone<0)gather();else zoneGather()
 let angle=yaw+($('card').className==='cinema'&&!$('veil').hidden?.18*sin(time*.32):0)
 let offset=focus<0&&target&&clearPath(p.x+.68*cos(yaw),p.z+.68*sin(yaw))?.68:0
 let portraitFrame=focus<0?null:speakerFrame(innerWidth,innerHeight,$('card').getBoundingClientRect?.()??{left:0,top:innerHeight*.37})
-draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,t:time,actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone>=0?[4,9].includes(zone):period()===3})
+draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,t:time,actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone>=0?[9].includes(zone):period()===3})
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></html>
