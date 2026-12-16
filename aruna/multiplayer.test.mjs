@@ -111,3 +111,33 @@ for(let z=0;z<10;z++){
  }
 }
 console.log('OK · synchronized departures across ten chapter maps')
+
+import {goods,stock,purse,checkout,tradeFood} from './rules.js'
+for(let i=0;i<10;i++){
+ const map=venue(i),w=purse(),pos=map.kkmp
+ const cart=goods.map(()=>1),sale={cart,qty:1,n:-1,rev:0}
+ assert(!checkout(w,sale,i,0,0,true))
+ assert(!checkout(w,sale,i,pos.x,pos.z,false))
+ for(let bad of [-1,1.5,11,'1',null]){
+  assert(!checkout(w,{...sale,cart:cart.map((q,j)=>j?1:bad)},i,pos.x,pos.z,true))}
+ assert(!checkout(w,{...sale,cart:cart.map(()=>9)},i,pos.x,pos.z,true))
+ assert(checkout(w,sale,i,pos.x,pos.z,true))
+ assert(!checkout(w,sale,i,pos.x,pos.z,true))
+ assert.equal(stock(w).balance,200-goods.reduce((sum,row)=>sum+row[1],0))
+ assert(!tradeFood(w,{eat:true,qty:0,n:20,rev:1},i,0,0))
+ assert(tradeFood(w,{eat:true,qty:0,n:31,rev:1},i,0,0))
+ assert.equal(w.kkmp.items[11],0)
+}
+for(const player of [a,b]){
+ send(player,'zone',{z:7})
+ send(player,'input',{scene:2,x:-13.5,z:-36,y:24.65})
+ assert.equal(player.y,24.65)
+ send(player,'input',{scene:1,x:12,z:-14})
+ const pay={cart:goods.map((_,j)=>j===9?2:0),n:-1,qty:1,rev:player.profile.food.rev}
+ send(player,'food',pay);send(player,'food',pay)
+ assert.equal(player.profile.food.kkmp.balance,186)
+ assert.equal(player.profile.food.kkmp.items[9],2)
+}
+world.leave(b);b=await join(2)
+assert.equal(b.profile.food.kkmp.balance,186)
+console.log('OK · all 10 stores · 12 products · two customers · restore · duplicate/rejection · flying fox altitude')
