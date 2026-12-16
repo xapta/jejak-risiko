@@ -96,7 +96,7 @@ for(let px=Math.max(0,left);px<Math.min(W,right);px+=2){
 let f=(px-left)/(right-left),inv=(1-f)/a[1]+f/b[1],k=F*inv
 let start=u+(v-u)*f/b[1]/inv
 let width=Math.max(1,image.width*(v-u)*2/((right-left)*a[1]*b[1]*inv*inv))
-c.drawImage(image,image.width*start,0,width,image.height,px,Y+(2.15-h)*k,2.5,h*k+.5)
+c.drawImage(image,image.width*start,0,width,image.height,px,Y+(eye-h)*k,2.5,h*k+.5)
 }}])}
 }
 const skins=new Map(),signboard=[0,4,9].includes(site?.i)?terminalSign(site.i===9,site.i===0):null
@@ -119,7 +119,7 @@ let left=proj(u,0)[0],right=proj(v,0)[0]
 if(right<=left||right<0||left>W)continue
 list.push([(u[1]+v[1])/2,()=>{
 let size=F*2/(u[1]+v[1])
-c.drawImage(img,img.width*k/n,0,img.width/n,img.height,left,Y+(2.15-h-(b.y||0))*size,right-left+1,(h-.32)*size+1)
+c.drawImage(img,img.width*k/n,0,img.width/n,img.height,left,Y+(eye-h-(b.y||0))*size,right-left+1,(h-.32)*size+1)
 }])}
 if(side&&!b.rail)for(let f of [.18,.82]){
 let a=edge(f)
@@ -218,8 +218,8 @@ if(shape==='cooperative'&&j===2)continue
 if(top[j][0]<=top[k][0]||Math.max(corners[j][1],corners[k][1])<.3)continue
 let face=[top[j],top[k],low[k],low[j]]
 list.push([(corners[j][1]+corners[k][1])/2,()=>{poly(face,tone);if(j%2)poly(face,'#11223e55')}])}
-if(y+h/2<2.15)list.push([dist,()=>{poly(top,tone);poly(top,'#ffffff20')}])
-else if(y-h/2>2.15)list.push([dist,()=>{poly(low,tone);poly(low,'#11223e44')}])
+if(y+h/2<eye)list.push([dist,()=>{poly(top,tone);poly(top,'#ffffff20')}])
+else if(y-h/2>eye)list.push([dist,()=>{poly(low,tone);poly(low,'#11223e44')}])
 }}
 function tower(q,list){
 let {x,z,h,w,kind}=q,idx=kind+(dark?12:0)
@@ -244,7 +244,7 @@ for(let u=Math.max(0,left);u<Math.min(W,right);u+=stride){
 let f=(u-left)/(right-left),inv=(1-f)/b[1]+f/e[1],k=F*inv
 let a=start+(end-start)*f/e[1]/inv
 let sw=Math.max(1,512*(end-start)*stride/((right-left)*e[1]*b[1]*inv*inv))
-c.drawImage(img,Math.min(511,Math.max(0,a*512)),0,sw,img.height,u,Y+(2.15-h)*k,stride+1,h*k+1)}
+c.drawImage(img,Math.min(511,Math.max(0,a*512)),0,sw,img.height,u,Y+(eye-h)*k,stride+1,h*k+1)}
 if(side)poly([proj(b,0),proj(e,0),proj(e,h),proj(b,h)],'#0b1a3242')
 for(let [h1,h2,col] of [[h,h+.23,'#465969'],[4.23,4.48,'#203140'],[4.18,4.23,'#ffe2a2']])poly([proj(b,h1),proj(e,h1),proj(e,h2),proj(b,h2)],col)
 }])}}
@@ -309,7 +309,7 @@ c.restore()}
 return f=>{
 W=f.W;H=f.H;t=f.t;F=H*1.02;Y=(site?.i===0&&!f.focus?.55:site?.i===3&&!f.focus?.61:site?.i===9&&!f.focus?.55:site?.i===2&&!f.focus?.47:.382)*H
 if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
-let a=f.focus?0:f.watch?.air?(f.watch.air.z<0?0:PI):f.yaw
+let a=f.focus?0:f.seat?f.seat.angle:f.watch?.air?(f.watch.air.z<0?0:PI):f.yaw
 
 dark=f.night;eye=2.15
 U=cos(a);V=sin(a)
@@ -319,7 +319,9 @@ X=f.focus?f.focus.x:cx-reach*V;Z=f.focus?f.focus.z+5:cz+reach*U
 if(site?.i===7&&!f.focus&&Math.abs(f.p.x+13.5)<4&&f.p.z>=-37&&f.p.z<-18){
 let view=Math.max(0,U)*Math.min(1,(f.p.z+37)/10)
 Y+=H*.225*view;F-=H*.56*view}
-if(f.watch?.air){
+if(f.seat){
+X=f.seat.x;Z=f.seat.z;eye=f.seat.y;F=H*.86;Y=H*.5-F*f.seat.slope
+}else if(f.watch?.air){
 let air=f.watch.air
 X=air.x;Z=air.z+(air.z<0?1:-1)*air.span*1.35
 F=Math.min(H*1.14,W*1.08)
