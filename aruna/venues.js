@@ -790,10 +790,10 @@ for(let a of pair)put(j*.22,0,a*1.37,.25,.11,.1,gold,'silk')}
 for(let j=-5;j<=5;j++)for(let a of pair)put(2.64*a,-.09,j*.24,.29,.09,.06,gold,'silk')
 }else{
 for(let q of animal(10))put(q.x+2.4,q.y-1.5,q.z,q.w,q.h,q.d,q.c,q.joint)
-put(-2.42,0,0,2,.91,1.2,red);put(-2.42,1.64,0,1.86,.58,1.27,gold)
+put(-2.42,0,0,2,.91,1.2,red);put(-2.42,2.52,0,1.86,.42,1.27,gold)
 for(let a of pair)for(let b of pair){
 put(-2.42+a*1.16,-.6,b*1.09,.79,.79,.18,wood);put(-2.42+a*1.16,-.6,b*1.23,.45,.45,.11,gold)
-put(-2.42+a*1.28,1,b*.89,.1,.8,.1,gold)}
+put(-2.42+a*1.28,1.4,b*.89,.1,1.08,.1,gold)}
 put(.27,-.21,0,1.72,.094,.1,wood)}
 return parts}
 
@@ -820,6 +820,7 @@ a.state=cos<0?'Terbang':lift>0?(sin<0?'Mendekat':'Berangkat'):path===0?'Di landa
 }}
 export function poseAir(flights,t,px,pz,emit){
 for(let a of flights){
+if(a.cabin)continue
 let co=Math.cos(a.turn),si=Math.sin(a.turn)
 for(let q of a.model){
 let {x,y,z,w,h,d,c,m}=q
