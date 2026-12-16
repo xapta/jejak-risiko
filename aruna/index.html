@@ -26,7 +26,7 @@
 <button id="run" aria-pressed="false" aria-label="Tahan untuk berlari"><svg viewBox="0 0 24 24"><circle cx="17" cy="4" r="2"/><path d="m5 10 4-4 6 2 2 5 5-1M15 8l-5 7 5 1 2 6M10 15l-4 4-5-2"/></svg>Lari</button>
 </div></div>
 <button id=extra hidden></button>
-<section id=ticket hidden><small>PENUMPANG</small><strong id=rideName></strong><button id=cameraRide></button> <button id=leaveRide>Turun</button></section>
+<button id=bag hidden>Tas</button><section id=ticket hidden><div hidden id=flight><div id=flightInfo></div><select id=destination aria-label="Terbang menuju peta"></select></div><small>PENUMPANG</small><strong id=rideName></strong><button id=cameraRide></button> <button id=leaveRide>Turun</button></section>
 <div id=veil hidden><div role=dialog aria-modal=true id=card></div></div>
 <script type=module>
 import {lessons} from './questions.js'
@@ -43,7 +43,7 @@ const $=id=>document.getElementById(id),M=[
 [0,60,'Pusat Data','Bukti di balik skor','Penilaian risiko','Dari 50 faktur, 12 terlambat. SOP mengharuskan pengingat, tetapi log pelaksanaan kosong. Bagaimana menilai risiko setelah pengendalian?','Uji pelaksanaan dengan bukti lain dan tandai ketidakpastian sebelum mengakui penurunan risiko.','Turunkan kemungkinan dua tingkat karena SOP telah disahkan.','Gunakan 24% sebagai nilai kerugian rupiah.','Frekuensi historis berbeda dari dampak. Keberadaan SOP belum membuktikan efektivitasnya. Bandingkan hasil analisis dengan kriteria.'],
 [60,60,'Unit Distribusi','Alarm tunggakan','Perlakuan dan pemantauan','Batas tunggakan simulasi 10%. Kinerja kini 14%. Pilih rencana yang dapat diuji bulan depan.','Manajer menagih tiap pekan, mengarsipkan bukti dan melapor bila rasio tetap di atas 10% pada akhir bulan.','Tulis “optimalkan penagihan” dan tutup risiko hari ini.','Alihkan semua tugas penagihan kepada pengawas.','Tindakan perlu pemilik, jadwal, indikator, bukti dan pemicu eskalasi. Nilai kembali risiko yang tersisa.'],
 [60,120,'Aula Koperasi','Rapat 8 Oktober','Studi kasus C • Register','Ambu Haseum dan Cepot punya satu minggu untuk menyusun register. Kriteria masih sementara. Apa syarat penugasan agar register dapat dipercaya?','Dokumentasikan asumsi, minta pemilik melampirkan bukti, tugaskan penguji terpisah dan tetapkan jadwal tinjauan.','Biarkan penyusun mengesahkan bukti sendiri agar cepat selesai.','Bekukan skor sementara sebagai angka final dan hentikan pembaruan.','Pisahkan penyusun dan penguji. Kaitkan setiap entri dengan bukti, pemilik, pemantauan dan pelaporan agar register dipakai dalam keputusan.']]
-import {advanceFleet,timetable,flyover} from './venues.js'
+import {advanceFleet,timetable,flyover,overTown,snacks} from './venues.js'
 import {createWorld,clearPath,plots,layout,site} from './village.js'
 import {condition,round,missionRound} from './dialog.js'
 const p=new T.Vector3(),beacon={position:new T.Vector3()},{sin,cos,PI:pi}=Math
@@ -384,7 +384,7 @@ btn('Kembali ke kota',closePanel,true)
 for(let i=0;i<64;i++){let a=actors[i+1];btn(actorName(i)+' · '+jobTitle(i)+'　'+Math.round(Math.hypot(a.x-p.x,a.z-p.z))+' m',()=>discussion(i,villageList))}
 }
 function orient(){if(!target)return;let dx=target[0]-p.x,dz=target[1]-p.z;yaw=Math.atan2(dx,-dz);v=0}
-function reset(){exitRide();releaseControls();if(zone>=0)return placeStart();hud();let [x,z]=target||[0,0];p.set(x,0,z>=48?z-12:z+12);orient()}
+function reset(){stand();eating=null;exitRide();releaseControls();if(zone>=0)return placeStart();hud();let [x,z]=target||[0,0];p.set(x,0,z>=48?z-12:z+12);orient()}
 function resume(){hud();if(target){
 let dx=target[0]-p.x,dz=target[1]-p.z
 if(Math.hypot(dx,dz)<3)return arrive()
@@ -507,7 +507,7 @@ const regions=[
 let zone=-1,stops=[],goal=0,marks={},portal=0
 const atlasKey='arunaAtlas1',done=(k,c=zone)=>!!marks[c+'-'+k],score=c=>Array.from({length:8},(_,k)=>+done(k,c)).reduce((a,b)=>a+b,0)
 try{marks=JSON.parse(localStorage.getItem(atlasKey))||{}}catch{}
-function atlas(){
+function atlas(){stand();eating=null;
 let total=regions.reduce((a,_,i)=>a+score(i),0)
 panel('KOTA ARUNA　 /　 JEJAK RISIKO','Peta bab','<div class="submap">Pilih wilayah untuk menjelajah sebagai Ahmad.　<b>'+total+' / 80 tantangan</b></div><div id="lineup"></div>')
 $('card').className='atlas'
@@ -529,21 +529,103 @@ import {openDeck} from './figures.js'
 import {prices,purse,tradeFood} from './rules.js'
 let ride=null,rideView=1,vehicles=[],localFood=purse(),shopId=0
 try{let w=JSON.parse(localStorage.getItem('aruna.food1'));if(w?.bag?.length===20&&Number.isInteger(w.cash))localFood=w}catch{}
+let sitting=null,eating=null,seats=[]
+function stand(){
+ if(!sitting)return
+ const {back}=sitting;sitting=null;p.set(back.x,0,back.z);orient()
+}
+function sitDown(q){
+ if(sitting||ride||eating)return
+ releaseControls();v=0;watch=null
+ sitting={...q,back:{x:p.x,z:p.z}}
+ p.set(q.x,0,q.z);yaw=pi-q.r
+}
+function seating(){
+ seats=site.seats.slice()
+ for(let s of stops)if(s.pose==='sit'&&!seats.some(q=>q.owner===s.id)){
+  for(let dx of [1,-1])if(clearPath(s.x+dx,s.z)){
+   seats.push({x:s.x+dx,z:s.z,r:0,h:.49,owner:s.id});break}}
+ seats.forEach((q,id)=>q.id=id)
+}
+function action(){
+ if(!sitting&&!eating)return
+ return {seat:sitting?.id??-1,food:eating?.n??-1,r:sitting?.r??eating.r,h:sitting?.h}
+}
+function actionCamera(){
+ let a=action();if(!a)return null
+ let r=a.r,dist=3.4,aim=sitting?1:1.18
+ for(let angle of [0,.58,-.58,1,-1]){
+ let ok=true
+ for(let d=.8;d<3.6;d+=.35)if(!clearPath(p.x+sin(r+angle)*d,p.z+cos(r+angle)*d,true)){ok=false;break}
+ if(ok){r+=angle;break}}
+ return {x:p.x+dist*sin(r),z:p.z+dist*cos(r),y:aim+1.13,angle:-r,slope:.33}
+}
+function flightTo(i){
+ if(!Number.isInteger(i)||!regions[i])return
+ if(!ride?.b.span||i===zone)return
+ const k=site.skyFleet.indexOf(ride.b),mode=rideView
+ enter(i);boardRide(site.skyFleet[k]);rideView=mode;cameraLabel()
+}
+function flightInfo(){
+ const b=ride.b
+ if(!b.span)return
+ let due=window.aruna?.departure,clock=window.aruna?.clock
+ let remaining=Math.ceil(due&&clock?due-clock:ride.until-time)
+ if(remaining<=0){flightTo((zone+1)%10);return}
+ $('flightInfo').textContent=regions[zone][3]+'  →  '+regions[(zone+1)%10][3]+' · '+remaining+' dtk'
+}
+$('destination').innerHTML='<option value="">Pilih tujuan</option>'+regions.map((r,i)=>'<option value="'+i+'">'+r[0]+' · '+r[3]+'</option>').join('')
+$('destination').onchange=e=>{if(e.target.value!=='')flightTo(+e.target.value);e.target.value=''}
+function wallet(){return window.aruna?.wallet||localFood}
+function snackBag(msg=''){
+ ++shopId
+ panel('BEKAL PERJALANAN','Tas jajanan','<p>'+ (msg||'Pilih satu porsi untuk dinikmati. Isi tas di gerobak Alun-Alun Bab IV.')+'</p><div id=orderStatus role=status></div>')
+ wallet().bag.forEach((count,n)=>{if(count)btn((isDrink(n)?'Minum ':'Makan ')+snacks[n]+' · '+count,()=>orderFood(n,true),true)})
+ btn('Kembali',closePanel)
+}
+function isDrink(n){return [11,12,17,18].includes(n)}
+function orderFood(n,eat){
+ const net=window.aruna?.wallet,w=net||localFood,token=shopId
+ if(eat&&eating||ride)return
+ const m={n,qty:eat?0:1,eat,rev:w.rev}
+ $('orderStatus').textContent='Memproses…'
+ for(let b of $('card').querySelectorAll?.('button')||[])b.disabled=true
+ function finish(ok){
+ if(shopId!==token||$('veil').hidden||!$('orderStatus'))return
+ if(!ok)return snackBag('Belum berhasil. Periksa isi tas, saldo, dan koneksi.')
+ if(eat){
+  closePanel();releaseControls();watch=null;v=0
+  eating={n,until:performance.now()+4500,r:sitting?.r??-yaw}
+ }else stall(site.carts[n],'Dibeli · 1 porsi '+snacks[n]+' (−'+prices[n]+' koin)')}
+ if(net)return window.aruna.trade(m,finish)
+ const ok=tradeFood(w,m,zone,p.x,p.z)
+ if(ok)try{localStorage.setItem('aruna.food1',JSON.stringify(w))}catch{}
+ finish(ok)
+}
+$('bag').onclick=()=>snackBag()
+
 function vehicleName(b){
  return b.label+(b.span?'':' · '+(vehicles.filter(q=>q.label===b.label).indexOf(b)+1))
 }
+function flightMenu(){
+ panel('LINTAS BAB','Terbang keliling Aruna','<p>Setiap 30 detik, kendaraan melanjutkan perjalanan ke peta berikutnya. Pilih tujuan langsung atau turun kapan saja.</p>')
+ grid(site.skyFleet.map(b=>[b.label,()=>boardRide(b)]))
+ btn('Kembali',board)}
 function ridesMenu(){
  panel('ARUNA   /   TIKET GRATIS','Naik kendaraan','<p>Pilih kendaraan atau gerbong. Teman di ruang yang sama bisa memilih nomor yang sama. Rute berjalan otomatis.</p>')
  grid(vehicles.map(b=>[vehicleName(b),()=>boardRide(b)]))
  btn('Kembali',board)
 }
 function boardRide(b){
- if(!vehicles.includes(b))return
+ if(!vehicles.includes(b)&&!site.skyFleet.includes(b))return
+ stand();eating=null
  releaseControls();closePanel();watch=null;v=0;rideView=1
- ride={b,id:vehicles.indexOf(b)}
+ ride={b,id:b.span&&zone!==0?20+site.skyFleet.indexOf(b):vehicles.indexOf(b),until:time+30}
+ $('flight').hidden=!b.span
+ if(b.span){b.occupied=true;overTown(site,window.aruna?.clock??time);flightInfo()}
  $('rideName').textContent=vehicleName(b)
  cameraLabel()
- $('leaveRide').textContent=b.span?'Turun di terminal':'Turun'
+ $('leaveRide').textContent=b.span?'Turun di sini':'Turun'
  $('ticket').hidden=false;$('extra').hidden=true
  followRide()
 }
@@ -554,8 +636,8 @@ function followRide(){
 function exitRide(){
  if(!ride)return
  const b=ride.b
- b.cabin=false;ride=null;$('ticket').hidden=true;releaseControls();v=0
- const x=b.span?0:Math.min(52,Math.max(-52,b.x)),z=b.span?0:b.z-Math.sign(b.z)*(b.rail?5:9)
+ b.cabin=false;b.occupied=false;ride=null;$('ticket').hidden=true;releaseControls();v=0
+ const x=b.span?(zone?Math.round(b.x):0):Math.min(52,Math.max(-52,b.x)),z=b.span?(zone?Math.round(b.z):0):b.z-Math.sign(b.z)*(b.rail?5:9)
  for(let i=0;i<=16;i++)for(let j=-i;j<=i;j++)for(let sign of [-1,1]){
  let X=x+j,Z=z+sign*(i-Math.abs(j))
  if(clearPath(X,Z,true)&&!site.fleet.some(q=>Math.abs(Z-q.z)<2.5)&&!site.rail.some(q=>Math.abs(Z-q.z)<2.5)&&!actors.some(a=>a.i>=0&&Math.hypot(X-a.x,Z-a.z)<1)){
@@ -588,40 +670,38 @@ function fleetClock(seconds){
 }
 function nearbyAction(){
  let el=$('extra');el.hidden=true
+ let total=wallet().bag.reduce((a,b)=>a+b,0)
+ $('bag').hidden=!!(ride||eating||watch||zone<0||!total)
+ if(total)$('bag').textContent='Tas · '+total
+ if(eating)return
+ if(sitting){el.hidden=false;el.textContent='Berdiri';el.onclick=stand;return}
  if(ride||watch||zone<0)return
  let closest=Infinity,choice
+ for(let q of seats){
+ const d=Math.hypot(p.x-q.x,p.z-q.z)
+ if(d<=2.45&&d<closest&&!window.aruna?.taken?.(q.id)){closest=d;el.hidden=false;el.textContent='Duduk';el.onclick=()=>sitDown(q)}}
+ if(!el.hidden)return
  for(let b of vehicles){
  let d=Math.hypot(Math.max(0,Math.abs(p.x-b.x)-(b.w||b.span)/2),p.z-b.z)
  if(d<closest&&d<(b.span?24:b.rail?10:6)){closest=d;choice=b}}
  if(choice){el.textContent='Naik · '+vehicleName(choice);el.onclick=()=>boardRide(choice);el.hidden=false}
  if(zone===3)for(let a of site.carts){
  let d=Math.hypot(p.x-a.x,p.z-a.z)
- if(d<6.3&&d<closest){closest=d;el.textContent='Jual beli · '+a.name;el.onclick=()=>stall(a);el.hidden=false}}
+ if(d<6.3&&d<closest){closest=d;el.textContent='Beli · '+a.name;el.onclick=()=>stall(a);el.hidden=false}}
 }
 function stall(a,msg=''){
- const token=++shopId,net=window.aruna?.wallet,w=net||localFood,n=a.n,price=prices[n]
+ ++shopId;const net=window.aruna?.wallet,w=net||localFood,n=a.n,price=prices[n]
  let stock=site.carts.filter(c=>w.bag[c.n]).map(c=>c.name+' × '+w.bag[c.n]).join(' · ')
  panel('BAB IV   /   '+(net?'DOMPET DARING':'DOMPET SOLO'),a.name,
- '<div class="receipt"><small>UANG JAJAN</small><h2>'+w.cash+' koin</h2><p>'+price+' koin per porsi　·　Punya '+w.bag[n]+' porsi</p></div><p role="status" id="orderStatus">'+(msg||'Jual kembali di gerobak asal dengan harga yang sama. Uang jajan terpisah dari koin kompetisi.')+'</p>')
- function order(qty){
- if(buy.disabled&&qty===1||sell.disabled&&qty===-1)return
- buy.disabled=sell.disabled=true
- $('orderStatus').textContent='Memproses transaksi…'
- const m={n,qty,rev:w.rev},finish=ok=>{
- if(shopId!==token||!$('orderStatus')||$('veil').hidden||zone!==3)return
- stall(a,ok?(qty>0?'Dibeli':'Dijual')+' · 1 porsi '+a.name+' ('+(qty>0?'−':'+')+price+' koin)':'Transaksi belum terkonfirmasi. Periksa saldo dan koneksi.')}
- if(net){if(window.aruna?.wallet!==net)return finish(false);return window.aruna.trade(m,finish)}
- let ok=tradeFood(w,m,zone,p.x,p.z)
- if(ok)try{localStorage.setItem('aruna.food1',JSON.stringify(w))}catch{}
- finish(ok)}
- const buy=btn(w.cash>=price?'Beli 1 · −'+price+' koin':'Saldo kurang',()=>order(1),true)
- const sell=btn(w.bag[n]?'Jual 1 · +'+price+' koin':'Jual · Belum punya',()=>order(-1))
- buy.disabled=w.cash<price;sell.disabled=!w.bag[n]
+ '<div class="receipt"><small>UANG JAJAN</small><h2>'+w.cash+' koin</h2><p>'+price+' koin per porsi　·　Punya '+w.bag[n]+' porsi</p></div><p role="status" id="orderStatus">'+(msg||'Nikmati sekarang atau simpan di tas. Uang jajan terpisah dari koin kompetisi.')+'</p>')
+ const buy=btn(w.cash>=price?'Beli 1 · −'+price+' koin':'Saldo kurang',()=>orderFood(n,false),true)
+ buy.disabled=w.cash<price
+ if(w.bag[n])btn(isDrink(n)?'Minum sekarang':'Makan sekarang',()=>orderFood(n,true))
  append('<article><b>Isi tas</b><p>'+(stock||'Masih kosong')+'</p></article>')
  grid([['Pilih gerobak',snacksTour],['Kembali ke jalan',closePanel]])
 }
 
-function rebuild(i){exitRide();
+function rebuild(i){stand();eating=null;exitRide();
 watch=null
 if(zone===i&&draw)return
 zone=i;draw?.dispose?.();for(let a of actors){a.pin=0;a.pose=""};layout(i,regions[i]);vehicles=i===0?site.flights:i===4?site.fleet:i===9?site.rail.flatMap(a=>a.cars):[];draw=createWorld($('world'))}
@@ -642,10 +722,10 @@ let [x,z]=coords[k];for(let r=0;r<i%4;r++)[x,z]=[-z,x]
 if(i>=4&&k>0){if(i%2)x*=2;else z*=2}
 if(i>=8&&k===2){x*=i===8?2:1;z*=i===9?2:1}
 return {id,x,z}})
-arrangeStops(i)
+arrangeStops(i);seating()
 goal=0;chooseNext();closePanel();placeStart()}
 function chooseNext(){goal=stops.findIndex((_,k)=>!done(k));if(goal<0)goal=0;track(goal)}
-function track(k){exitRide();
+function track(k){stand();eating=null;exitRide();
 watch=null
 goal=k;let {x,z,id}=stops[k];target=[x,z];who=id;orient()
 let r=regions[zone]
@@ -674,7 +754,7 @@ p.set(-9.45,0,[-3,-21,23,-43,31][a.k]);yaw=a.z>p.z?pi:0;v=0
 watch={x:p.x,z:p.z,yaw,line:a};zoneGather()})
 btn('Kembali ke tantangan',board)}
 function snacksTour(){
-panel('BAB IV　 /　 ALUN-ALUN ARUNA','Jelajah Jajanan','<p>Pilih gerobak untuk langsung ke tepi jalan. Ketuk Jual beli di dekat gerobak. Ketuk Sapa untuk berdiskusi.</p>')
+panel('BAB IV　 /　 ALUN-ALUN ARUNA','Jelajah Jajanan','<p>Pilih gerobak untuk langsung ke tepi jalan. Ketuk Beli di dekat gerobak. Ketuk Sapa untuk berdiskusi.</p>')
 for(let [side,dir] of ['Utara','Barat','Selatan','Timur'].entries()){
 append('<h2>'+dir+'</h2>')
 grid(site.carts.filter(a=>a.side===side).map(a=>[a.name+' · '+prices[a.n]+' koin',()=>{
@@ -688,10 +768,12 @@ grid(site.flights.map(air=>[air.label,()=>{
 releaseControls();closePanel();v=0;watch={air,x:p.x,z:p.z,yaw};zoneGather()}]))
 btn('Kembali ke tantangan',board)}
 function board(){
+stand();eating=null
 let [roman,page,title,district]=regions[zone]
 panel('BAB '+roman+'　 /　 '+district+'　 /　 HLM. '+page,title,'<p>Enam diskusi dari Buku Ajar, satu praktik dan satu uji kasus. Jawab kedua pertanyaan dengan benar untuk menuntaskan setiap diskusi.</p><small>'+score(zone)+'/8 SELESAI　·　PILIH UNTUK LANGSUNG KE LOKASI</small>')
 if(zone===7)btn('Jembatan Air Terjun · Ikuti jalur batu ke goa',()=>{track(0);closePanel();placeStart()},true)
-if(vehicles.length)btn('Naik kendaraan · '+vehicles.length+' pilihan',ridesMenu,true)
+if(zone!==0)btn('Terbang lintas bab · 10 wahana',flightMenu,true)
+if(vehicles.length)btn(zone===0?'Naik kendaraan · Terbang lintas bab':'Naik kendaraan · '+vehicles.length+' pilihan',zone===0?flightMenu:ridesMenu,true)
 if(zone===0)btn('Pantau Penerbangan · '+site.flights.length+' wahana',airshow,true)
 if(zone===3)btn('Jelajah Jajanan · 20 gerobak',snacksTour,true)
 if(zone===9)btn('Pantau Kereta · 5 jalur',platform,true)
@@ -824,7 +906,7 @@ for(let a of site.zoo){
 let x=a.x-p.x,z=a.z-p.z,d=Math.hypot(x,z)
 if(d<nearest&&x*sin(yaw)-z*cos(yaw)>.89*d){nearest=d;label='Satwa · '+a.name+'　|　'}}}
 $('route').textContent=label+'↑↗→↘↓↙←↖'[(Math.round(ang*4/pi)%8+8)%8]+' '+Math.round(Math.hypot(dx,dz))+' m · '+poseName[stops[goal].pose]+' · Ketuk ke lokasi'}
-function zoneTalk(){if(ride)return exitRide()
+function zoneTalk(){if(eating)return;if(sitting)stand();if(ride)return exitRide()
 if(watch?.air){watch=null;return}
 if(portal)return enter((zone+portal+10)%10)
 if(near<0)return
@@ -844,19 +926,21 @@ return {x:width*.5,y:height*(beside?.355:.445),scale}
 let draw=null
 if(document.documentElement){
 const {social}=await import('./social.js')
-window.aruna=social({p,exitRide,ride:()=>ride?.id??-1,vehicle:id=>vehicles[id],yaw:()=>yaw,zone:()=>zone,atlas:()=>$('card').className==='atlas',release:releaseControls,close:closePanel,maps:atlas,free:()=>$('veil').hidden,
+window.aruna=social({p,action,stand,exitRide,seatAt:id=>seats[id],ride:()=>ride?.id??-1,vehicle:id=>id>=20?site?.skyFleet[id-20]:vehicles[id],yaw:()=>yaw,zone:()=>zone,atlas:()=>$('card').className==='atlas',release:releaseControls,close:closePanel,maps:atlas,free:()=>$('veil').hidden,
 controls:()=>({f:(keys.w||0)-(keys.s||0)||forward||(held.size?1:0),d:(keys.d||0)-(keys.a||0)||turn,run:held.has('run')||keys.shift})})}
 atlas()
 function frame(t){let dt=Math.min(.09,(t-prev)/1000);prev=t;time+=dt
 window.aruna?.tick(t)
 if(window.aruna?.hub||!draw||$("card").className==="atlas")return requestAnimationFrame(frame)
 if($('veil').hidden&&!window.aruna?.block){
-if(!ride)movePlayer(dt)
+if(!ride&&!sitting&&!eating)movePlayer(dt)
 if(zone<0)tick(dt)}
 let clock=window.aruna?.clock
 if(zone===9){if(clock!=null)for(let a of site.rail)a.clock=0;timetable(site.rail,clock??dt)}
 if(zone===4){if(clock!=null)fleetClock(clock);else advanceFleet(site.fleet,ride?{x:999,z:999}:p,dt)}
-if(zone===0)flyover(site.flights,clock??time)
+if(eating&&performance.now()>eating.until)eating=null
+if(ride?.b.span&&$('veil').hidden)flightInfo()
+if(zone>=0)overTown(site,clock??time)
 if(ride)followRide();else window.aruna?.prepare(time,0)
 if($('veil').hidden)radar()
 nearbyAction()
@@ -865,7 +949,7 @@ if(watch&&(watch.x!==p.x||watch.z!==p.z||watch.yaw!==yaw||focus>=0))watch=null
 let angle=yaw+($('card').className==='cinema'&&!$('veil').hidden?.18*sin(time*.32):0)
 let offset=focus<0&&target&&clearPath(p.x+.68*cos(yaw),p.z+.68*sin(yaw))?.68:0
 let portraitFrame=focus<0?null:speakerFrame(innerWidth,innerHeight,$('card').getBoundingClientRect?.()??{left:0,top:innerHeight*.37})
-draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,watch,seat:ride?rideCamera():null,t:time,actors:watch?[]:ride?actors.slice(1):actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone<0&&period()===3})
+draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,watch,seat:ride?rideCamera():actionCamera(),t:time,actors:watch?[]:ride||sitting||eating?actors.slice(1):actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone<0&&period()===3})
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></html>
