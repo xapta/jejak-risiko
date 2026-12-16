@@ -17,7 +17,7 @@ export const relics=Array.from({length:24},(_,i)=>{
 let a=i*2.4,r=i<8?5:12
 return [Math.cos(a)*r,Math.sin(a)*r,i>=16?1.35:0]})
 export function fresh(a,g){
-Object.assign(a,{x:0,z:g===0?9:0,y:0,vy:0,r:0,m:0,score:0,falls:0,step:0,cp:0,streak:0,end:0,lock:0,prev:0,j:false,dx:0,dz:0})
+Object.assign(a,{x:0,z:g===0?9:0,y:0,vy:0,r:0,m:0,score:0,points:0,falls:0,step:0,scored:0,cp:0,streak:0,end:0,lock:0,started:false,out:false,drop:0,prev:0,j:false,dx:0,dz:0})
 }
 export function step(a,g,t,dt,R){
 if(a.end||t<0||a.lock>t)return
@@ -32,6 +32,8 @@ a.x+=a.dx*dt*speed;a.z+=a.dz*dt*speed
 a.m=Math.hypot(a.dx,a.dz)>.05?(a.run?2:1):0
 a.vy-=20*dt;a.y+=a.vy*dt
 if(!g){
+for(let X of [-12,12])for(let Z of [-6,1,8])if(dist(a,X,Z)<.63){a.x=x;a.z=z}
+for(let X of [7,10])if(Math.abs(a.x-X)<1.18&&Math.abs(a.z-6)<1.5&&y<1.1){a.x=x;a.z=z}
 a.x=clamp(a.x,-14,14);a.z=clamp(a.z,-14,14)
 if(dist(a,0,1)<2.35||Math.abs(a.x)<4.6&&Math.abs(a.z+5)<2){a.x=x;a.z=z}
 }
@@ -39,12 +41,17 @@ if(!g&&Math.abs(a.x+8)<3&&a.z>4&&a.z<13){
 let level=clamp((13-a.z)*.45,0,1.8)
 if(y<level-.16){a.x=x;a.z=z}
 }
+if(g===4&&!a.started){
+if(!a.m){a.y=a.vy=0;return}
+a.started=true}
 let n=P.findIndex(([X,Z,w,on])=>on&&Math.abs(a.x-X)<=w/2&&Math.abs(a.z-Z)<=w/2)
 let floor=n<0?-10:0
 if(!g&&Math.abs(a.x+8)<3&&a.z>4&&a.z<13){
 floor=clamp((13-a.z)*.45,0,1.8)
 if(grounded&&!a.j&&a.vy<0&&Math.abs(y-floor)<.17){a.y=floor;a.vy=0}
 }
+if(g===2)for(let i=8;i<16;i++){let [X,Z]=relics[i]
+if(Math.abs(Math.abs(a.x-X)-1.54)<.34&&Math.abs(a.z-Z)<.63&&y<1.4){a.x=x;a.z=z}}
 if(g===2)for(let [X,Z,h] of relics)if(h&&dist(a,X,Z)<1.42){
 if(y<h-.04){a.x=x;a.z=z}else floor=h}
 if(n>=0&&a.y<=floor&&y>=floor-.01&&a.vy<0){a.vy=0;a.y=floor}
@@ -63,7 +70,7 @@ relics.forEach(([X,Z,h],i)=>{
 if(R.taken[i]>t||dist(a,X,Z)>.88||a.y<h-.04)return
 R.taken[i]=t+14;a.step+=h?3:1;a.streak++})
 }else if(g===3){
-if(t<5){a.x=a.z=a.y=a.vy=0;return}
+
 if(n>0&&a.prev!==n){
 if(n!==R.seq[a.step]){a.drop=n;a.lock=t+.9;a.falls++;a.step=a.streak=0;a.x=a.z=0;n=0}
 else{a.step++;a.streak++;if(a.step===R.seq.length)a.end=t}}
@@ -75,5 +82,8 @@ else{a.out=false;a.step+=dt;a.streak+=dt}}
 if(!g)return
 let base=Math.floor(a.step)*[0,10,10,25,3][g]
 let bonus=a.end?100+Math.max(0,Math.floor((R.duration-a.end)*2)):0
-a.score=Math.round((base+bonus)*(1+(a.falls===0?.2:0)+Math.min(.25,Math.floor(a.streak/3)*.05)))
+let multiplier=1+(a.falls===0?.2:0)+Math.min(.25,Math.floor(a.streak/3)*.05)
+if(base>a.scored||bonus){
+a.points=(a.points||0)+(Math.max(0,base-a.scored)+bonus)*multiplier
+a.scored=Math.max(base,a.scored);a.score=Math.round(a.points)}
 }
