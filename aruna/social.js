@@ -145,10 +145,10 @@ if(m.type==='receipt'){
 if(m.type==='state'){
 if(m.now){let diff=m.now-performance.now()-offsetMs;offsetMs+=Math.abs(diff)>500?diff:diff*.05}
 let change=R.g!==m.round.g;R=m.round
-for(let [id,zone,x,y,z,r,speed,score,falls,step,play,end,air,drop,ride=-1,seat=-1,food=-1,depart=0] of m.rows){
+for(let [id,zone,x,y,z,r,speed,score,falls,step,play,end,air,drop,ride=-1,seat=-1,food=-1,depart=0,port=0] of m.rows){
 let p=peers[id];if(!p)continue
 if(change||p.zone!==zone||dist(p,x,z)>5||p.falls!==falls)Object.assign(p,{x,y,z,r})
-Object.assign(p,{zone,ride,seat,food,depart,X:x,Y:y,Z:z,R:r,m:speed,score,falls,step,play,end,air,drop})}
+Object.assign(p,{zone,ride,seat,food,depart,port,X:x,Y:y,Z:z,R:r,m:speed,score,falls,step,play,end,air,drop})}
 if(change){look=0;tools()}
 if(!rank.hidden&&Date.now()-ts>700){ts=Date.now();board()}
 }}
@@ -157,6 +157,7 @@ profile=read('profile',profile)
 function back(){
 hub=false;canvas.hidden=live.hidden=true;document.body.classList.remove('inPlaza');close();hideTags();api.maps();tools()}
 function enterHub(){
+api.quitPort()
 api.stand();api.exitRide()
 api.close();api.release();hub=true;canvas.hidden=live.hidden=false;look=0;portal=-1
 document.body.classList.add('inPlaza');tools()}
@@ -183,7 +184,7 @@ btn(dock,'Orang '+Object.keys(peers).length,people)
 btn(dock,'Skor',()=>{close();logbox.hidden=true;rank.hidden=!rank.hidden;if(!rank.hidden)board()})
 btn(dock,'Emote',gestures)}
 tools()
-setInterval(()=>{if(online&&document.hidden)send({type:'input',ride:api.ride(),seat:api.action()?.seat??-1,dx:0,dz:0,r:my?.r||0,x:api.p.x,z:api.p.z})},10000)
+setInterval(()=>{if(online&&document.hidden)send({type:'input',port:api.port.mode,ride:api.ride(),seat:api.action()?.seat??-1,dx:0,dz:0,r:my?.r||0,x:api.p.x,z:api.p.z})},10000)
 function hideTags(){for(let tag of tags)tag.hidden=true}
 function label(project,x,y,z,text,p,click){
 let [u,v,d]=project(x,y,z)
@@ -198,6 +199,7 @@ let boxes=[],visible=[],labels=[],hits=[],passengers=[],passengerTags=[]
 function prepare(t,view){
  passengers=[];passengerTags=[]
  let groups=new Map(),camera
+ if(api.zone()===5)api.port.scenery((...a)=>passengers.push(a),api.p)
  const self=online&&my?my:{o:outfit,id:'local'}
  for(let p of online&&my?Object.values(peers):[self]){
   if(p!==self&&p.zone!==api.zone())continue
@@ -229,6 +231,7 @@ boxes=[];visible=[];labels=[];hits=[]
 if(!hub){
  boxes.push(...passengers);labels.push(...passengerTags)
  const a=api.action()
+ if(api.port.mode&&(!online||!my))api.port.actor(add,{o:outfit,x:api.p.x,y:api.p.y,z:api.p.z,r:api.port.r,m:api.port.walk},api.port.mode)
  if(a&&(!online||!my))actFigure({o:outfit,x:api.p.x,z:api.p.z},a,t)
 }
 if(!online||!my)return
@@ -245,6 +248,10 @@ if(p.zone!==currentZone||hub&&p.play!==my.play||p===my&&skip||!hub&&p!==my&&!(p.
 if(!hub){
  const id=p===my?api.ride():p.ride,b=api.vehicle(id)
  if(b)continue
+ const port=p===my?api.port.mode:p.port
+ if(port&&p.zone===5){
+ const q=p===my?{...p,x:api.p.x,y:api.p.y,z:api.p.z,r:api.port.r,m:port===1?api.port.walk:0}:{...p}
+ api.port.actor(add,q,port);labels.push([q.x,q.y+2.28,q.z,p.o.name,p]);continue}
  const a=p===my?api.action():p.seat>=0||p.food>=0?p:null
  if(a){
  const q=actFigure(p===my?{...p,x:api.p.x,z:api.p.z}:p,a,t)
@@ -310,7 +317,7 @@ if(!active||!sheet.hidden||document.activeElement.tagName==='INPUT')f=d=0
 if(!hub){vy-=20*dt;up=Math.max(0,up+vy*dt);if(!up)vy=0}
 if(now-last>60||jump){
 let dx=d*Math.cos(look)+f*Math.sin(look),dz=d*Math.sin(look)-f*Math.cos(look)
-send(hub?{type:'input',dx,dz,r:f||d?Math.atan2(dx,dz):my?.R||0,j:jump,run}:{type:'input',ride:api.ride(),seat:api.action()?.seat??-1,x:api.p.x,y:up,z:api.p.z,r:api.action()?.r??Math.PI-api.yaw(),m:f?run?2:1:0})
+send(hub?{type:'input',dx,dz,r:f||d?Math.atan2(dx,dz):my?.R||0,j:jump,run}:{type:'input',port:api.port.mode,ride:api.ride(),seat:api.action()?.seat??-1,x:api.p.x,y:api.port.mode?api.p.y:up,z:api.p.z,r:api.port.mode?api.port.r:api.action()?.r??Math.PI-api.yaw(),m:f?run?2:1:0})
 jump=false;last=now}
 if(hub&&my){
 view??=viewport(canvas);collect(now*.001)
@@ -331,10 +338,10 @@ const apiView={prepare,
  setTimeout(()=>{if(pending?.cb===cb){pending=null;cb(false)}},5000)},
  get hub(){return hub},get block(){return !sheet.hidden},get enabled(){return !!(online&&my&&!hub&&api.zone()>=0)},get zoom(){return online?api.zoom:0},tick,customize,solo:disconnect,
 gl(scene,cam,f,skip){
-if((!this.enabled&&!f.seat)||f.focus||f.watch){if(scene.userData.social)batch(scene,[]);hideTags();return}
+if((!this.enabled&&!f.seat&&!f.port)||f.focus||f.watch){if(scene.userData.social)batch(scene,[]);hideTags();return}
 scene.userData.social=true;collect(f.t,skip);batch(scene,boxes);cam.updateMatrixWorld()
 mark((x,y,z)=>{let v=new T.Vector3(x,y,z).applyMatrix4(cam.matrixWorldInverse),d=-v.z;v.applyMatrix4(cam.projectionMatrix);return [(1+v.x)*f.W/2,(1-v.y)*f.H/2,d]})},
 cpu(ctx,list,project,f,skip){
-if((!this.enabled&&!f.seat)||f.focus||f.watch){hideTags();return}
+if((!this.enabled&&!f.seat&&!f.port)||f.focus||f.watch){hideTags();return}
 collect(f.t,skip);software(ctx,list,project,boxes);mark(project)}}
 return apiView}
