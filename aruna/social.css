@@ -53,3 +53,20 @@ body:has(#sheet:not([hidden])) #pad{visibility:hidden}
 #social .row button{padding:9px 10px}
 #social .row>div button{font-size:12px}
 #social #tags .tag{max-width:180px}
+
+#extra,#ticket{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));background:#0c2036f5;color:#f2faff;border:1px solid #7bebdb;border-radius:18px;padding:13px 16px;box-shadow:0 6px 24px #07152959;text-align:center}
+#extra{bottom:34%;max-width:65vw;font-size:14px;color:#062838;background:#87f4db;font-weight:800}
+#ticket{width:min(340px,93vw)}
+#ticket strong{display:block;font-size:18px;margin:4px 0 10px}
+#ticket small{color:#82efdf;letter-spacing:2px}
+#ticket button{padding:10px;font-size:14px;min-height:44px}
+#leaveRide{background:#87f4db;color:#102437}
+body:has(#ticket:not([hidden])) :is(#job,#talk,#hint,#pad,#leap,footer,#extra),body:has(#veil:not([hidden])) #extra{display:none!important}
+#card .receipt{background:linear-gradient(110deg,#154350,#142942);border-left:4px solid #7ff0dc;padding:14px;border-radius:8px}
+#card .receipt p{margin:5px 0}
+#card button:disabled{opacity:.54;cursor:default}
+@media(max-height:510px){#extra{bottom:41%}#ticket{padding:6px}#ticket small{display:none}}
+body.inPlaza #extra,body:has(#sheet:not([hidden])) :is(#ticket,#extra),#ticket[hidden],#extra[hidden]{display:none!important}
+@media(max-width:800px) and (min-height:511px){
+#extra{bottom:calc(clamp(116px,min(35vw,32dvh),156px) + max(30px,env(safe-area-inset-bottom)) + 64px);width:max-content;max-width:68vw}
+}
