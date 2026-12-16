@@ -26,6 +26,6 @@ for(let j=1;j<=10;j++){a.z=-j*4.1;a.x=(j===2||j===7)?1.9*Math.sin(t*1.6):j===6?1
 assert(a.end>0)}
 if(g===3){for(let n of r.seq){a.x=a.z=0;step(a,g,t,.02,r);[a.x,a.z]=[[],[-3,0],[0,-3],[3,0],[0,3]][n];step(a,g,t,.02,r)}
 assert(a.end)}
-if(g===4){for(let k=0;k<610;k++){[a.x,a.z]=safe(k*.02);step(a,g,k*.02,.02,r)}assert(a.score>=36)}
+if(g===4){a.dx=.01; a.dz=.1;for(let k=0;k<610;k++){[a.x,a.z]=safe(k*.02);step(a,g,k*.02,.02,r)}assert(a.score>=36);let old=a.score;a.x=8;a.z=8;step(a,g,13,.02,r);assert.equal(a.score,old)}
 world.finish(r,[a,b]);assert(a.profile.badges.includes(g))}
 console.log('OK · 3 sockets simulated · 4 rounds · anti-teleport · single pickup · whispers · reload · coins')
