@@ -12,9 +12,14 @@ let ink='#182339',gold='#ffcb50',white='#f8faff'
 box(0,1,0,.67,.71,.4,o.shirt);box(0,.69,0,.68,.11,.42,o.pants)
 box(0,1.65,0,.58,.56,.53,o.skin)
 for(let i of [-1,1]){
+if(sit&&p.seat){
+box(i*.177,.65,.19,.30,.32,.61,o.pants)
+box(i*.177,.39,.40,.29,.50,.29,o.pants)
+box(i*.177,.125,.46,.32,.18,.42,o.shoes)
+}else{
 let swing=sit?-1.48:air?i*.63:i*walk
 box(i*.177,.65-.28*cos(swing),-.28*sin(swing),.304,.57,.33,o.pants,swing)
-box(i*.177,.65-.555*cos(swing),.05-.555*sin(swing),.32,.18,.43,o.shoes,swing)
+box(i*.177,.65-.555*cos(swing),.05-.555*sin(swing),.32,.18,.43,o.shoes,swing)}
 let a=arm==='cheer'||air?i*2.43:arm==='wave'&&i===-1?-2.55+.5*sin(11*t):dance?i*(1.3+.65*sin(t*6)):i*.09
 let b=air?0:-walk*i
 box(i*.46+.216*sin(a),1.27-.216*cos(a),-.216*sin(b),.225,.49,.37,o.shirt,b,a)
@@ -148,4 +153,72 @@ if(renderer){if(canvas.width!==W||canvas.height!==H)renderer.setSize(W,H,false);
 else{if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
 ctx.clearRect(0,0,W,H);let list=[];software(ctx,list,project,boxes);list.sort((a,b)=>b[0]-a[0]).forEach(a=>a[1]())}
 return project}
+}
+
+// Vehicle coordinates use +X along the route. Only the cabin camera removes
+// the near wall. The exterior model remains intact for street observers.
+export function openDeck(b){return !!b.span && [9,10,11].includes(b.k)}
+export function riders(b,people,t,view,aspect){
+ const boxes=[],labels=[],deck=openDeck(b),cabin=(view===1||view===4)&&!deck
+ const turn=b.turn??(b.dir<0?PI:0),ca=cos(turn),sa=sin(turn)
+ const point=(u,v,w)=>[b.x+ca*u-sa*w,(b.y||0)+v,b.z+sa*u+ca*w]
+ const part=(u,v,w,l,h,d,c,r=0)=>boxes.push([...point(u,v,w),l,h,d,c,r-turn])
+ const rug=deck&&b.k===10,coach=deck&&b.k===11,ship=deck&&b.k===9
+ const ufo=b.span&&b.k===8,airship=b.span&&b.k===3
+ const y=b.span?(airship?-3:ufo?1.36:0):b.h*.57
+ const count=people.length,cols=Math.min(count,deck?4:12),rows=Math.ceil(count/cols)
+ const scale=deck?Math.min(coach?.75:1,3.38/cols,1.95/rows):1
+ const spacing=deck?scale*1.33:1.65
+ const accent=ufo?'#6bffec':b.color||'#58c6e5',trim=ufo?'#33245c':'#243d55'
+ const mid=people.findIndex(p=>p.self),center=coach?-2.42:ship?-.65:0
+ const xAt=i=>center+((i%cols)-(Math.min(cols,count-Math.floor(i/cols)*cols)-1)*.5)*spacing
+ const target=mid<0?0:xAt(mid)
+ if(cabin){
+  const length=count+4
+  for(let i=0;i<length;i++){
+   const u=(i-(length-1)*.5)*spacing
+   part(u,y-1.18,.6,spacing+.01,.14,4.25,trim)
+   part(u,y+1.34,.6,spacing+.01,.15,4.25,trim)
+   part(u,y+1.23,-.82,spacing,.065,.12,ufo?accent:'#fff5cf')
+   part(u,y-.66,-1.22,spacing,.98,.18,trim)
+   part(u,y+1.14,-1.22,spacing,.24,.18,trim)
+   part(u,y-.19,-1.1,spacing,.065,.17,accent)
+   part(u+.78,y+.42,-1.22,.16,1.42,.2,trim)
+   part(u+.78,y+.42,-1.11,.04,1.36,.04,accent)
+   part(u,y-.68,0,1.14,.22,.98,'#162943')
+   part(u,y-.96,-.14,.72,.34,.54,'#53697d')
+   part(u,y-.14,-.45,1.14,1.19,.22,ufo?'#674590':'#166079')
+   part(u,y+.45,-.455,.96,.24,.245,accent)
+   for(let s of [-1,1])part(u+.61*s,y-.42,0,.12,.15,.71,trim)
+   if(ufo)for(let j=-2;j<=2;j++)part(u+.18*j,y-.83,.5,.1,.04,.05,j===0?'#ffaf55':accent)
+  }
+ }
+ for(let [i,p] of people.entries()){
+  let u=xAt(i),w=ship?1.26-Math.floor(i/cols)*scale*1.15:deck?(Math.floor(i/cols)-(rows-1)*.5)*scale*1.2:0
+  let surface=rug?.148+.24*sin(t*2.2-u*4)+u*u*.052:ship?Math.max(1.26,1.69*Math.sqrt(Math.max(0,1-u*u/43.4-w*w/3.45))):coach?.88:y-.57
+  const origin=surface-.113*scale
+  if(deck||cabin){
+   const put=(x,h,z,a,b,d,c,r,rx,rz)=>boxes.push([...point(u+x*scale,origin+h*scale,w+z*scale),a*scale,b*scale,d*scale,c,r-turn,rx,rz])
+   figure(put,{x:0,y:0,z:0,r:deck?1.04:.08*sin(t*.8+i),e:'sit',seat:cabin,o:{...p.o,trail:0}},t)
+  }
+  const top=deck||cabin?origin+1.94*scale:(b.h||b.span*.27)+.68+i*.65
+  labels.push([...point(u,top,w),p.o.name,p.peer])
+ }
+ if(view===0||!deck&&(view===2||view===3))return {boxes,labels}
+ let distance,angle,aim,slope,offset
+ if(cabin){
+  const pair=count>1&&aspect>1.18
+  offset=pair?target+(mid===count-1?-.825:.825):target
+  distance=Math.max(3.08,2.04/aspect);aim=y-.12;angle=0;slope=.065
+  if(view===4){offset=0;distance=Math.max(3.65,(count*spacing+.4)/aspect);slope=0}
+ }else{
+  const close=view===2
+  offset=close?target:center
+  distance=close?Math.max(3.7,2.1/aspect)+(ship?1.25:0):Math.max(ship?12:coach?8:6.4,(ship?14:coach?10:5.7)/aspect)
+  angle=view===3?(ship?.69:coach?.46:1.32):coach?.12:ship?.04:.55
+  aim=ship?(close?2.42:3.2):coach?1.12:.41
+  slope=coach?.04:ship?.10:.33
+ }
+ const [x,h,z]=point(offset+sin(angle)*distance,aim+slope*distance,cos(angle)*distance)
+ return {boxes,labels,camera:{x,y:h,z,angle:-turn-angle,slope}}
 }
