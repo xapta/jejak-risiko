@@ -97,6 +97,11 @@ export function cartSpot(n){
  return side%2?[edge,along]:[along,edge]
 }
 export function tradeFood(wallet,{n,qty,rev,eat},zone,x,z){
+ if(Number.isInteger(n)&&n>=20&&goods[n-20]?.[2]!=null&&eat===true&&qty===0&&zone>=0&&zone<10&&rev===wallet.rev){
+  const cart=stock(wallet)
+  if(!cart.items[n-20])return false
+  cart.items[n-20]--;wallet.rev++;return true
+ }
  if(!Number.isInteger(n)||n<0||n>=prices.length||rev!==wallet.rev)return false
  if(eat===true){
   if(qty!==0||zone<0||zone>9||wallet.bag[n]<1)return false
@@ -108,5 +113,33 @@ export function tradeFood(wallet,{n,qty,rev,eat},zone,x,z){
   wallet.bag[n]++
  }
  wallet.rev++
+ return true
+}
+
+// Produk yang bisa dikonsumsi menunjuk bentuk makanan pada animasi avatar.
+export const goods=[
+ ['Beras 5 kg',28],['Minyak goreng',14],['Gula pasir',9],['Telur ayam',12],
+ ['Kopi bubuk',11],['Sabun mandi',5],['Detergen',8],['Tisu',4],
+ ['Roti cokelat',6,15],['Keripik pisang',7,8],['Susu segar',5,12],['Air mineral',3,17]
+]
+export function stock(w){
+ if(!w.kkmp)w.kkmp={balance:200,items:goods.map(()=>0)}
+ return w.kkmp
+}
+export function checkout(w,m,zone,x,z,indoors){
+ if(!indoors||!Number.isInteger(zone)||zone<0||zone>9||m.rev!==w.rev||m.eat||m.qty!==1||m.n!==-1)return false
+ if(!(Math.abs(x-12)<=6.8&&Math.abs(z-(zone===3?-54:-14))<=4.1))return false
+ if(!Array.isArray(m.cart)||m.cart.length!==goods.length)return false
+ let total=0
+ for(let i=0;i<goods.length;i++){
+  const n=m.cart[i]
+  if(!Number.isInteger(n)||n<0||n>9)return false
+  total+=n*goods[i][1]
+ }
+ const shop=stock(w)
+ if(total<=0||total>shop.balance)return false
+ shop.balance-=total
+ m.cart.forEach((n,i)=>shop.items[i]+=n)
+ w.rev++
  return true
 }
