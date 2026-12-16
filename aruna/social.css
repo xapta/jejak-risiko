@@ -88,3 +88,20 @@ body:has(#veil:not([hidden])) #bag,body.inPlaza #bag,body:has(#sheet:not([hidden
 #gauge i{position:absolute;top:-4px;width:5px;height:19px;border-radius:4px;background:white}
 .atSea :is(#talk,#job,footer,#bag,#leap,#hint,#extra),.angler #pad,#seaHUD [hidden],#seaHUD[hidden],#mask[hidden]{display:none!important}
 @media(max-width:800px),(pointer:coarse){.atSea:not(.angler) #seaHUD{bottom:auto;top:65px;width:min(65vw,330px);left:40%}}
+#shopHUD,#zipHUD{position:fixed;z-index:3;left:50%;transform:translateX(-50%);background:#0a2039f4;border:1px solid #7fe6da;border-radius:18px;padding:12px 14px;text-align:center;box-shadow:0 8px 32px #00162855;width:min(380px,86vw)}
+#shopHUD{top:70px}
+#zipHUD{bottom:max(24px,env(safe-area-inset-bottom))}
+:is(#shopHUD,#zipHUD) strong{display:block;font:700 14px system-ui;margin-bottom:10px;color:#a9f8e6}
+:is(#shopHUD,#zipHUD) button,.product button{font:700 14px system-ui;min-height:42px;padding:10px 13px;border:1px solid #95b9ca77;border-radius:13px}
+#browse,#zipHit{color:#092834;background:#85efdc}
+#zipHit.lit{background:#ffdc55;box-shadow:0 0 22px #ffc646aa}
+:is(.onZip,.inShop) :is(#job,#hint,footer,#talk,#bag,#extra,#leap,#tip,#weather),.onZip #pad,body:has(#veil:not([hidden])) :is(#shopHUD,#zipHUD),body.inPlaza :is(#shopHUD,#zipHUD),#shopHUD[hidden],#zipHUD[hidden]{display:none!important}
+#card .product,#card .checkout{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #bbcfea33}
+#card .checkout{justify-content:space-between;color:#8bf4db}
+#card .product span{flex:1;color:#d2e0e8;font-size:13px}
+#card .product b{color:#fff;font-size:16px}
+#card .product button{width:42px;margin:0;text-align:center;display:inline-block}
+#receiptShop{padding:13px 0;color:#ffdc93}
+@media(max-height:510px){#shopHUD{top:52px;width:245px;padding:5px}#shopHUD strong{display:none}#zipHUD{bottom:8px;padding:7px}}
+body:has(#shopHUD:not([hidden])) .dock{max-height:44vh}
+#shopHUD button:focus-visible,#zipHUD button:focus-visible,.product button:focus-visible{outline:3px solid #ffd271}
