@@ -29,3 +29,34 @@ assert(a.end)}
 if(g===4){a.dx=.01; a.dz=.1;for(let k=0;k<610;k++){[a.x,a.z]=safe(k*.02);step(a,g,k*.02,.02,r)}assert(a.score>=36);let old=a.score;a.x=8;a.z=8;step(a,g,13,.02,r);assert.equal(a.score,old)}
 world.finish(r,[a,b]);assert(a.profile.badges.includes(g))}
 console.log('OK · 3 sockets simulated · 4 rounds · anti-teleport · single pickup · whispers · reload · coins')
+
+import {cartSpot,prices} from './rules.js'
+for(let [z,count] of [[0,10],[4,15],[9,19]]){
+ for(let actor of [a,b])send(actor,'zone',{z})
+ for(let ride=0;ride<count;ride++){
+  for(let actor of [a,b])send(actor,'input',{ride})
+  world.tick()
+  let rows=c.messages.filter(m=>m.type==='state').at(-1).rows
+  assert.equal(rows.filter(row=>row[1]===z&&row[14]===ride).length,2)}
+ send(a,'input',{ride:count});assert.equal(a.ride,-1)}
+send(a,'zone',{z:3})
+const balance=a.profile.coins
+let w=a.profile.food
+for(let n=0;n<20;n++){
+ const [x,z]=cartSpot(n)
+ send(a,'input',{x:0,z:0})
+ send(a,'food',{n,qty:1,rev:w.rev});assert.equal(w.bag[n],0)
+ send(a,'input',{x,z})
+ let rev=w.rev
+ send(a,'food',{n,qty:1,rev,price:0});send(a,'food',{n,qty:1,rev})
+ assert.equal(w.bag[n],1)
+ assert.equal(w.cash,150-prices.slice(0,n+1).reduce((s,v)=>s+v,0))}
+assert.equal(b.profile.food.cash,150)
+world.leave(a);a=await join(1);send(a,'zone',{z:3});w=a.profile.food
+for(let n=0;n<20;n++){
+ const [x,z]=cartSpot(n)
+ send(a,'input',{x,z})
+ for(let qty of [-1,-1,-999])send(a,'food',{n,qty,rev:w.rev})
+ assert.equal(w.bag[n],0)}
+assert.equal(w.cash,150);assert.equal(a.profile.coins,balance)
+console.log('OK · 44 shared vehicle IDs · 20 cart purchases and resales · independent wallets · replay protection')
