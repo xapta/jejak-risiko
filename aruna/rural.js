@@ -329,7 +329,7 @@ if(site?.i===7&&!f.focus&&Math.abs(f.p.x+13.5)<4&&f.p.z>=-37&&f.p.z<-18){
 let view=Math.max(0,U)*Math.min(1,(f.p.z+37)/10)
 Y+=H*.225*view;F-=H*.56*view}
 if(f.seat){
-X=f.seat.x;Z=f.seat.z;eye=f.seat.y;F=H*.86;Y=H*.5-F*f.seat.slope
+X=f.seat.x;Z=f.seat.z;eye=f.seat.y;F=H*.5/Math.tan((f.seat.fov||60)*PI/360);Y=H*.5-F*f.seat.slope
 }else if(f.watch?.air){
 let air=f.watch.air
 X=air.x;Z=air.z+(air.z<0?1:-1)*air.span*1.35
