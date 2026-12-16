@@ -81,7 +81,7 @@ box(x,14,z,14,1.3,2,'#ef9d21');box(x,12,z,3,3,2,teal)}}
 if(i!==3)for(let a=-48;a<=48;a+=24){
 tile(a,0,i===7?2.4:i===2?5:7,130,lane);tile(0,a,130,i===7?3:i===6?9:6,lane)}
 for(let s of signs){
-if(i===5)tile(s*76,0,30,170,sea)
+if(i===5)tile(s*117,0,116,208,'#248caa')
 for(let j=-7;j<=7;j++){
 let a=j*9
 if([1,2,8,9,6].includes(i)){tree(a,s*65,7+Math.cos(j)*2,i===8);tree(s*65,a,8+Math.sin(j)*2,i===8)}
@@ -157,7 +157,7 @@ if(z===-12||Math.abs(z)===60){
 if(n%3){terrace(x,z,15,9,5.6,cream);box(x,3.4,z+5,15,.42,2.5,teal)}
 else{tree(x-3,z,7);tree(x+3,z,6)}}
 break
-case 5:if(n%5)dock(x,z,n);else terrace(x,z,15,11,5,red);break
+case 5:if(x===60)break;if(n%5)dock(x,z,n);else terrace(x,z,15,11,5,red);break
 case 6:for(let s of signs)stall(x,z+s*4,n+(s+1)/2);break
 case 7:
 if(a!==-1){
