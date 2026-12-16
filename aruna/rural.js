@@ -341,7 +341,8 @@ X=f.p.x;Z=f.p.z;F=Math.min(H*.96,W*1.04)
 Y=H*.48+F*(f.watch.line.y+1.68-2.15)/Math.abs(f.watch.line.z-Z)
 }else if(f.watch){X=f.p.x+1.45;Z=f.p.z;F=Math.min(H*1.22,W*1.26);Y=H*(f.watch.high?.59:.48)}
 let list=[]
-if(site)drawVenue(list);else{
+if(f.store){c.fillStyle='#fff1ce';c.fillRect(0,0,W,H)}
+else if(site)drawVenue(list);else{
 c.fillStyle=grad(0,0,0,Y,...(dark?['#122239','#2d4864','#876975']:['#72acdb','#c0d9eb','#ffe5c7']));c.fillRect(0,0,W,H)
 for(let layer=0;layer<2;layer++)for(let j=0;j<100;j++){
 let b=j*PI/50-a
