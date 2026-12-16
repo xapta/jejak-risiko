@@ -79,7 +79,7 @@ body:has(#veil:not([hidden])) #bag,body.inPlaza #bag,body:has(#sheet:not([hidden
 @media(max-height:510px){#ticket:has(#flight:not([hidden])){left:9px;transform:none;width:245px;bottom:8px}#ticket #rideName{font-size:13px}#ticket button{padding:5px;font-size:12px}}
 #seaFade,#mask{position:fixed;inset:0;pointer-events:none;z-index:2}
 #seaFade{background:#071825;opacity:0}
-#mask{background:radial-gradient(ellipse 33% 47% at 35% 50%,transparent 89%,#061021 100%),radial-gradient(ellipse 33% 47% at 65% 50%,transparent 89%,#061021 100%);background-blend-mode:lighten;opacity:.63}
+#mask{background:#061021fa;mask-image:radial-gradient(ellipse 33% 46% at 34% 50%,transparent 95%,black 100%),radial-gradient(ellipse 33% 46% at 66% 50%,transparent 95%,black 100%);mask-composite:intersect}
 #seaHUD{position:fixed;z-index:3;left:50%;bottom:15px;transform:translateX(-50%);background:#0a2038ed;border:1px solid #5fddcf;border-radius:17px;text-align:center;padding:12px;width:min(370px,90vw)}
 #seaTitle{font-size:14px;margin-bottom:7px;color:#acffed}
 #seaHUD button{font-size:14px;padding:11px;touch-action:none}
