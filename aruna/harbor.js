@@ -49,7 +49,8 @@ export function harbor(){
  const $=id=>document.getElementById(id)
  let mode=0,age=0,r=0,velocity=0,phase='',stress=0,take=0,held=false,wait=0,tilt=-.09,fov=30
  let x=0,z=0,y=0,t=0,night=false,walking=0,fish=[],money=0,fright=0
- try{let a=JSON.parse(localStorage.getItem('aruna.port'));if(Array.isArray(a?.fish)){fish=a.fish;money=a.money}}catch{}
+ try{let a=JSON.parse(localStorage.getItem('aruna.port'));if(Array.isArray(a?.fish)&&Number.isSafeInteger(a.money)){
+ fish=a.fish.filter(v=>v&&['Kembung','Kakap','Tuna'].includes(v.name)&&['Biasa','Langka','Legendaris'].includes(v.rarity)&&Number.isFinite(v.kg)&&Number.isSafeInteger(v.value));money=a.money}}catch{}
  const save=()=>{try{localStorage.setItem('aruna.port',JSON.stringify({fish,money}))}catch{}}
  const value=()=>fish.reduce((sum,a)=>sum+a.value,0)
  function sell(){
@@ -62,7 +63,7 @@ export function harbor(){
  }
  function start(n){
   stop();mode=n+1;age=0;velocity=0;r=0;fov=30;tilt=-.09
-  x=n===0?0:n===1?58:72;z=n===0?6:stations[n];y=0
+  lastDown=false;walking=0;x=n===0?0:n===1?58:72;z=n===0?6:stations[n];y=0
   if(n===2||n===3){let s=voyage(t);if(Math.hypot(x-s.x,z-s.z)<17){x=90;z=48}}
   phase='Casting';wait=2+Math.random()*3;stress=.38;take=0
   $('seaHUD').hidden=false;$('mask').hidden=n!==4
