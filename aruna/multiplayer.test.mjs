@@ -57,9 +57,21 @@ for(let n=0;n<20;n++){
  const [x,z]=cartSpot(n)
  send(a,'input',{x,z})
  for(let qty of [-1,-1,-999])send(a,'food',{n,qty,rev:w.rev})
+ assert.equal(w.bag[n],1)
+ a.eatUntil=0
+ const rev=w.rev
+ send(a,'food',{n,qty:0,eat:true,rev})
+ send(a,'food',{n,qty:0,eat:true,rev})
+ assert.equal(w.rev,rev+1)
  assert.equal(w.bag[n],0)}
-assert.equal(w.cash,150);assert.equal(a.profile.coins,balance)
-console.log('OK · 44 shared vehicle IDs · 20 cart purchases and resales · independent wallets · replay protection')
+assert.equal(w.cash,150-prices.reduce((s,v)=>s+v,0));assert.equal(a.profile.coins,balance)
+for(let z=1;z<10;z++){
+ for(let actor of [a,b])send(actor,'zone',{z})
+ for(let ride=20;ride<30;ride++){send(a,'input',{ride});assert.equal(a.ride,ride)}
+ send(a,'input',{seat:0});send(b,'input',{seat:0});assert.equal(b.seat,-1)
+ send(a,'input',{});send(b,'input',{seat:0});assert.equal(b.seat,0)}
+
+console.log('OK · 44 shared vehicle IDs · 20 purchases and meals without resale · independent wallets · replay protection')
 
 import {riders,openDeck} from './figures.js'
 import {venue,flyover} from './venues.js'
@@ -80,3 +92,22 @@ for(const z of [0,4,9]){
  }
 }
 console.log('OK · all vehicles · 12 distinct seats · cabin and deck cameras')
+
+import {overTown} from './venues.js'
+for(let z=0;z<10;z++){
+ const town=venue(z)
+ assert.equal(town.skyFleet.length,10)
+ for(const actor of [a,b])send(actor,'zone',{z})
+ for(const [i,air] of town.skyFleet.entries()){
+  const ride=z===0?i:20+i
+  send(a,'input',{ride})
+  world.message(b,{type:'input',ride},Date.now()+1500)
+  assert(a.depart>0&&b.depart===a.depart)
+  air.occupied=true
+  overTown(town,2)
+  const x=air.x
+  overTown(town,3)
+  assert(!air.hidden&&Number.isFinite(air.y)&&x!==air.x)
+ }
+}
+console.log('OK · synchronized departures across ten chapter maps')
