@@ -83,7 +83,7 @@ if(site.i===0){sign.position.set(-12,4.72,-6.65);sign.rotation.y=0}
 scene.add(sign)}
 let wildlife
 const pose=new T.Object3D(),pigment=new T.Color()
-const models=site?.flights.length?site.flights:site?.zoo
+const models=site?[...site.skyFleet,...site.zoo]:[]
 if(models?.length){
 wildlife=new T.InstancedMesh(new T.SphereGeometry(1,12,8),new T.MeshStandardMaterial({roughness:.87}),models.reduce((sum,a)=>sum+a.model.length,0))
 wildlife.castShadow=wildlife.receiveShadow=true
@@ -282,11 +282,11 @@ function equipment(root,pose){
 let g=group(root),timber='#a66039',dark='#233647'
 if(pose==='sit'){
 for(let side of [-1,1]){
-box(dark,.63*side,.22,0,.075,.45,.41,g)
-box(dark,.63*side,.65,-.22,.066,.89,.066,g)}
+box(dark,1.25*side,.22,0,.075,.45,.41,g)
+box(dark,1.25*side,.65,-.22,.066,.89,.066,g)}
 for(let j=0;j<3;j++){
-box(timber,0,.415,j*.15-.15,1.65,.08,.143,g)
-box(timber,0,.68+j*.18,-.22,1.65,.144,.07,g)}}
+box(timber,0,.415,j*.15-.15,2.95,.08,.143,g)
+box(timber,0,.68+j*.18,-.22,2.95,.144,.07,g)}}
 if(pose==='sell'){
 box(timber,0,.41,.66,1.94,.79,.67,g)
 box('#efd4a4',0,.82,.66,2.08,.075,.79,g)
@@ -336,8 +336,7 @@ for(let [line,root] of rolling)root.position.x=line.x||0
 for(let [b,root] of vehicles){root.visible=!b.cabin;root.position.set(b.x,b.y||0,b.z)}
 if(wildlife){
 let n=0
-const animate=site.i===0?poseAir:poseZoo
-animate(models,t,p.x,p.z,(x,y,z,w,h,d,c,r)=>{
+for(let [animate,list] of [[poseAir,site.skyFleet],[poseZoo,site.zoo]])animate(list,t,p.x,p.z,(x,y,z,w,h,d,c,r)=>{
 pose.position.set(x,y,z);pose.rotation.y=-r;pose.scale.set(w,h,d);pose.updateMatrix()
 wildlife.setMatrixAt(n,pose.matrix);wildlife.setColorAt(n++,pigment.set(c))})
 wildlife.count=n;wildlife.instanceMatrix.needsUpdate=true
