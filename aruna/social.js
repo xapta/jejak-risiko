@@ -1,4 +1,4 @@
-import {figure,viewport,batch,stage,software} from './figures.js'
+import {riders,figure,viewport,batch,stage,software} from './figures.js'
 import {names,titles,games,costs,clamp,portals,dist} from './rules.js'
 import * as T from './three.module.min.js'
 export function social(api){
@@ -193,10 +193,32 @@ tag.style.left=u+'px';tag.style.top=v+'px'
 tag.onclick=click||(()=>person(p))
 let bubble=p&&p.until>Date.now()?p.bubble:''
 if(tag.dataset.last!==text+'|'+bubble){tag.textContent=text;if(bubble)el('span',tag,bubble);tag.dataset.last=text+'|'+bubble}}
-let boxes=[],visible=[],labels=[],hits=[]
+let boxes=[],visible=[],labels=[],hits=[],passengers=[],passengerTags=[]
+function prepare(t,view){
+ passengers=[];passengerTags=[]
+ let groups=new Map(),camera
+ const self=online&&my?my:{o:outfit,id:'local'}
+ for(let p of online&&my?Object.values(peers):[self]){
+  if(p!==self&&p.zone!==api.zone())continue
+  const b=api.vehicle(p===self?api.ride():p.ride)
+  if(!b)continue
+  if(!groups.has(b))groups.set(b,[])
+  groups.get(b).push({o:p.o,self:p===self,peer:p,id:p.id})
+ }
+ for(let [b,group] of groups){
+  group.sort((a,b)=>a.id.localeCompare(b.id))
+  let local=group.some(q=>q.self)
+  let scene=riders(b,group,t,local?view:0,innerWidth/innerHeight)
+  if(local)camera=scene.camera
+  passengers.push(...scene.boxes)
+  if(online)passengerTags.push(...scene.labels)
+ }
+ return camera
+}
 const add=(...a)=>boxes.push(a)
 function collect(t,skip=false){
 boxes=[];visible=[];labels=[];hits=[]
+if(!hub){boxes.push(...passengers);labels.push(...passengerTags)}
 if(!online||!my)return
 let g=hub&&my.play?R.g:0
 if(hub){stage(add,g,R,t,my.drop)
@@ -210,10 +232,7 @@ for(let p of Object.values(peers)){
 if(p.zone!==currentZone||hub&&p.play!==my.play||p===my&&skip||!hub&&p!==my&&!(p.ride>=0)&&Math.hypot(p.x-api.p.x,p.z-api.p.z)>35)continue
 if(!hub){
  const id=p===my?api.ride():p.ride,b=api.vehicle(id)
- if(b){
- let seats=Object.values(peers).filter(q=>q!==p&&q.zone===currentZone&&q.ride===id&&q.id<p.id).length
- labels.push([b.x,(b.y||0)+(b.h||b.span*.29)+.6+seats*.75,b.z,'▸ '+p.o.name,p])
- continue}}
+ if(b)continue}
 if(p.exp<Date.now()||p.m&&p.e==='sit')p.e=''
 let q=p===my&&!hub?{...p,x:api.p.x,z:api.p.z,y:up,air:up>0,r:Math.PI-api.yaw()}:p
 figure(add,q,t,R.champ===p.id)
@@ -282,7 +301,7 @@ let g=my.play?R.g:0,high=g===3||g===4
 let project=view(boxes,my.x,1.06+my.y*.55,my.z,look,high?zoom+2:zoom,high?Math.min(1.34,pitch+.47):pitch)
 if(project)mark(project)
 if(now-hudTime>140){hudTime=now;hud()}}}
-const apiView={
+const apiView={prepare,
  get clock(){return online&&offsetMs?(performance.now()+offsetMs)/1000:null},
  get wallet(){return online?profile.food:null},
  trade(m,cb){
@@ -294,10 +313,10 @@ const apiView={
  setTimeout(()=>{if(pending?.cb===cb){pending=null;cb(false)}},5000)},
  get hub(){return hub},get block(){return !sheet.hidden},get enabled(){return !!(online&&my&&!hub&&api.zone()>=0)},get zoom(){return online?api.zoom:0},tick,customize,solo:disconnect,
 gl(scene,cam,f,skip){
-if(!this.enabled||f.focus||f.watch){if(scene.userData.social)batch(scene,[]);hideTags();return}
+if((!this.enabled&&!f.seat)||f.focus||f.watch){if(scene.userData.social)batch(scene,[]);hideTags();return}
 scene.userData.social=true;collect(f.t,skip);batch(scene,boxes);cam.updateMatrixWorld()
 mark((x,y,z)=>{let v=new T.Vector3(x,y,z).applyMatrix4(cam.matrixWorldInverse),d=-v.z;v.applyMatrix4(cam.projectionMatrix);return [(1+v.x)*f.W/2,(1-v.y)*f.H/2,d]})},
 cpu(ctx,list,project,f,skip){
-if(!this.enabled||f.focus||f.watch){hideTags();return}
+if((!this.enabled&&!f.seat)||f.focus||f.watch){hideTags();return}
 collect(f.t,skip);software(ctx,list,project,boxes);mark(project)}}
 return apiView}
