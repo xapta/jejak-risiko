@@ -313,8 +313,8 @@ let a=f.focus?0:f.watch?.air?(f.watch.air.z<0?0:PI):f.yaw
 
 dark=f.night;eye=2.15
 U=cos(a);V=sin(a)
-let reach=4.65,cx=f.p.x+U*f.offset,cz=f.p.z+V*f.offset
-if(!f.focus)for(let k=.5;k<4.7;k+=.2)if(!clearPath(cx-V*k,cz+U*k,site?.i===7)){reach=k-.24;break}
+let reach=window.aruna?.zoom||4.65,cx=f.p.x+U*f.offset,cz=f.p.z+V*f.offset
+if(!f.focus)for(let k=.5;k<reach+.04;k+=.2)if(!clearPath(cx-V*k,cz+U*k,site?.i===7)){reach=k-.24;break}
 X=f.focus?f.focus.x:cx-reach*V;Z=f.focus?f.focus.z+5:cz+reach*U
 if(site?.i===7&&!f.focus&&Math.abs(f.p.x+13.5)<4&&f.p.z>=-37&&f.p.z<-18){
 let view=Math.max(0,U)*Math.min(1,(f.p.z+37)/10)
@@ -368,13 +368,14 @@ for(let q of trees){let {x,z,h,palm}=q,b=pt(x,z),d=b[1];if(d<.7||abs(b[0])>d*W/F
 let [u,v]=proj(b,0),k=F*h/d
 list.push([d,()=>{oval(u+k*.09,v,k*.29,k*.04,'#2725194d');c.drawImage(broad[Math.floor(h*2)%3],u-.3*k,v-k,k*.6,k);c.fillStyle='#505c66';c.fillRect(u-F*.52/d,v-F*.44/d,F*1.04/d,F*.44/d)}])}
 }
-if(!f.focus)for(let q of f.actors){let b=pt(q.x,q.z),d=b[1];if((q.i===-1&&reach<1.8)||d<.7||d>60)continue
+if(!f.focus)for(let q of f.actors){let b=pt(q.x,q.z),d=b[1];if((q.i===-1&&(reach<1.8||window.aruna?.enabled))||d<.7||d>60)continue
 let [x,y]=proj(b,0)
 list.push([d,()=>{avatar(x,y,F/d*2,q,q.i>=0,false)
 if(q.pin){let [,top]=proj(b,(q.pose==='sit'?2.06:2.48)+.08*sin(t*3)),r=Math.max(8,F*.18/d)
 let diamond=[[x,top-r*1.25],[x+r,top],[x,top+r*1.25],[x-r,top]]
 poly(diamond,q.pin===2?'#deff51':'#ffac39');c.strokeStyle='#263216';c.lineWidth=1.5;c.stroke()
 poly([diamond[0],diamond[1],diamond[2]],'#0002')}}])}
+window.aruna?.cpu(c,list,(x,y,z)=>{let pos=pt(x,z);return [...proj(pos,y),pos[1]]},f,reach<1.8)
 list.sort((a,b)=>b[0]-a[0]).forEach(([d,paint])=>{c.globalAlpha=Math.max(.35,1-Math.max(d-14,0)/95);paint()});c.globalAlpha=1
 if(f.focus){
 let {x,y,scale}=f.portraitFrame
