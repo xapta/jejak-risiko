@@ -373,8 +373,8 @@ cam.position.set(p.x+1.45,2.7,p.z)
 cam.lookAt(p.x+1.45,f.watch.high?3.5:1.8,p.z-11.75*cos(yaw))
 cam.fov=Math.max(44,Math.min(89,2*Math.atan(.38/cam.aspect)*180/pi))
 }else{
-let range=4.65,X=p.x+cos(yaw)*f.offset,Z=p.z+sin(yaw)*f.offset
-for(let b=.4;b<4.7;b+=.18)if(!clearPath(X-b*sin(yaw),Z+b*cos(yaw),true)){range=Math.max(.32,b-.25);break}
+let range=window.aruna?.zoom||4.65,X=p.x+cos(yaw)*f.offset,Z=p.z+sin(yaw)*f.offset
+for(let b=.4;b<range+.04;b+=.18)if(!clearPath(X-b*sin(yaw),Z+b*cos(yaw),true)){range=Math.max(.32,b-.25);break}
 nearWall=range<1.8;cam.position.set(X-range*sin(yaw),2.19,Z+range*cos(yaw))
 let view=site?.i===7&&Math.abs(p.x+13.5)<4&&p.z>=-37&&p.z<-18?Math.max(0,cos(yaw))*Math.min(1,(p.z+37)/10):0
 cam.fov+=27*view
@@ -386,12 +386,12 @@ light.position.set(cam.position.x-29,48,cam.position.z+20);light.target.position
 light.intensity=night?.47:2.35;skyLight.intensity=night?.93:1.83
 
 for(let o of rigs.values())o.root.visible=false
-for(let a of actors)if(focus?a===focus:(!nearWall||a.i!==-1)&&Math.hypot(a.x-p.x,a.z-p.z)<27)avatar(a,t,a===focus&&say,a===focus)
+for(let a of actors)if(!(window.aruna?.enabled&&a.i===-1))if(focus?a===focus:(!nearWall||a.i!==-1)&&Math.hypot(a.x-p.x,a.z-p.z)<27)avatar(a,t,a===focus&&say,a===focus)
 for(let pin of pins.values())pin.visible=false
 if(!focus)for(let a of actors)if(a.pin&&Math.hypot(a.x-p.x,a.z-p.z)<36){
 if(!pins.has(a.i)){let pin=new T.Mesh(new T.OctahedronGeometry(.19),new T.MeshBasicMaterial());pins.set(a.i,pin);scene.add(pin)}
 let pin=pins.get(a.i);pin.visible=true;pin.position.set(a.x,(a.pose==="sit"?2.06:2.48)+.08*sin(t*3),a.z);pin.scale.setScalar(Math.max(1,Math.hypot(a.x-p.x,a.z-p.z)*.082));pin.rotation.y=t;pin.material.color.set(a.pin===2?'#deff51':'#ffac39')}
-render.render(scene,cam)}
+window.aruna?.gl(scene,cam,f,nearWall);render.render(scene,cam)}
 draw.dispose=()=>{
 scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()})
 windows.forEach(w=>w.textures.forEach(t=>t.dispose()));light.shadow.dispose();render.dispose()}
