@@ -96,12 +96,17 @@ export function cartSpot(n){
  const edge=side<2?-45.5:45.5
  return side%2?[edge,along]:[along,edge]
 }
-export function tradeFood(wallet,{n,qty,rev},zone,x,z){
- if(!Number.isInteger(n)||n<0||n>=prices.length||![1,-1].includes(qty)||rev!==wallet.rev)return false
- const [cx,cz]=cartSpot(n)
- if(zone!==3||!(Math.hypot(x-cx,z-cz)<=6.3)||wallet.bag[n]+qty<0||wallet.cash<prices[n]*qty)return false
- wallet.cash-=prices[n]*qty
- wallet.bag[n]+=qty
+export function tradeFood(wallet,{n,qty,rev,eat},zone,x,z){
+ if(!Number.isInteger(n)||n<0||n>=prices.length||rev!==wallet.rev)return false
+ if(eat===true){
+  if(qty!==0||zone<0||zone>9||wallet.bag[n]<1)return false
+  wallet.bag[n]--
+ }else{
+  const [cx,cz]=cartSpot(n)
+  if(qty!==1||zone!==3||!(Math.hypot(x-cx,z-cz)<=6.3)||wallet.cash<prices[n])return false
+  wallet.cash-=prices[n]
+  wallet.bag[n]++
+ }
  wallet.rev++
  return true
 }
