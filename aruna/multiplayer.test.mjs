@@ -60,3 +60,23 @@ for(let n=0;n<20;n++){
  assert.equal(w.bag[n],0)}
 assert.equal(w.cash,150);assert.equal(a.profile.coins,balance)
 console.log('OK · 44 shared vehicle IDs · 20 cart purchases and resales · independent wallets · replay protection')
+
+import {riders,openDeck} from './figures.js'
+import {venue,flyover} from './venues.js'
+const group=Array.from({length:12},(_,i)=>({self:i===3,o:{...a.o,name:'Rider '+i}}))
+for(const z of [0,4,9]){
+ const map=venue(z)
+ flyover(map.flights,4.55)
+ for(const b of [...map.flights,...map.fleet,...map.rail.flatMap(line=>line.cars)]){
+  for(const view of [1,2,3,4]){
+   const shot=riders(b,group,4.55,view,.55)
+   assert.equal(new Set(shot.labels.map(q=>q.slice(0,3).join())).size,12)
+   if(openDeck(b)||view===1||view===4){
+    assert(shot.boxes.length>12*14&&shot.boxes.length<1600)
+    assert(shot.boxes.every(q=>q.slice(0,6).every(Number.isFinite)))
+    assert(Object.values(shot.camera).every(Number.isFinite))
+   }
+  }
+ }
+}
+console.log('OK · all vehicles · 12 distinct seats · cabin and deck cameras')
