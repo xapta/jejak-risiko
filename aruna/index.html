@@ -525,8 +525,9 @@ btn('Mode cerita →',campaign).className='campaign'
 if(zone>=0)btn('Kembali ke '+regions[zone][3],closePanel,true)
 if(!stored)append('<p>Progres hanya tersedia selama halaman ini terbuka.</p>')}
 let watch=null
+import {openDeck} from './figures.js'
 import {prices,purse,tradeFood} from './rules.js'
-let ride=null,inside=false,vehicles=[],localFood=purse(),shopId=0
+let ride=null,rideView=1,vehicles=[],localFood=purse(),shopId=0
 try{let w=JSON.parse(localStorage.getItem('aruna.food1'));if(w?.bag?.length===20&&Number.isInteger(w.cash))localFood=w}catch{}
 function vehicleName(b){
  return b.label+(b.span?'':' · '+(vehicles.filter(q=>q.label===b.label).indexOf(b)+1))
@@ -538,10 +539,10 @@ function ridesMenu(){
 }
 function boardRide(b){
  if(!vehicles.includes(b))return
- releaseControls();closePanel();watch=null;v=0;inside=false
+ releaseControls();closePanel();watch=null;v=0;rideView=1
  ride={b,id:vehicles.indexOf(b)}
  $('rideName').textContent=vehicleName(b)
- $('cameraRide').textContent='Dari jendela'
+ cameraLabel()
  $('leaveRide').textContent=b.span?'Turun di terminal':'Turun'
  $('ticket').hidden=false;$('extra').hidden=true
  followRide()
@@ -553,7 +554,7 @@ function followRide(){
 function exitRide(){
  if(!ride)return
  const b=ride.b
- ride=null;$('ticket').hidden=true;releaseControls();v=0
+ b.cabin=false;ride=null;$('ticket').hidden=true;releaseControls();v=0
  const x=b.span?0:Math.min(52,Math.max(-52,b.x)),z=b.span?0:b.z-Math.sign(b.z)*(b.rail?5:9)
  for(let i=0;i<=16;i++)for(let j=-i;j<=i;j++)for(let sign of [-1,1]){
  let X=x+j,Z=z+sign*(i-Math.abs(j))
@@ -561,10 +562,18 @@ function exitRide(){
  p.set(X,0,Z);orient();zoneGather();return}}
  placeStart()
 }
-$('cameraRide').onclick=()=>{inside=!inside;$('cameraRide').textContent=inside?'Kamera luar':'Dari jendela'}
+function cameraLabel(){
+ $('cameraRide').textContent=(openDeck(ride.b)?['Lihat dekat','Dari depan','Kamera luar']:['Dari jendela','Kamera luar','Semua kursi','Dalam kabin'])[rideView-1]
+}
+$('cameraRide').onclick=()=>{if(ride){rideView=rideView%(openDeck(ride.b)?3:4)+1;cameraLabel()}}
 $('leaveRide').onclick=exitRide
 function rideCamera(){
- let b=ride.b,s=b.z<0?1:-1,span=b.span||Math.max(6,b.w),height=(b.y||0)+(b.span?(b.k===9?3:0):b.h*.6)
+ const inside=rideView===2||openDeck(ride.b)
+ let b=ride.b
+ b.cabin=(rideView===1||rideView===4)&&!openDeck(b)
+ let camera=window.aruna?.prepare(time,rideView)
+ if(camera)return camera
+ let s=b.z<0?1:-1,span=b.span||Math.max(6,b.w),height=(b.y||0)+(b.span?(b.k===9?3:0):b.h*.6)
  let r=inside?(b.span?b.span*.52:b.d*.5+.25):span*Math.max(1.18,1.26*innerHeight/innerWidth)
  let x=b.x,y=height+(inside?0:r*.24),z=b.z+s*r
  return {x,y,z,angle:(inside?-s:s)>0?0:pi,slope:inside?Math.min(.72,y/42):.24}
@@ -848,7 +857,7 @@ let clock=window.aruna?.clock
 if(zone===9){if(clock!=null)for(let a of site.rail)a.clock=0;timetable(site.rail,clock??dt)}
 if(zone===4){if(clock!=null)fleetClock(clock);else advanceFleet(site.fleet,ride?{x:999,z:999}:p,dt)}
 if(zone===0)flyover(site.flights,clock??time)
-if(ride)followRide()
+if(ride)followRide();else window.aruna?.prepare(time,0)
 if($('veil').hidden)radar()
 nearbyAction()
 if(zone<0)gather();else zoneGather()
