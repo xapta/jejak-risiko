@@ -1,6 +1,6 @@
 // Dimensions in metres. One scene description for WebGL and the lightweight renderer.
 export function venue(i){
-const parts=[],tiles=[],walls=[],signs=[-1,1],wood='#884927',cream='#fff0c9',brass='#dbab57',iron='#273447',sea='#369da5',red='#b7422f',teal='#246571',neon='#45e4fa'
+const seats=[],parts=[],tiles=[],walls=[],signs=[-1,1],wood='#884927',cream='#fff0c9',brass='#dbab57',iron='#273447',sea='#369da5',red='#b7422f',teal='#246571',neon='#45e4fa'
 const ground=['#abb6b6','#ba8b73','#8fa858','#d6bd96','#bcae99','#bbac96','#c88e5f','#99bc5a','#75a34b','#bac6c8'][i]
 const lane=['#ddd8c5','#d5b58f','#d9b477','#cc9568','#e7d9c2','#8a9398','#edc486','#e2bd80','#e2c496','#ebdfc9'][i]
 const sky=[['#549ccf','#ffdfaa'],['#418ed6','#fceec9'],['#5ca9be','#fbeba6'],['#51a7df','#ffedc3'],['#419cdb','#ffeabb'],['#2989bc','#cbf7f7'],['#5dadd7','#fff1cd'],['#459cd9','#fff4ce'],['#72bfe4','#ffebb5'],['#489ed1','#ffebc2']][i]
@@ -295,6 +295,9 @@ for(let a of [-17,17]){
 let [x,z]=xy(a,29.95)
 post(x,z,3.85,.16,iron);oval(x,3.96,z,.62,.75,.62,'#fff3b0')
 bar(a,30,4.39,.77,.12,.77,iron)
+for(let offset of [-1.27,1.27]){
+ const [sx,sz]=xy(a+offset,30),[nx,nz]=xy(0,-1)
+ seats.push({x:sx,z:sz,r:Math.atan2(nx,nz),h:.56})}
 bar(a,30,.47,4,.18,.73,wood);bar(a,30.29,.85,4,.64,.14,wood)
 for(let k of [-1,1])bar(a+k*1.62,30,.24,.14,.48,.57,iron)
 wall(a,30,4,.8)}
@@ -354,6 +357,7 @@ let X=x+side*6
 post(X,Z,4.6,.33,teal);solid(X,Z,.34,.34)
 box(X,4.36,Z,.36,.25,5,teal)
 box(X,4.18,Z,2.8,.09,.39,'#fff3b0')}
+for(let offset of [-1.32,0,1.32])if(Math.abs(x+offset)<58)seats.push({x:x+offset,z:Z,r:Math.PI,h:.555})
 box(x,.47,Z,4,.17,.69,teal);box(x,.85,Z+.32,4,.73,.16,teal);solid(x,Z,4,.74)
 for(let a of signs)box(x+a*1.56,.2,Z,.2,.4,.52,iron)
 }}
@@ -392,13 +396,15 @@ box(X,y+4.78,P,3.2,.12,.3,'#fff3b0')}
 if(i===9){
 for(let x of [-36,-12,12,36]){
 for(let z of [6,-28,30]){
+for(let offset of [-1.32,0,1.32])seats.push({x:x+offset,z,r:Math.PI,h:.58})
 box(x,.49,z,4,.18,.74,teal);box(x,.86,z+.33,4,.72,.13,teal)
 for(let a of signs)box(x+a*1.7,.25,z,.18,.5,.53,iron)
 solid(x,z,4,.75)}
 for(let a of signs)post(x+a*5,8,3.1,.19,iron)}
 for(let z of [7,-29,31])tile(0,z,126,.28,'#ffbf39')
 }
-return {i,parts,tiles,walls,ground,sky,kkmp,bend,fleet,zoo,rail,carts,flights}
+const skyFleet=i===0?flights:airTraffic()
+return {i,seats,skyFleet,parts,tiles,walls,ground,sky,kkmp,bend,fleet,zoo,rail,carts,flights}
 }
 function bend(z){return -14-2.35*Math.sin(.094*z)-.65*Math.sin(.18*z)}
 // River and bridge footprints are also used by navigation.
@@ -714,7 +720,7 @@ c.fillStyle='#ffffff';c.textAlign='center';c.font='bold 34px sans-serif'
 c.fillText(b.label.toUpperCase(),w/2,side&&!cab?205:36,side&&!cab?268:231)
 return a}
 
-const snacks=['Cilok','Tahu Bulat','Sate Taichan','Sate Ayam','Telur Gulung','Bakso Bakar','Pentol Kuah','Jasuke','Martabak Mini','Seblak','Cilor','Es Doger','Es Cendol','Batagor','Siomay','Kue Cubit','Sosis dan Nugget Bakar','Es Teh Jumbo','Es Jeruk Peras','Harum Manis']
+export const snacks=['Cilok','Tahu Bulat','Sate Taichan','Sate Ayam','Telur Gulung','Bakso Bakar','Pentol Kuah','Jasuke','Martabak Mini','Seblak','Cilor','Es Doger','Es Cendol','Batagor','Siomay','Kue Cubit','Sosis dan Nugget Bakar','Es Teh Jumbo','Es Jeruk Peras','Harum Manis']
 export function cartSign(q){
 const a=document.createElement('canvas');a.width=512;a.height=88
 const c=a.getContext('2d')
@@ -818,9 +824,18 @@ if(path!==0)a.y+=.3*Math.sin(t*2+phase)
 a.turn=Math.atan2(side*6*sin,dir*90*(cos-.58*Math.cos(theta*2)))
 a.state=cos<0?'Terbang':lift>0?(sin<0?'Mendekat':'Berangkat'):path===0?'Di landasan':'Melayang'
 }}
+export function overTown(site,t){
+ if(site.i===0)return flyover(site.flights,t)
+ site.skyFleet.forEach((b,j)=>{
+ const angle=t*.145+j*Math.PI/5,R=32+4*(j%2)
+ b.x=R*Math.sin(angle);b.z=R*Math.cos(angle);b.turn=-angle
+ b.y=(site.i===7?35:21)+(j%3)*3+1.2*Math.sin(2*angle)
+ b.hidden=!b.occupied&&j!==site.i
+ })
+}
 export function poseAir(flights,t,px,pz,emit){
 for(let a of flights){
-if(a.cabin)continue
+if(a.cabin||a.hidden)continue
 let co=Math.cos(a.turn),si=Math.sin(a.turn)
 for(let q of a.model){
 let {x,y,z,w,h,d,c,m}=q
