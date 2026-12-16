@@ -26,6 +26,10 @@
 <button id="run" aria-pressed="false" aria-label="Tahan untuk berlari"><svg viewBox="0 0 24 24"><circle cx="17" cy="4" r="2"/><path d="m5 10 4-4 6 2 2 5 5-1M15 8l-5 7 5 1 2 6M10 15l-4 4-5-2"/></svg>Lari</button>
 </div></div>
 <button id=extra hidden></button>
+<div id=mask hidden></div><div id=seaFade></div>
+<div id=seaHUD hidden><div id=seaTitle></div><div id=gauge hidden><i></i></div>
+<button id=reel>Tarik · E</button><span id=optics><button id=far>−</button><button id=closer>+</button></span>
+<button id=ashore>Ke dermaga</button></div>
 <button id=bag hidden>Tas</button><section id=ticket hidden><div hidden id=flight><div id=flightInfo></div><select id=destination aria-label="Terbang menuju peta"></select></div><small>PENUMPANG</small><strong id=rideName></strong><button id=cameraRide></button> <button id=leaveRide>Turun</button></section>
 <div id=veil hidden><div role=dialog aria-modal=true id=card></div></div>
 <script type=module>
@@ -50,7 +54,7 @@ const p=new T.Vector3(),beacon={position:new T.Vector3()},{sin,cos,PI:pi}=Math
 let keys={},v=0,yaw=0,time=0,prev=0,ctx=$('map').getContext('2d'),audio,focus=-1,voiceEnd=0
 function silence(){focus=-1;stopVoice();}
 function beep(freq){if(!window.AudioContext)return;audio??=new AudioContext;let a=audio.createOscillator(),g=audio.createGain();a.frequency.value=freq;a.connect(g);g.connect(audio.destination);g.gain.value=.08;g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.32);a.start();a.stop(audio.currentTime+.35)}
-function show(html){exitRide();silence();releaseControls();$('veil').hidden=false;$('card').innerHTML=html;$('card').scrollTop=0}
+function show(html){quitPort();exitRide();silence();releaseControls();$('veil').hidden=false;$('card').innerHTML=html;$('card').scrollTop=0}
 function btn(label,fn,main=false){let b=document.createElement('button');b.textContent=label;b.onclick=fn;if(main)b.className='main';$('card').append(b);return b}
 function closePanel(){silence();$("card").className="";$('veil').hidden=true}
 const briefs=[
@@ -384,7 +388,7 @@ btn('Kembali ke kota',closePanel,true)
 for(let i=0;i<64;i++){let a=actors[i+1];btn(actorName(i)+' · '+jobTitle(i)+'　'+Math.round(Math.hypot(a.x-p.x,a.z-p.z))+' m',()=>discussion(i,villageList))}
 }
 function orient(){if(!target)return;let dx=target[0]-p.x,dz=target[1]-p.z;yaw=Math.atan2(dx,-dz);v=0}
-function reset(){stand();eating=null;exitRide();releaseControls();if(zone>=0)return placeStart();hud();let [x,z]=target||[0,0];p.set(x,0,z>=48?z-12:z+12);orient()}
+function reset(){quitPort();stand();eating=null;exitRide();releaseControls();if(zone>=0)return placeStart();hud();let [x,z]=target||[0,0];p.set(x,0,z>=48?z-12:z+12);orient()}
 function resume(){hud();if(target){
 let dx=target[0]-p.x,dz=target[1]-p.z
 if(Math.hypot(dx,dz)<3)return arrive()
@@ -443,7 +447,7 @@ $('job').onclick=()=>zone>=0?visit(goal):jump();$('talk').onclick=greet;$('resid
 document.addEventListener('visibilitychange',save)
 $('map').onclick=$('menu').onclick=menu;$('reset').onclick=reset
 const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowRight:'d',ArrowLeft:'a'}[e.key]||e.key.toLowerCase())
-onkeydown=e=>{if(!$('veil').hidden)return;keys[key(e)]=1;if(key(e)==='r')reset();if(key(e)==='e')greet();if(key(e)==='m')menu();if(key(e)===' ')e.preventDefault()}
+onkeydown=e=>{if(!$('veil').hidden)return;keys[key(e)]=1;if(key(e)==='r')reset();if(port.mode&&e.key==='Escape')quitPort();else if(key(e)==='e'&&!port.mode){if(zone===5&&!$('extra').hidden)$('extra').onclick();else greet()};if(key(e)==='m')menu();if(key(e)===' ')e.preventDefault()}
 const pad=$('stick'),nub=$('nub'),held=new Map()
 let stickId=null,forward=0,turn=0,drag=null
 function centerStick(){
@@ -525,6 +529,32 @@ btn('Mode cerita →',campaign).className='campaign'
 if(zone>=0)btn('Kembali ke '+regions[zone][3],closePanel,true)
 if(!stored)append('<p>Progres hanya tersedia selama halaman ini terbuka.</p>')}
 let watch=null
+import {harbor} from './harbor.js'
+const port=harbor()
+function quitPort(){
+ if(!port.mode)return
+ const z=port.stations[port.mode-1];port.stop();releaseControls()
+ p.set(54,0,z);yaw=pi/2
+}
+function portMenu(){
+ panel('BAB VI   /   DERMAGA TIMUR','Pelabuhan Niaga','<p>Gunakan arah untuk berjalan di dek, mengemudi, atau mengarahkan teropong. Tekan Esc atau Ke dermaga untuk kembali.</p><article>'+port.fish.length+' ikan · '+port.money+' koin pelabuhan</article>')
+ grid(port.labels.map((name,i)=>[name,()=>portStart(i)]))
+ btn('Kembali',closePanel)
+}
+function portStart(i){
+ stand();eating=null;watch=null;releaseControls();closePanel()
+ p.set(i===1?58:56,0,port.stations[i]);yaw=pi/2
+ if(i===5){
+  panel('KIOS IKAN & SUVENIR','Pak Bahari','<p>'+(port.fish.length?'Saya tawar '+port.value()+' koin untuk seluruh tangkapanmu. Sepakat?':'Belum ada tangkapan. Coba memancing di ujung dermaga.')+'</p>'+port.fish.map(a=>'<article>'+a.name+' · '+a.rarity+' · '+a.kg+' kg · '+a.value+' koin</article>').join(''))
+  if(port.fish.length)btn('Jual semua ikan',()=>{let paid=port.sell();panel('TRANSAKSI SELESAI','+'+paid+' koin','<p>Saldo pelabuhan '+port.money+' koin.</p>');btn('Kembali',closePanel)},true)
+  btn('Kembali',closePanel);return}
+ port.start(i)
+}
+$('ashore').onclick=quitPort
+$('reel').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);port.hold(true)}
+$('reel').onpointerup=$('reel').onpointercancel=$('reel').onlostpointercapture=()=>port.hold(false)
+$('closer').onclick=()=>port.zoom(4);$('far').onclick=()=>port.zoom(-4)
+$('world').onwheel=e=>{if(port.mode===5)port.zoom(-Math.sign(e.deltaY)*3)}
 import {openDeck} from './figures.js'
 import {prices,purse,tradeFood} from './rules.js'
 let ride=null,rideView=1,vehicles=[],localFood=purse(),shopId=0
@@ -675,7 +705,9 @@ function nearbyAction(){
  if(total)$('bag').textContent='Tas · '+total
  if(eating)return
  if(sitting){el.hidden=false;el.textContent='Berdiri';el.onclick=stand;return}
- if(ride||watch||zone<0)return
+ if(ride||watch||zone<0||port.mode)return
+ if(zone===5)for(let [i,z] of port.stations.entries())if(Math.hypot(p.x-(i===5?52:56),p.z-z)<2.9){
+ el.hidden=false;el.textContent=interactLabel()+port.labels[i];el.onclick=()=>portStart(i);return}
  let closest=Infinity,choice
  for(let q of seats){
  const d=Math.hypot(p.x-q.x,p.z-q.z)
@@ -701,7 +733,7 @@ function stall(a,msg=''){
  grid([['Pilih gerobak',snacksTour],['Kembali ke jalan',closePanel]])
 }
 
-function rebuild(i){stand();eating=null;exitRide();
+function rebuild(i){quitPort();stand();eating=null;exitRide();
 watch=null
 if(zone===i&&draw)return
 zone=i;draw?.dispose?.();for(let a of actors){a.pin=0;a.pose=""};layout(i,regions[i]);vehicles=i===0?site.flights:i===4?site.fleet:i===9?site.rail.flatMap(a=>a.cars):[];draw=createWorld($('world'))}
@@ -772,6 +804,7 @@ stand();eating=null
 let [roman,page,title,district]=regions[zone]
 panel('BAB '+roman+'　 /　 '+district+'　 /　 HLM. '+page,title,'<p>Enam diskusi dari Buku Ajar, satu praktik dan satu uji kasus. Jawab kedua pertanyaan dengan benar untuk menuntaskan setiap diskusi.</p><small>'+score(zone)+'/8 SELESAI　·　PILIH UNTUK LANGSUNG KE LOKASI</small>')
 if(zone===7)btn('Jembatan Air Terjun · Ikuti jalur batu ke goa',()=>{track(0);closePanel();placeStart()},true)
+if(zone===5)btn('Aktivitas Pelabuhan · 6 pilihan',portMenu,true)
 if(zone!==0)btn('Terbang lintas bab · 10 wahana',flightMenu,true)
 if(vehicles.length)btn(zone===0?'Naik kendaraan · Terbang lintas bab':'Naik kendaraan · '+vehicles.length+' pilihan',zone===0?flightMenu:ridesMenu,true)
 if(zone===0)btn('Pantau Penerbangan · '+site.flights.length+' wahana',airshow,true)
@@ -926,16 +959,20 @@ return {x:width*.5,y:height*(beside?.355:.445),scale}
 let draw=null
 if(document.documentElement){
 const {social}=await import('./social.js')
-window.aruna=social({p,action,stand,exitRide,seatAt:id=>seats[id],ride:()=>ride?.id??-1,vehicle:id=>id>=20?site?.skyFleet[id-20]:vehicles[id],yaw:()=>yaw,zone:()=>zone,atlas:()=>$('card').className==='atlas',release:releaseControls,close:closePanel,maps:atlas,free:()=>$('veil').hidden,
+window.aruna=social({p,port,quitPort,action,stand,exitRide,seatAt:id=>seats[id],ride:()=>ride?.id??-1,vehicle:id=>id>=20?site?.skyFleet[id-20]:vehicles[id],yaw:()=>yaw,zone:()=>zone,atlas:()=>$('card').className==='atlas',release:releaseControls,close:closePanel,maps:atlas,free:()=>$('veil').hidden,
 controls:()=>({f:(keys.w||0)-(keys.s||0)||forward||(held.size?1:0),d:(keys.d||0)-(keys.a||0)||turn,run:held.has('run')||keys.shift})})}
 atlas()
 function frame(t){let dt=Math.min(.09,(t-prev)/1000);prev=t;time+=dt
 window.aruna?.tick(t)
 if(window.aruna?.hub||!draw||$("card").className==="atlas")return requestAnimationFrame(frame)
 if($('veil').hidden&&!window.aruna?.block){
-if(!ride&&!sitting&&!eating)movePlayer(dt)
+if(!ride&&!sitting&&!eating&&!port.mode)movePlayer(dt)
 if(zone<0)tick(dt)}
 let clock=window.aruna?.clock
+if(zone===5){
+ port.tick(clock??time,window.aruna?.block?0:dt,p,{f:(keys.w||0)-(keys.s||0)||forward||(held.size?1:0),d:(keys.d||0)-(keys.a||0)||turn,e:keys.e,zoom:(keys.q||0)-(keys.z||0)},beep)
+ $('world').style.filter=port.night?'brightness(.71) saturate(.9) hue-rotate(9deg)':''
+}else $('world').style.filter='' 
 if(zone===9){if(clock!=null)for(let a of site.rail)a.clock=0;timetable(site.rail,clock??dt)}
 if(zone===4){if(clock!=null)fleetClock(clock);else advanceFleet(site.fleet,ride?{x:999,z:999}:p,dt)}
 if(eating&&performance.now()>eating.until)eating=null
@@ -949,7 +986,7 @@ if(watch&&(watch.x!==p.x||watch.z!==p.z||watch.yaw!==yaw||focus>=0))watch=null
 let angle=yaw+($('card').className==='cinema'&&!$('veil').hidden?.18*sin(time*.32):0)
 let offset=focus<0&&target&&clearPath(p.x+.68*cos(yaw),p.z+.68*sin(yaw))?.68:0
 let portraitFrame=focus<0?null:speakerFrame(innerWidth,innerHeight,$('card').getBoundingClientRect?.()??{left:0,top:innerHeight*.37})
-draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,watch,seat:ride?rideCamera():actionCamera(),t:time,actors:watch?[]:ride||sitting||eating?actors.slice(1):actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone<0&&period()===3})
+draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,watch,port:zone===5,seat:port.mode?port.camera(p):ride?rideCamera():actionCamera(),t:time,actors:watch?[]:ride||sitting||eating||port.mode?actors.slice(1):actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone===5?port.night:zone<0&&period()===3})
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></html>
