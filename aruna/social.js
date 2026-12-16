@@ -138,16 +138,17 @@ if(m.type==='chat'&&!muted.has(m.id)){let p=peers[m.id];log(m.text,m.name+(m.to?
 if(p&&!m.to){p.bubble=m.text;p.until=Date.now()+4800}
 if(logbox.hidden)toast((m.to?'Bisik · ':'')+m.name+' · '+m.text)}
 if(m.type==='emote'&&peers[m.id]&&!muted.has(m.id)){let p=peers[m.id];p.e=m.e;p.exp=Date.now()+3500;if(m.to===me)toast(p.o.name+' menyapamu')}
+if(m.type==='busy'&&api.action()?.seat===m.seat){api.stand();toast('Tempat ini sudah terisi')}
 if(m.type==='receipt'){
  profile.food=m.food
  if(pending&&pending.rev===m.rev&&pending.n===m.n){let cb=pending.cb;pending=null;cb(m.ok)}}
 if(m.type==='state'){
 if(m.now){let diff=m.now-performance.now()-offsetMs;offsetMs+=Math.abs(diff)>500?diff:diff*.05}
 let change=R.g!==m.round.g;R=m.round
-for(let [id,zone,x,y,z,r,speed,score,falls,step,play,end,air,drop,ride=-1] of m.rows){
+for(let [id,zone,x,y,z,r,speed,score,falls,step,play,end,air,drop,ride=-1,seat=-1,food=-1,depart=0] of m.rows){
 let p=peers[id];if(!p)continue
 if(change||p.zone!==zone||dist(p,x,z)>5||p.falls!==falls)Object.assign(p,{x,y,z,r})
-Object.assign(p,{zone,ride,X:x,Y:y,Z:z,R:r,m:speed,score,falls,step,play,end,air,drop})}
+Object.assign(p,{zone,ride,seat,food,depart,X:x,Y:y,Z:z,R:r,m:speed,score,falls,step,play,end,air,drop})}
 if(change){look=0;tools()}
 if(!rank.hidden&&Date.now()-ts>700){ts=Date.now();board()}
 }}
@@ -156,7 +157,7 @@ profile=read('profile',profile)
 function back(){
 hub=false;canvas.hidden=live.hidden=true;document.body.classList.remove('inPlaza');close();hideTags();api.maps();tools()}
 function enterHub(){
-api.exitRide()
+api.stand();api.exitRide()
 api.close();api.release();hub=true;canvas.hidden=live.hidden=false;look=0;portal=-1
 document.body.classList.add('inPlaza');tools()}
 function start(g){
@@ -182,7 +183,7 @@ btn(dock,'Orang '+Object.keys(peers).length,people)
 btn(dock,'Skor',()=>{close();logbox.hidden=true;rank.hidden=!rank.hidden;if(!rank.hidden)board()})
 btn(dock,'Emote',gestures)}
 tools()
-setInterval(()=>{if(online&&document.hidden)send({type:'input',ride:api.ride(),dx:0,dz:0,r:my?.r||0,x:api.p.x,z:api.p.z})},10000)
+setInterval(()=>{if(online&&document.hidden)send({type:'input',ride:api.ride(),seat:api.action()?.seat??-1,dx:0,dz:0,r:my?.r||0,x:api.p.x,z:api.p.z})},10000)
 function hideTags(){for(let tag of tags)tag.hidden=true}
 function label(project,x,y,z,text,p,click){
 let [u,v,d]=project(x,y,z)
@@ -202,6 +203,7 @@ function prepare(t,view){
   if(p!==self&&p.zone!==api.zone())continue
   const b=api.vehicle(p===self?api.ride():p.ride)
   if(!b)continue
+  if(b.span)b.hidden=false
   if(!groups.has(b))groups.set(b,[])
   groups.get(b).push({o:p.o,self:p===self,peer:p,id:p.id})
  }
@@ -216,9 +218,19 @@ function prepare(t,view){
  return camera
 }
 const add=(...a)=>boxes.push(a)
+function actFigure(q,a,t){
+ const s=api.seatAt(a.seat)
+ const actor={...q,r:s?.r??a.r,m:0,air:false,e:s?'sit':'',seat:!!s,food:a.food,y:s?s.h-.115:0,x:s?.x??q.x,z:s?.z??q.z}
+ figure(add,actor,t)
+ return actor
+}
 function collect(t,skip=false){
 boxes=[];visible=[];labels=[];hits=[]
-if(!hub){boxes.push(...passengers);labels.push(...passengerTags)}
+if(!hub){
+ boxes.push(...passengers);labels.push(...passengerTags)
+ const a=api.action()
+ if(a&&(!online||!my))actFigure({o:outfit,x:api.p.x,z:api.p.z},a,t)
+}
 if(!online||!my)return
 let g=hub&&my.play?R.g:0
 if(hub){stage(add,g,R,t,my.drop)
@@ -232,7 +244,12 @@ for(let p of Object.values(peers)){
 if(p.zone!==currentZone||hub&&p.play!==my.play||p===my&&skip||!hub&&p!==my&&!(p.ride>=0)&&Math.hypot(p.x-api.p.x,p.z-api.p.z)>35)continue
 if(!hub){
  const id=p===my?api.ride():p.ride,b=api.vehicle(id)
- if(b)continue}
+ if(b)continue
+ const a=p===my?api.action():p.seat>=0||p.food>=0?p:null
+ if(a){
+ const q=actFigure(p===my?{...p,x:api.p.x,z:api.p.z}:p,a,t)
+ labels.push([q.x,2.28,q.z,p.o.name,p]);visible.push([q,p]);continue
+ }}
 if(p.exp<Date.now()||p.m&&p.e==='sit')p.e=''
 let q=p===my&&!hub?{...p,x:api.p.x,z:api.p.z,y:up,air:up>0,r:Math.PI-api.yaw()}:p
 figure(add,q,t,R.champ===p.id)
@@ -276,7 +293,7 @@ let lastTick=performance.now(),hudTime=0
 function tick(now){
 let dt=Math.min(.1,(now-lastTick)/1000);lastTick=now
 let active=hub||api.zone()>=0&&api.free()
-dock.hidden=!active;$('leap').hidden=!online||!active||api.ride()>=0
+dock.hidden=!active;$('leap').hidden=!online||!active||api.ride()>=0||!!api.action()
 if(!active){hideTags();logbox.hidden=rank.hidden=true;hits=[]}
 if(!sheet.hidden&&(editing||viewing)){
 preview??=viewport(pic);let parts=[];figure((...v)=>parts.push(v),{x:0,y:0,z:0,r:Math.sin(now*.001)*1.55,o:draft,m:0,air:false},now*.001,false)
@@ -293,7 +310,7 @@ if(!active||!sheet.hidden||document.activeElement.tagName==='INPUT')f=d=0
 if(!hub){vy-=20*dt;up=Math.max(0,up+vy*dt);if(!up)vy=0}
 if(now-last>60||jump){
 let dx=d*Math.cos(look)+f*Math.sin(look),dz=d*Math.sin(look)-f*Math.cos(look)
-send(hub?{type:'input',dx,dz,r:f||d?Math.atan2(dx,dz):my?.R||0,j:jump,run}:{type:'input',ride:api.ride(),x:api.p.x,y:up,z:api.p.z,r:Math.PI-api.yaw(),m:f?run?2:1:0})
+send(hub?{type:'input',dx,dz,r:f||d?Math.atan2(dx,dz):my?.R||0,j:jump,run}:{type:'input',ride:api.ride(),seat:api.action()?.seat??-1,x:api.p.x,y:up,z:api.p.z,r:api.action()?.r??Math.PI-api.yaw(),m:f?run?2:1:0})
 jump=false;last=now}
 if(hub&&my){
 view??=viewport(canvas);collect(now*.001)
@@ -302,13 +319,14 @@ let project=view(boxes,my.x,1.06+my.y*.55,my.z,look,high?zoom+2:zoom,high?Math.m
 if(project)mark(project)
 if(now-hudTime>140){hudTime=now;hud()}}}
 const apiView={prepare,
+ get departure(){return online&&my?.zone===api.zone()&&my.ride===api.ride()&&my.depart?my.depart/1000:null},taken:id=>online&&Object.values(peers).some(q=>q!==my&&q.zone===api.zone()&&q.seat===id),
  get clock(){return online&&offsetMs?(performance.now()+offsetMs)/1000:null},
  get wallet(){return online?profile.food:null},
  trade(m,cb){
  if(!online||ws?.readyState!==1)return cb(false)
  pending={...m,cb}
  send({type:'zone',z:api.zone()})
- send({type:'input',x:api.p.x,z:api.p.z,r:Math.PI-api.yaw()})
+ send({type:'input',seat:api.action()?.seat??-1,x:api.p.x,z:api.p.z,r:api.action()?.r??Math.PI-api.yaw()})
  send({type:'food',...m})
  setTimeout(()=>{if(pending?.cb===cb){pending=null;cb(false)}},5000)},
  get hub(){return hub},get block(){return !sheet.hidden},get enabled(){return !!(online&&my&&!hub&&api.zone()>=0)},get zoom(){return online?api.zoom:0},tick,customize,solo:disconnect,
