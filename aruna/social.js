@@ -2,6 +2,7 @@ import {figure,viewport,batch,stage,software} from './figures.js'
 import {names,titles,games,costs,clamp,portals,dist} from './rules.js'
 import * as T from './three.module.min.js'
 export function social(api){
+let offsetMs=0,pending
 const $=id=>document.getElementById(id)
 let hub=false,ws,online=false,joining=false,me,room='ARUNA',profile={owns:[],badges:[],high:0,wins:0,coins:0},peers={},R={g:0,t:0},my,editing=false,viewing=false,view,preview,look=0,pitch=.49,zoom=8,jump=false,up=0,vy=0,last=0,ts=0,tagIndex=0,tags=[],muted=new Set(),whisper='',currentZone=-2,showBoard=false,drag,portal=-1
 const base={skin:'#c88456',shirt:'#eb6b39',pants:'#244469',shoes:'#112034',hair:1,face:0,back:1,trail:1,badge:0,name:'Ahmad'}
@@ -137,12 +138,16 @@ if(m.type==='chat'&&!muted.has(m.id)){let p=peers[m.id];log(m.text,m.name+(m.to?
 if(p&&!m.to){p.bubble=m.text;p.until=Date.now()+4800}
 if(logbox.hidden)toast((m.to?'Bisik · ':'')+m.name+' · '+m.text)}
 if(m.type==='emote'&&peers[m.id]&&!muted.has(m.id)){let p=peers[m.id];p.e=m.e;p.exp=Date.now()+3500;if(m.to===me)toast(p.o.name+' menyapamu')}
+if(m.type==='receipt'){
+ profile.food=m.food
+ if(pending&&pending.rev===m.rev&&pending.n===m.n){let cb=pending.cb;pending=null;cb(m.ok)}}
 if(m.type==='state'){
+if(m.now){let diff=m.now-performance.now()-offsetMs;offsetMs+=Math.abs(diff)>500?diff:diff*.05}
 let change=R.g!==m.round.g;R=m.round
-for(let [id,zone,x,y,z,r,speed,score,falls,step,play,end,air,drop] of m.rows){
+for(let [id,zone,x,y,z,r,speed,score,falls,step,play,end,air,drop,ride=-1] of m.rows){
 let p=peers[id];if(!p)continue
 if(change||p.zone!==zone||dist(p,x,z)>5||p.falls!==falls)Object.assign(p,{x,y,z,r})
-Object.assign(p,{zone,X:x,Y:y,Z:z,R:r,m:speed,score,falls,step,play,end,air,drop})}
+Object.assign(p,{zone,ride,X:x,Y:y,Z:z,R:r,m:speed,score,falls,step,play,end,air,drop})}
 if(change){look=0;tools()}
 if(!rank.hidden&&Date.now()-ts>700){ts=Date.now();board()}
 }}
@@ -151,6 +156,7 @@ profile=read('profile',profile)
 function back(){
 hub=false;canvas.hidden=live.hidden=true;document.body.classList.remove('inPlaza');close();hideTags();api.maps();tools()}
 function enterHub(){
+api.exitRide()
 api.close();api.release();hub=true;canvas.hidden=live.hidden=false;look=0;portal=-1
 document.body.classList.add('inPlaza');tools()}
 function start(g){
@@ -176,7 +182,7 @@ btn(dock,'Orang '+Object.keys(peers).length,people)
 btn(dock,'Skor',()=>{close();logbox.hidden=true;rank.hidden=!rank.hidden;if(!rank.hidden)board()})
 btn(dock,'Emote',gestures)}
 tools()
-setInterval(()=>{if(online&&document.hidden)send({type:'input',dx:0,dz:0,r:my?.r||0,x:api.p.x,z:api.p.z})},10000)
+setInterval(()=>{if(online&&document.hidden)send({type:'input',ride:api.ride(),dx:0,dz:0,r:my?.r||0,x:api.p.x,z:api.p.z})},10000)
 function hideTags(){for(let tag of tags)tag.hidden=true}
 function label(project,x,y,z,text,p,click){
 let [u,v,d]=project(x,y,z)
@@ -201,7 +207,13 @@ figure(add,q,t,i===0&&!!R.champ);labels.push([q.x,q.y+2.45,-5,'#'+(i+1)+' '+p.o.
 portals.forEach((x,i)=>labels.push([x,3.45,-11,games[i+1],null,()=>start(i+1)]))
 }}
 for(let p of Object.values(peers)){
-if(p.zone!==currentZone||hub&&p.play!==my.play||p===my&&skip||!hub&&p!==my&&Math.hypot(p.x-api.p.x,p.z-api.p.z)>35)continue
+if(p.zone!==currentZone||hub&&p.play!==my.play||p===my&&skip||!hub&&p!==my&&!(p.ride>=0)&&Math.hypot(p.x-api.p.x,p.z-api.p.z)>35)continue
+if(!hub){
+ const id=p===my?api.ride():p.ride,b=api.vehicle(id)
+ if(b){
+ let seats=Object.values(peers).filter(q=>q!==p&&q.zone===currentZone&&q.ride===id&&q.id<p.id).length
+ labels.push([b.x,(b.y||0)+(b.h||b.span*.29)+.6+seats*.75,b.z,'▸ '+p.o.name,p])
+ continue}}
 if(p.exp<Date.now()||p.m&&p.e==='sit')p.e=''
 let q=p===my&&!hub?{...p,x:api.p.x,z:api.p.z,y:up,air:up>0,r:Math.PI-api.yaw()}:p
 figure(add,q,t,R.champ===p.id)
@@ -245,7 +257,7 @@ let lastTick=performance.now(),hudTime=0
 function tick(now){
 let dt=Math.min(.1,(now-lastTick)/1000);lastTick=now
 let active=hub||api.zone()>=0&&api.free()
-dock.hidden=!active;$('leap').hidden=!online||!active
+dock.hidden=!active;$('leap').hidden=!online||!active||api.ride()>=0
 if(!active){hideTags();logbox.hidden=rank.hidden=true;hits=[]}
 if(!sheet.hidden&&(editing||viewing)){
 preview??=viewport(pic);let parts=[];figure((...v)=>parts.push(v),{x:0,y:0,z:0,r:Math.sin(now*.001)*1.55,o:draft,m:0,air:false},now*.001,false)
@@ -262,7 +274,7 @@ if(!active||!sheet.hidden||document.activeElement.tagName==='INPUT')f=d=0
 if(!hub){vy-=20*dt;up=Math.max(0,up+vy*dt);if(!up)vy=0}
 if(now-last>60||jump){
 let dx=d*Math.cos(look)+f*Math.sin(look),dz=d*Math.sin(look)-f*Math.cos(look)
-send(hub?{type:'input',dx,dz,r:f||d?Math.atan2(dx,dz):my?.R||0,j:jump,run}:{type:'input',x:api.p.x,y:up,z:api.p.z,r:Math.PI-api.yaw(),m:f?run?2:1:0})
+send(hub?{type:'input',dx,dz,r:f||d?Math.atan2(dx,dz):my?.R||0,j:jump,run}:{type:'input',ride:api.ride(),x:api.p.x,y:up,z:api.p.z,r:Math.PI-api.yaw(),m:f?run?2:1:0})
 jump=false;last=now}
 if(hub&&my){
 view??=viewport(canvas);collect(now*.001)
@@ -270,7 +282,17 @@ let g=my.play?R.g:0,high=g===3||g===4
 let project=view(boxes,my.x,1.06+my.y*.55,my.z,look,high?zoom+2:zoom,high?Math.min(1.34,pitch+.47):pitch)
 if(project)mark(project)
 if(now-hudTime>140){hudTime=now;hud()}}}
-const apiView={get hub(){return hub},get block(){return !sheet.hidden},get enabled(){return !!(online&&my&&!hub&&api.zone()>=0)},get zoom(){return online?api.zoom:0},tick,customize,solo:disconnect,
+const apiView={
+ get clock(){return online&&offsetMs?(performance.now()+offsetMs)/1000:null},
+ get wallet(){return online?profile.food:null},
+ trade(m,cb){
+ if(!online||ws?.readyState!==1)return cb(false)
+ pending={...m,cb}
+ send({type:'zone',z:api.zone()})
+ send({type:'input',x:api.p.x,z:api.p.z,r:Math.PI-api.yaw()})
+ send({type:'food',...m})
+ setTimeout(()=>{if(pending?.cb===cb){pending=null;cb(false)}},5000)},
+ get hub(){return hub},get block(){return !sheet.hidden},get enabled(){return !!(online&&my&&!hub&&api.zone()>=0)},get zoom(){return online?api.zoom:0},tick,customize,solo:disconnect,
 gl(scene,cam,f,skip){
 if(!this.enabled||f.focus||f.watch){if(scene.userData.social)batch(scene,[]);hideTags();return}
 scene.userData.social=true;collect(f.t,skip);batch(scene,boxes);cam.updateMatrixWorld()
