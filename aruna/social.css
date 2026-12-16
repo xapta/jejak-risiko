@@ -70,3 +70,10 @@ body.inPlaza #extra,body:has(#sheet:not([hidden])) :is(#ticket,#extra),#ticket[h
 @media(max-width:800px) and (min-height:511px){
 #extra{bottom:calc(clamp(116px,min(35vw,32dvh),156px) + max(30px,env(safe-area-inset-bottom)) + 64px);width:max-content;max-width:68vw}
 }
+#bag{position:fixed;left:12px;bottom:43%;z-index:3;font:bold 14px system-ui;border-radius:24px;background:#122c47ed;border:1px solid #ffd78e;color:#ffe198;padding:12px 15px}
+body:has(#veil:not([hidden])) #bag,body.inPlaza #bag,body:has(#sheet:not([hidden])) #bag,#bag[hidden],#flight[hidden]{display:none!important}
+#flight{padding-bottom:5px;font-size:13px;color:#9af4df}
+#destination{margin:7px auto;background:#162f46;color:white;padding:9px;border-radius:10px;border:1px solid #74b5ca;width:100%;font-size:15px}
+#ticket:has(#flight:not([hidden])){padding:9px;width:min(360px,91vw)}
+#ticket:has(#flight:not([hidden])) small{display:none}
+@media(max-height:510px){#ticket:has(#flight:not([hidden])){left:9px;transform:none;width:245px;bottom:8px}#ticket #rideName{font-size:13px}#ticket button{padding:5px;font-size:12px}}
