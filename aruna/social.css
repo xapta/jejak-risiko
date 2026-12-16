@@ -1,0 +1,55 @@
+#joinCity{background:linear-gradient(110deg,#134453,#21505b);border:1px solid #5ee0c7;color:#a7ffeb;display:flex!important;align-items:center;justify-content:space-between;gap:12px;margin:12px 0!important}
+#joinCity span{color:white;font-size:13px}
+#plaza{position:fixed;inset:0;width:100vw;height:100dvh;touch-action:none;background:linear-gradient(#5bafe6,#ffdfad 68%,#a5e3f7);z-index:4}
+#social{font-family:system-ui,sans-serif;position:fixed;inset:0;z-index:8;pointer-events:none;color:#edf7ff;--aqua:#77efda}
+#social :is(button,input,select,textarea,.window){pointer-events:auto}
+#social :is(button,input,select){font:600 14px/1.25 system-ui;padding:10px 12px;border-radius:13px;background:#18314a;color:#eff9ff;border:1px solid #ffffff29;min-height:41px;max-width:100%}
+#social button:hover,#social button:focus-visible,#social .chosen{border-color:var(--aqua);color:var(--aqua);background:#155157}
+#social button.primary{background:#79f2d5;color:#092333}
+#social .row{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0}
+#social .window,#live,#pop{border:1px solid #90ffe545;border-radius:19px;background:linear-gradient(140deg,#142f47fa,#071827fc);box-shadow:0 14px 45px #03111e45;padding:16px}
+#sheet{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(500px,95vw);max-height:94dvh;overflow:auto;overscroll-behavior:contain}
+#social h2{font-size:22px;margin:0 0 9px;letter-spacing:-.5px}
+#social .muted,#social p{font-size:13px;color:#b9d0e4;line-height:1.5;margin:6px 0}
+#social .eyebrow{color:var(--aqua);font:bold 12px monospace;letter-spacing:1px;margin:4px 0 7px}
+#social .close{float:right;padding:5px 12px;font-size:20px}
+#preview{width:100%;height:clamp(108px,23dvh,205px);border-radius:16px;background:radial-gradient(ellipse at bottom,#2d757d,#0a1c30);display:block}
+#social label{font-size:12px;display:grid;gap:4px;color:#c8e0ee;flex:1;min-width:85px}
+#social label input{width:100%;min-width:0}
+#social input[type=color]{padding:3px}
+#social .slots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#social select{width:100%;min-width:0;padding:8px}
+#social .dock{position:absolute;right:12px;bottom:14px;display:flex;flex-wrap:wrap;justify-content:end;gap:5px;max-width:95vw}
+#social .dock button,#social #leap{background:#0c243bec;color:#bcfff2;box-shadow:0 3px 12px #06112629}
+#social #leap{position:absolute;bottom:14px;left:16%;border-radius:25px}
+#live{position:absolute;top:12px;left:12px;max-width:min(540px,94%);padding:12px;font-size:14px}
+#logbox,#rankbox{position:absolute;width:min(340px,94vw);max-height:54dvh;overflow:auto;bottom:70px;right:12px}
+#social #log{max-height:29dvh;overflow:auto;overflow-wrap:anywhere;font-size:14px;user-select:text}
+#log div{margin:8px 0}
+#social #log b{color:var(--aqua)}
+#social #pop{position:absolute;bottom:23%;left:50%;transform:translateX(-50%);width:max-content;max-width:88%;text-align:center;padding:9px 15px;font-size:14px}
+#social .tag{position:absolute;transform:translate(-50%,-100%);font:700 12px system-ui;color:white;min-height:0;border:0;background:#0c203acf;padding:4px 9px;white-space:nowrap;border-radius:8px}
+#social .tag span{background:white;color:#132a42;position:absolute;bottom:110%;left:50%;transform:translateX(-50%);padding:7px 11px;white-space:normal;overflow-wrap:anywhere;width:max-content;max-width:165px;border-radius:12px}
+#social .tag.mine{pointer-events:none;color:#98ffdd}
+#social .tag.portal{color:#ffeca6}
+#social .person{width:100%;display:flex;justify-content:space-between;margin:4px 0;gap:8px}
+#social form{display:flex;gap:5px}
+#social form input{min-width:0;flex:1}
+body.inPlaza #pad{z-index:6}
+body.inPlaza :is(header,footer,#job,#tip,#talk,#hint,#weather){visibility:hidden}
+body:has(#sheet:not([hidden])) #pad{visibility:hidden}
+@media(pointer:coarse),(max-width:800px){
+#social .dock{bottom:auto;top:calc(165px + env(safe-area-inset-top));right:7px;flex-direction:column;gap:4px}
+#social .dock button{font-size:12px;min-height:36px;padding:7px}
+#social #leap{left:auto;right:12px;bottom:calc(clamp(116px,min(35vw,32dvh),156px) + 9px)}
+#logbox,#rankbox{bottom:28%;max-height:46dvh}
+#live{font-size:12px}
+#social .tag{font-size:10px}
+}
+@media(max-height:500px){#social .dock{top:5px;max-width:54%;flex-direction:row}#live{max-width:41%}#social #leap{right:12px;bottom:40%}}
+#social .guest{display:flex;align-items:center;gap:8px}
+#social .guest input{width:18px;height:18px;min-height:0;accent-color:#56eed2}
+#social #sheet{scrollbar-width:thin}
+#social .row button{padding:9px 10px}
+#social .row>div button{font-size:12px}
+#social #tags .tag{max-width:180px}
