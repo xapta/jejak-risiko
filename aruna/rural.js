@@ -189,13 +189,12 @@ let b=pt(a.x,a.z)
 if(b[1]>1){
 let [u,v]=proj(b,0)
 oval(u,v,.32*a.span*F/b[1],.09*a.span*F/b[1],'#1c34452b')}}
-let animate=site.flights.length?poseAir:poseZoo
-if(site.zoo.length||site.flights.length)animate(site.flights.length?site.flights:site.zoo,t,X,Z,(x,y,z,w,h,d,color,turn)=>{
+for(let [animate,models] of [[poseAir,site.skyFleet],[poseZoo,site.zoo]])animate(models,t,X,Z,(x,y,z,w,h,d,color,turn)=>{
 let b=pt(x,z),depth=b[1]
 if(depth<.5||Math.abs(b[0])>depth*W/(2*F)+2)return
 let [u,v]=proj(b,y),s=F/depth,ct=cos(turn)*U+sin(turn)*V,st=sin(turn)*U-cos(turn)*V
 let r=s*Math.hypot(w*ct,d*st),rh=h*s,tilt=0
-if(site.flights.length){
+if(animate===poseAir){
  // Project the three radii to screen space, including foreshortening on the rug.
  const k=b[0]/depth,l=(eye-y)/depth
  const ax=w*(ct+k*st),ay=w*l*st,bx=d*(k*ct-st),by=d*l*ct
@@ -273,7 +272,7 @@ oval(0,0,51,7,'#16231550')
 let pose=a.pose,seat=pose==='sit',read=pose==='read',chat=pose==='chat',sell=pose==='sell',wave=pose==='wave',beat=sin(3*t+i)
 if(seat){
 for(let j of [-1,1])line(j*57,-40,j*57,-3,7,'#26394b')
-for(let n of [43,65,82])line(-76,-n,76,-n,13,'#ac6336')}
+for(let n of [43,65,82])line(-143,-n,143,-n,13,'#ac6336')}
 c.translate(0,(seat?36:0)-2*sin(2*t+i)-4*abs(s))
 if(!seat)for(let j of [-1,1]){let xx=j*13,h=j*s*16;line(xx,-86,xx-h*.4,-47+h*.42,21,'#28363b');line(xx-h*.4,-47+h*.42,xx,-11+Math.min(0,h),17,'#334044');oval(xx,-7+Math.min(0,h),10,6,'#291f19')}
 if(scarf&&!seat)poly([[-22,-112],[22,-112],[34,-42],[-34,-42]],'#513d44')
