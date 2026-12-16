@@ -101,6 +101,7 @@ c.drawImage(image,image.width*start,0,width,image.height,px,Y+(eye-h)*k,2.5,h*k+
 }
 const skins=new Map(),signboard=[0,4,9].includes(site?.i)?terminalSign(site.i===9,site.i===0):null
 function drawBus(list,b){
+if(b.cabin)return
 let {x,z,w,d,h,dir}=b,r=h*.137
 if(pt(x,z)[1]<-w/2)return
 if(!b.rail)floor(x,z,w*.52,d*.59,'#15243950')
@@ -193,11 +194,20 @@ if(site.zoo.length||site.flights.length)animate(site.flights.length?site.flights
 let b=pt(x,z),depth=b[1]
 if(depth<.5||Math.abs(b[0])>depth*W/(2*F)+2)return
 let [u,v]=proj(b,y),s=F/depth,ct=cos(turn)*U+sin(turn)*V,st=sin(turn)*U-cos(turn)*V
-let r=s*Math.hypot(w*ct,d*st),rh=h*s
+let r=s*Math.hypot(w*ct,d*st),rh=h*s,tilt=0
+if(site.flights.length){
+ // Project the three radii to screen space, including foreshortening on the rug.
+ const k=b[0]/depth,l=(eye-y)/depth
+ const ax=w*(ct+k*st),ay=w*l*st,bx=d*(k*ct-st),by=d*l*ct
+ const xx=ax*ax+bx*bx,yy=ay*ay+by*by+h*h,xy=ax*ay+bx*by
+ const spread=Math.hypot(xx-yy,2*xy)
+ r=s*Math.sqrt((xx+yy+spread)*.5);rh=s*Math.sqrt(Math.max(0,(xx+yy-spread)*.5))
+ tilt=Math.atan2(2*xy,xx-yy)*.5
+}
 if(r<.7)return
 list.push([depth-.45*Math.hypot(w*st,d*ct),()=>{
-oval(u,v,r,rh,color)
-if(r>6)oval(u-r*.16,v-rh*.24,r*.69,rh*.61,'#ffffff16')}])})
+oval(u,v,r,rh,color,tilt)
+if(r>6)oval(u,v-rh*.24,r*.69,rh*.61,'#ffffff16',tilt)}])})
 for(let b of site.fleet)drawBus(list,b)
 for(let line of site.rail)for(let car of line.cars)drawBus(list,car)
 for(let q of site.rail.length?site.parts.concat(...site.rail.map(a=>a.details)):site.parts){
