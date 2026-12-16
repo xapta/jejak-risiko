@@ -119,7 +119,7 @@ mesh.setMatrixAt(mesh.count,temp.matrix);mesh.setColorAt(mesh.count++,color.set(
 mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
 }
 export function software(ctx,list,project,boxes){
-for(let [x,y,z,w,h,d,c,r=0,a=0,b=0] of boxes){
+for(let [x,y,z,w,h,d,c,r=0,a=0,b=0,paintBehind=0] of boxes){
 let center=project(x,y,z)
 if(center[2]<-Math.max(w,h,d)||center[2]>68)continue
 temp.rotation.set(a,r,b,'YXZ')
@@ -134,6 +134,7 @@ if(A[2]>.1)q.push(A)
 if((A[2]>.1)!==(B[2]>.1))q.push(project(...u.map((n,k)=>n+(w[k]-n)*(.1-A[2])/(B[2]-A[2]))))}
 if(q.length<3)continue
 let depth=q.reduce((s,p)=>s+p[2],0)/q.length
+depth+=paintBehind
 if(Math.max(w,d)>10)depth+=60-y*14
 list.push([depth,()=>{ctx.fillStyle=c;ctx.beginPath();for(let p of q)ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill();if(j!==2){ctx.fillStyle=j>3?'#00153838':'#00153819';ctx.fill()}}])}
 }}
@@ -162,7 +163,7 @@ export function riders(b,people,t,view,aspect){
  const boxes=[],labels=[],deck=openDeck(b),cabin=(view===1||view===4)&&!deck
  const turn=b.turn??(b.dir<0?PI:0),ca=cos(turn),sa=sin(turn)
  const point=(u,v,w)=>[b.x+ca*u-sa*w,(b.y||0)+v,b.z+sa*u+ca*w]
- const part=(u,v,w,l,h,d,c,r=0)=>boxes.push([...point(u,v,w),l,h,d,c,r-turn])
+ const part=(u,v,w,l,h,d,c,paintBehind=0)=>boxes.push([...point(u,v,w),l,h,d,c,-turn,0,0,paintBehind])
  const rug=deck&&b.k===10,coach=deck&&b.k===11,ship=deck&&b.k===9
  const ufo=b.span&&b.k===8,airship=b.span&&b.k===3
  const y=b.span?(airship?-3:ufo?1.36:0):b.h*.57
@@ -177,8 +178,8 @@ export function riders(b,people,t,view,aspect){
   const length=count+4
   for(let i=0;i<length;i++){
    const u=(i-(length-1)*.5)*spacing
-   part(u,y-1.18,.6,spacing+.01,.14,4.25,trim)
-   part(u,y+1.34,.6,spacing+.01,.15,4.25,trim)
+   part(u,y-1.18,.6,spacing+.01,.14,4.25,trim,3)
+   part(u,y+1.34,.6,spacing+.01,.15,4.25,trim,3)
    part(u,y+1.23,-.82,spacing,.065,.12,ufo?accent:'#fff5cf')
    part(u,y-.66,-1.22,spacing,.98,.18,trim)
    part(u,y+1.14,-1.22,spacing,.24,.18,trim)
