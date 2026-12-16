@@ -87,12 +87,19 @@ if(g===1&&kind==='flag'){add(x-1.89,1,z,.09,2,.09,snow);add(x-1.49,1.73,z,.81,.4
 if(g===3&&i===R.lit&&i)add(x,.74,z,.61,.61,.61,colors[i-1],t,t)
 })
 if(g===2)relics.forEach(([x,z,h],i)=>{
-if(h)slab(x,z,2.8,2.8,stone,h)
+if(h){slab(x,z,2.8,2.8,stone,h)
+add(x,.42,z,2.7,.85,2.7,'#425c88')
+for(let j of [-1,1])add(x+j*1.19,.56,z,.12,1.12,2.75,gold)}
+if(i>=8&&i<16){
+for(let j of [-1,1]){add(x+j*1.54,.77,z,.36,1.54,1,'#386077')
+add(x+j*1.54,1.6,z,.57,.22,1.14,mint)}
+add(x,2.01,z,3.45,.32,.9,stone)}
 if(R.taken?.[i]>time)return
 add(x,h+.83+.13*sin(3*t+i),z,.54,.73,.54,h?gold:'#89fffa',2*t,.76,.33)
 add(x,h+1.45,z,.12,.12,.12,snow,t)})
 if(g===4){let [x,z,r]=safe(time)
 for(let i=0;i<36;i++){let a=PI*i/18;add(x+r*sin(a),.14,z+r*cos(a),r*.19,.24,.19,mint,a)}
+for(let i=0;i<12;i++){let a=i*PI/6+time*.42;add(x+(r-.24)*sin(a),.2,z+(r-.24)*cos(a),.31,.16,.34,gold,a)}
 add(x,.08,z,1,.08,1,gold,time)}
 }
 // One instanced batch for the whole room. Software fallback projects the same 3D geometry.
