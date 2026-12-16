@@ -22,15 +22,31 @@ box(i*.177,.65-.28*cos(swing),-.28*sin(swing),.304,.57,.33,o.pants,swing)
 box(i*.177,.65-.555*cos(swing),.05-.555*sin(swing),.32,.18,.43,o.shoes,swing)}
 let a=arm==='cheer'||air?i*2.43:arm==='wave'&&i===-1?-2.55+.5*sin(11*t):dance?i*(1.3+.65*sin(t*6)):i*.09
 let b=air?0:-walk*i
-box(i*.46+.216*sin(a),1.27-.216*cos(a),-.216*sin(b),.225,.49,.37,o.shirt,b,a)
-box(i*.46+.48*sin(a),1.27-.48*cos(a)*cos(b),-.48*sin(b),.22,.235,.31,o.skin,b,a)
+if(i===1&&p.food>=0){
+ const n=p.food,drink=[11,12,17,18].includes(n),bite=(1-Math.cos(t*4.3))*.5
+ const u=.48-.42*bite,v=.91+.46*bite,w=.49+.13*Math.sin(bite*PI)
+ box(.45,1.08,.12,.23,.45,.29,o.shirt,-.62)
+ box((u+.45)/2,(v+.96)/2,(w+.22)/2,.19,.2,.42,o.skin,-Math.atan2(v-.96,w-.22))
+ box(u,v,w,.22,.2,.21,o.skin)
+ if(drink){
+ box(u,v+.05,w-.09,.22,.32,.21,['#f99bbf','#6bd19e','#b96620','#ffae27'][[11,12,17,18].indexOf(n)])
+ box(u,v+.21,w-.09,.25,.045,.24,white);box(u,v+.27,w-.13,.025,.15,.025,'#ef5350',-.48)
+ }else if([0,2,3,4,5,10,16].includes(n)){
+ box(u,v+.06,w-.1,.024,.44,.024,'#e5c781')
+ for(let j=0;j<3;j++)box(u,v+.09+j*.065,w-.1,.145,.09,.15,n===4?'#ffcb38':n===0?'#f2cc8a':j%2?'#8d3918':'#c4632a')
+ }else{
+ box(u,v+.07,w-.08,.31,.13,.25,n===19?'#ff90c7':white)
+ for(let j=-1;j<=1;j++)box(u+j*.08,v+.17,w-.08,.11,.1,.18,n===19?'#ffc5de':n===7?'#ffc825':j===0?'#e69126':'#c35825')}
+ }else{
+ box(i*.46+.216*sin(a),1.27-.216*cos(a),-.216*sin(b),.225,.49,.37,o.shirt,b,a)
+box(i*.46+.48*sin(a),1.27-.48*cos(a)*cos(b),-.48*sin(b),.22,.235,.31,o.skin,b,a)}
 box(i*.126,1.67,.275,o.face===1?.232:.054,o.face===2?.026:.091,.048,ink,0,o.face===2?i*.34:0)
 if(o.face===1)box(i*.13,1.695,.304,.124,.022,.016,'#6de8ff')
 if(o.hair===2)box(i*.32,1.68,0,.13,.29,.27,'#52e9ca')
 if(o.back===2)for(let j=0;j<5;j++)box(i*(.52+j*.125),1.03+j*.093,-.29,.165,.87-j*.1,.14,j%2?white:'#a1ecff',0,-i*.47)
 if(o.back===4){box(i*.21,1,-.32,.24,.68,.29,'#8197ac');box(i*.21,.58,-.32,.17,.17,.19,'#ff9653')}
 }
-box(0,1.523,.276,o.face===3?.09:.15,o.face===3?.12:.037,.03,ink)
+box(0,1.523,.276,o.face===3?.09:.15,p.food>=0?.067-.047*cos(t*4.3):o.face===3?.12:.037,.03,ink)
 if(o.face!==3)for(let i of [-1,1])box(i*.084,1.55,.28,.03,.045,.035,ink)
 if(o.hair!==5)box(0,1.934,0,.62,.17,.57,(['#392e32',o.shirt,ink,'#ef7756','#933e26'])[o.hair])
 if(o.hair===1)box(0,1.9,.31,.63,.06,.28,o.shirt)
@@ -221,5 +237,5 @@ export function riders(b,people,t,view,aspect){
   slope=coach?.04:ship?.10:.33
  }
  const [x,h,z]=point(offset+sin(angle)*distance,aim+slope*distance,cos(angle)*distance)
- return {boxes,labels,camera:{x,y:h,z,angle:-turn-angle,slope}}
+ return {boxes,labels,camera:{x,y:h,z,angle:turn-angle,slope}}
 }
