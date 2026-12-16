@@ -110,6 +110,7 @@ let name=draft.name.trim()
 if(!name)return toast('Masukkan nama tampilan')
 let code=roomCode($('roomInput').value)
 outfit={...draft,name};if(!guest)save('outfit',outfit)
+if(joining)return toast('Sedang menghubungkan…')
 if(!online||code!==room)connect(code,plaza)
 else{send({type:'outfit',o:outfit});close();if(plaza)enterHub()}}
 btn(actions,online?'Terapkan':'Gabung & masuk plaza',()=>apply(!online||hub),'primary')
@@ -175,6 +176,7 @@ btn(dock,'Orang '+Object.keys(peers).length,people)
 btn(dock,'Skor',()=>{close();logbox.hidden=true;rank.hidden=!rank.hidden;if(!rank.hidden)board()})
 btn(dock,'Emote',gestures)}
 tools()
+setInterval(()=>{if(online&&document.hidden)send({type:'input',dx:0,dz:0,r:my?.r||0,x:api.p.x,z:api.p.z})},10000)
 function hideTags(){for(let tag of tags)tag.hidden=true}
 function label(project,x,y,z,text,p,click){
 let [u,v,d]=project(x,y,z)
@@ -193,7 +195,7 @@ if(!online||!my)return
 let g=hub&&my.play?R.g:0
 if(hub){stage(add,g,R,t,my.drop)
 if(!g){
-(past.length?past:order(true)).slice(0,3).forEach((p,i)=>{
+(past.length?past:order(true).map(p=>({...p,bubble:''}))).slice(0,3).forEach((p,i)=>{
 let q={...p,x:[0,-2.55,2.55][i],y:1.8-i*.44,z:-5,r:0,m:0,e:'',air:false}
 figure(add,q,t,i===0&&!!R.champ);labels.push([q.x,q.y+2.45,-5,'#'+(i+1)+' '+p.o.name+' · '+p.high,p.id?p:null,p.id?null:()=>{showBoard=true;rank.hidden=false;board()}])})
 portals.forEach((x,i)=>labels.push([x,3.45,-11,games[i+1],null,()=>start(i+1)]))
@@ -215,10 +217,10 @@ for(let i=tagIndex;i<tags.length;i++)tags[i].hidden=true}
 function hud(){
 if(!my)return
 let g=my.play?R.g:0,m=Math.ceil(R.duration-R.t)
-let msg=!g?(R.g?'Ronde berlangsung · '+m+' dtk lagi':help[0]):R.t<0?'Mulai dalam '+Math.ceil(-R.t)+' · '+help[g]:my.end?'Selesai · '+my.end.toFixed(2)+' dtk':g===1?Math.floor(my.step*10)+'% · '+R.t.toFixed(1)+' dtk · Jatuh '+my.falls:g===2?'Nilai kristal '+my.step:g===3?(R.t<5?'Ingat · '+(names[R.lit-1]||'Mulai!'):'Urutan '+my.step+'/6 · Salah '+my.falls):my.step+' detik aman'
+let msg=!g?(R.g?'Ronde berlangsung · '+m+' dtk lagi':help[0]):R.t<0?'Mulai dalam '+Math.ceil(-R.t)+' · '+help[g]:my.end?'Selesai · '+my.end.toFixed(2)+' dtk':g===1?Math.floor(my.step*10)+'% · '+R.t.toFixed(1)+' dtk · Jatuh '+my.falls:g===2?'Nilai kristal '+my.step:g===3?(R.t<5?'Ingat · '+(names[R.lit-1]||'Mulai!'):'Urutan '+my.step+'/6 · Salah '+my.falls):my.step?my.step+' detik aman':'Bergeraklah di dalam cincin untuk mulai mencetak poin'
 live.textContent=games[g]+' · '+room+'   /   '+(g&&R.t>=0?m+' dtk · '+my.score+' poin':profile.coins+' koin')
 el('div',live,msg,'muted')
-if(!g&&!R.g)el('div',live,'WASD · Spasi lompat · Shift lari · Geser kamera','muted')
+if(!g&&!R.g)el('div',live,matchMedia('(pointer:coarse)').matches?'Geser layar untuk memutar kamera':'WASD · Spasi lompat · Shift lari · Geser kamera','muted')
 if(g===3)el('div',live,'Kiri merah · Depan toska · Kanan kuning · Belakang ungu','muted')
 if(!g&&!R.g){let i=portals.findIndex(x=>dist(my,x,-11)<1.85)
 if(i!==portal&&i>=0)events();portal=i}}
@@ -244,7 +246,7 @@ function tick(now){
 let dt=Math.min(.1,(now-lastTick)/1000);lastTick=now
 let active=hub||api.zone()>=0&&api.free()
 dock.hidden=!active;$('leap').hidden=!online||!active
-if(!active){hideTags();logbox.hidden=rank.hidden=true}
+if(!active){hideTags();logbox.hidden=rank.hidden=true;hits=[]}
 if(!sheet.hidden&&(editing||viewing)){
 preview??=viewport(pic);let parts=[];figure((...v)=>parts.push(v),{x:0,y:0,z:0,r:Math.sin(now*.001)*1.55,o:draft,m:0,air:false},now*.001,false)
 preview(parts,0,1,0,0,2.52,.15)}
