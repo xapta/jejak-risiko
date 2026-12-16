@@ -333,7 +333,7 @@ const pins=new Map()
 function draw(f){
 let {W,H,p,yaw,t,actors,focus,say,night}=f,nearWall=false
 for(let [line,root] of rolling)root.position.x=line.x||0
-for(let [b,root] of vehicles)root.position.set(b.x,b.y||0,b.z)
+for(let [b,root] of vehicles){root.visible=!b.cabin;root.position.set(b.x,b.y||0,b.z)}
 if(wildlife){
 let n=0
 const animate=site.i===0?poseAir:poseZoo
@@ -361,7 +361,7 @@ cam.lookAt(focus.x,1.68,focus.z)
 cam.setViewOffset(W,H,W/2-x,H/2-y,W,H)
  }else if(f.seat){
 let {x,y,z,angle,slope}=f.seat
-cam.position.set(x,y,z);cam.lookAt(x,y-slope,z-cos(angle));cam.fov=60
+cam.position.set(x,y,z);cam.lookAt(x+sin(angle),y-slope,z-cos(angle));cam.fov=60
 }else if(f.watch?.air){
 let a=f.watch.air,r=a.span*Math.max(1.08,1.25/cam.aspect),s=a.z<0?1:-1
 cam.position.set(a.x+.22*r,a.y+.42*r,a.z+s*r)
