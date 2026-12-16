@@ -359,7 +359,10 @@ cam.near=distance-.68
 cam.position.set(focus.x,1.68,focus.z+distance)
 cam.lookAt(focus.x,1.68,focus.z)
 cam.setViewOffset(W,H,W/2-x,H/2-y,W,H)
- }else if(f.watch?.air){
+ }else if(f.seat){
+let {x,y,z,angle,slope}=f.seat
+cam.position.set(x,y,z);cam.lookAt(x,y-slope,z-cos(angle));cam.fov=60
+}else if(f.watch?.air){
 let a=f.watch.air,r=a.span*Math.max(1.08,1.25/cam.aspect),s=a.z<0?1:-1
 cam.position.set(a.x+.22*r,a.y+.42*r,a.z+s*r)
 cam.lookAt(a.x,a.y+(a.k===9?3:0),a.z)
