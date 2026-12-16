@@ -77,3 +77,14 @@ body:has(#veil:not([hidden])) #bag,body.inPlaza #bag,body:has(#sheet:not([hidden
 #ticket:has(#flight:not([hidden])){padding:9px;width:min(360px,91vw)}
 #ticket:has(#flight:not([hidden])) small{display:none}
 @media(max-height:510px){#ticket:has(#flight:not([hidden])){left:9px;transform:none;width:245px;bottom:8px}#ticket #rideName{font-size:13px}#ticket button{padding:5px;font-size:12px}}
+#seaFade,#mask{position:fixed;inset:0;pointer-events:none;z-index:2}
+#seaFade{background:#071825;opacity:0}
+#mask{background:radial-gradient(ellipse 33% 47% at 35% 50%,transparent 89%,#061021 100%),radial-gradient(ellipse 33% 47% at 65% 50%,transparent 89%,#061021 100%);background-blend-mode:lighten;opacity:.63}
+#seaHUD{position:fixed;z-index:3;left:50%;bottom:15px;transform:translateX(-50%);background:#0a2038ed;border:1px solid #5fddcf;border-radius:17px;text-align:center;padding:12px;width:min(370px,90vw)}
+#seaTitle{font-size:14px;margin-bottom:7px;color:#acffed}
+#seaHUD button{font-size:14px;padding:11px;touch-action:none}
+#reel{background:#90efdb;color:#123448}
+#gauge{position:relative;margin:10px;height:11px;background:linear-gradient(90deg,#df6b41 22%,#40c69d 22% 82%,#dc4545 82%);border-radius:7px}
+#gauge i{position:absolute;top:-4px;width:5px;height:19px;border-radius:4px;background:white}
+.atSea :is(#talk,#job,footer,#bag,#leap,#hint,#extra),.angler #pad,#seaHUD [hidden],#seaHUD[hidden],#mask[hidden]{display:none!important}
+@media(max-width:800px),(pointer:coarse){.atSea:not(.angler) #seaHUD{bottom:auto;top:65px;width:min(65vw,330px);left:40%}}
