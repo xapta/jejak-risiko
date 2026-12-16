@@ -1,4 +1,4 @@
-import {step,fresh,games,titles,costs,clamp,dist} from './rules.js'
+import {step,fresh,games,titles,costs,clamp,dist,purse,tradeFood} from './rules.js'
 const origin='https://jejak-risiko-aruna.vercel.app'
 export default {fetch(r,e){
 if(r.headers.get('Upgrade')!=='websocket')return new Response('Aruna • ruang daring')
@@ -62,6 +62,7 @@ let room=this.rooms.get(name)
 if(!room){room={name,users:new Set(),g:0,until:0,past};this.rooms.set(name,room)}
 if(room.users.size>=12)return a.s.close(4002,'Ruang penuh')
 this.active.set(a.key,a);a.profile=db||{high:0,wins:0,coins:0,badges:[],owns:[]}
+a.profile.food??=purse();a.ride=-1
 a.o=outfit(m.o,a.profile);a.room=room;a.zone=-1;a.play=room.g>0&&Date.now()<room.start;spawn(a,room)
 room.users.add(a)
 send(a.s,{type:'hello',id:a.id,room:name,profile:a.profile})
@@ -81,6 +82,11 @@ save(a){this.db.put(a.key,a.profile);send(a.s,{type:'profile',profile:a.profile}
 message(a,m,now){
 let r=a.room;a.last=now
 if(m.type==='outfit'&&now-(a.styleTime||0)>500){a.styleTime=now;a.o=outfit(m.o,a.profile);this.roster(r)}
+if(m.type==='food'){
+ const ok=tradeFood(a.profile.food,m,a.zone,a.x,a.z)
+ if(ok)this.save(a)
+ send(a.s,{type:'receipt',ok,rev:m.rev,n:m.n,food:a.profile.food})
+}
 if(m.type==='buy'&&['trail','back'].includes(m.k)&&Number.isInteger(m.i)){
 let price=costs[m.k][m.i],key=m.k+m.i
 if(price>0&&a.profile.coins>=price&&!a.profile.owns.includes(key)){a.profile.coins-=price;a.profile.owns.push(key);this.save(a)}}
@@ -91,7 +97,7 @@ for(let b of r.users)if(!m.to||b.id===m.to||b===a)send(b.s,{type:'chat',id:a.id,
 if(m.type==='emote'&&['wave','dance','cheer','sit'].includes(m.e)&&now-(a.wave||0)>700){
 a.wave=now;this.cast(r,{type:'emote',id:a.id,e:m.e,to:clean(m.to,10)})}
 if(m.type==='zone'&&Number.isInteger(m.z)&&m.z>=-2&&m.z<10&&m.z!==a.zone){
-a.zone=m.z;a.play=m.z===-1&&r.g>0&&now<r.start;spawn(a,r)}
+a.zone=m.z;a.ride=-1;a.play=m.z===-1&&r.g>0&&now<r.start;spawn(a,r)}
 if(m.type==='start'&&!r.g&&a.zone===-1&&Number.isInteger(m.g)&&m.g>=1&&m.g<=4){
 r.g=m.g;r.start=now+6000;r.duration=[0,90,75,50,60][m.g];r.taken={};r.seq=Array.from({length:6},()=>1+Math.floor(Math.random()*4));r.next=10
 for(let b of r.users){b.play=false;b.score=0}
@@ -100,6 +106,7 @@ this.note(r,games[r.g]+' dimulai dalam 6 detik. Masuk plaza untuk ikut.')}
 if(m.type==='input'){
 a.r=number(m.r)%6.284
 if(a.zone!==-1){
+a.ride=Number.isInteger(m.ride)&&m.ride>=0&&m.ride<({0:10,4:15,9:19}[a.zone]||0)?m.ride:-1
 a.x=clamp(number(m.x),-59,59);a.z=clamp(number(m.z),-59,59);a.y=clamp(number(m.y),0,2);a.m=clamp(number(m.m),0,2)
 }else{
 let x=number(m.dx),z=number(m.dz),len=Math.max(1,Math.hypot(x,z))
@@ -145,6 +152,6 @@ if(r.g&&t>=0){
 if(t>=r.next){r.next+=10;let lead=players.sort((a,b)=>b.score-a.score)[0];if(lead)this.note(r,lead.o.name+' memimpin · '+lead.score+' poin')}
 if(t>=r.duration||players.every(a=>a.end))this.finish(r,players)}
 let round={g:r.g,t:+t.toFixed(2),duration:r.duration,taken:r.g===2?r.taken:null,lit:r.g===3&&t>=0&&t<4.8&&t%.8<.68?r.seq[Math.floor(t/.8)]:0,champ:r.until>now?r.champ:null}
-let rows=[...r.users].map(a=>[a.id,a.zone,+a.x.toFixed(2),+a.y.toFixed(2),+a.z.toFixed(2),+a.r.toFixed(2),a.m,a.score,a.falls,Math.floor(a.step),a.play,a.end,!!a.vy,a.lock>t?a.drop:0])
-this.cast(r,{type:'state',round,rows})}}
+let rows=[...r.users].map(a=>[a.id,a.zone,+a.x.toFixed(2),+a.y.toFixed(2),+a.z.toFixed(2),+a.r.toFixed(2),a.m,a.score,a.falls,Math.floor(a.step),a.play,a.end,!!a.vy,a.lock>t?a.drop:0,a.ride])
+this.cast(r,{type:'state',round,rows,now})}}
 }
