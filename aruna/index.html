@@ -30,6 +30,8 @@
 <div id=seaHUD hidden><div id=seaTitle></div><div id=gauge hidden><i></i></div>
 <button id=reel>Tarik · E</button><span id=optics><button id=far>−</button><button id=closer>+</button></span>
 <button id=ashore>Ke dermaga</button></div>
+<section hidden id=shopHUD><strong>KKMP • Toko Koperasi</strong><button id=browse>Belanja</button> <button id=exitStore>Keluar</button></section>
+<section hidden id=zipHUD><strong id=zipText></strong><button id=zipHit></button> <button id=zipExit>Ke jembatan</button></section>
 <button id=bag hidden>Tas</button><section id=ticket hidden><div hidden id=flight><div id=flightInfo></div><select id=destination aria-label="Terbang menuju peta"></select></div><small>PENUMPANG</small><strong id=rideName></strong><button id=cameraRide></button> <button id=leaveRide>Turun</button></section>
 <div id=veil hidden><div role=dialog aria-modal=true id=card></div></div>
 <script type=module>
@@ -54,7 +56,7 @@ const p=new T.Vector3(),beacon={position:new T.Vector3()},{sin,cos,PI:pi}=Math
 let keys={},v=0,yaw=0,time=0,prev=0,ctx=$('map').getContext('2d'),audio,focus=-1,voiceEnd=0
 function silence(){focus=-1;stopVoice();}
 function beep(freq){if(!window.AudioContext)return;audio??=new AudioContext;let a=audio.createOscillator(),g=audio.createGain();a.frequency.value=freq;a.connect(g);g.connect(audio.destination);g.gain.value=.08;g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.32);a.start();a.stop(audio.currentTime+.35)}
-function show(html){quitPort();exitRide();silence();releaseControls();$('veil').hidden=false;$('card').innerHTML=html;$('card').scrollTop=0}
+function show(html){if(!shopDialog)endSpecial();quitPort();exitRide();silence();releaseControls();$('veil').hidden=false;$('card').innerHTML=html;$('card').scrollTop=0}
 function btn(label,fn,main=false){let b=document.createElement('button');b.textContent=label;b.onclick=fn;if(main)b.className='main';$('card').append(b);return b}
 function closePanel(){silence();$("card").className="";$('veil').hidden=true}
 const briefs=[
@@ -388,7 +390,7 @@ btn('Kembali ke kota',closePanel,true)
 for(let i=0;i<64;i++){let a=actors[i+1];btn(actorName(i)+' · '+jobTitle(i)+'　'+Math.round(Math.hypot(a.x-p.x,a.z-p.z))+' m',()=>discussion(i,villageList))}
 }
 function orient(){if(!target)return;let dx=target[0]-p.x,dz=target[1]-p.z;yaw=Math.atan2(dx,-dz);v=0}
-function reset(){quitPort();stand();eating=null;exitRide();releaseControls();if(zone>=0)return placeStart();hud();let [x,z]=target||[0,0];p.set(x,0,z>=48?z-12:z+12);orient()}
+function reset(){endSpecial();quitPort();stand();eating=null;exitRide();releaseControls();if(zone>=0)return placeStart();hud();let [x,z]=target||[0,0];p.set(x,0,z>=48?z-12:z+12);orient()}
 function resume(){hud();if(target){
 let dx=target[0]-p.x,dz=target[1]-p.z
 if(Math.hypot(dx,dz)<3)return arrive()
@@ -447,7 +449,10 @@ $('job').onclick=()=>zone>=0?visit(goal):jump();$('talk').onclick=greet;$('resid
 document.addEventListener('visibilitychange',save)
 $('map').onclick=$('menu').onclick=menu;$('reset').onclick=reset
 const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowRight:'d',ArrowLeft:'a'}[e.key]||e.key.toLowerCase())
-onkeydown=e=>{if(!$('veil').hidden)return;keys[key(e)]=1;if(key(e)==='r')reset();if(port.mode&&e.key==='Escape')quitPort();else if(key(e)==='e'&&!port.mode){if(zone===5&&!$('extra').hidden)$('extra').onclick();else greet()};if(key(e)==='m')menu();if(key(e)===' ')e.preventDefault()}
+onkeydown=e=>{if(!$('veil').hidden)return;keys[key(e)]=1
+if(sceneMode()&&e.key==='Escape'){endSpecial();return}
+if(sceneMode()&&key(e)==='e'){if(!e.repeat){if(zip)hitZip();else shopPanel()}return}
+if(key(e)==='r')reset();if(port.mode&&e.key==='Escape')quitPort();else if(key(e)==='e'&&!port.mode){if((zone===5||$('extra').textContent?.includes('KKMP')||$('extra').textContent?.includes('Flying fox'))&&!$('extra').hidden)$('extra').onclick();else greet()};if(key(e)==='m')menu();if(key(e)===' ')e.preventDefault()}
 const pad=$('stick'),nub=$('nub'),held=new Map()
 let stickId=null,forward=0,turn=0,drag=null
 function centerStick(){
@@ -482,8 +487,9 @@ held.delete(id);b.setAttribute('aria-pressed','false')}
 $('pad').oncontextmenu=e=>e.preventDefault()
 onkeyup=e=>keys[key(e)]=0;onblur=releaseControls
 document.addEventListener('visibilitychange',releaseControls)
-$('world').onpointerdown=e=>{if(!drag){drag={id:e.pointerId,x:e.clientX};$('world').setPointerCapture(e.pointerId)}}
-$('world').onpointermove=e=>{if(drag?.id===e.pointerId){yaw+=(drag.x-e.clientX)*.005;drag.x=e.clientX}}
+$('world').onpointerdown=e=>{if(!drag){drag={id:e.pointerId,x:e.clientX,y:e.clientY};$('world').setPointerCapture(e.pointerId)}}
+$('world').onpointermove=e=>{if(drag?.id===e.pointerId){if(sitting){sitting.orbit+=(e.clientX-drag.x)*.009;sitting.pitch=Math.max(-.16,Math.min(1.3,sitting.pitch+(e.clientY-drag.y)*.006))}
+else yaw+=(drag.x-e.clientX)*.005;drag.x=e.clientX;drag.y=e.clientY}}
 $('world').onpointerup=$('world').onpointercancel=$('world').onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
 function movePlayer(dt){
 let run=held.has('run')||keys.shift
@@ -560,6 +566,127 @@ import {prices,purse,tradeFood} from './rules.js'
 let ride=null,rideView=1,vehicles=[],localFood=purse(),shopId=0
 try{let w=JSON.parse(localStorage.getItem('aruna.food1'));if(w?.bag?.length===20&&Number.isInteger(w.cash))localFood=w}catch{}
 let sitting=null,eating=null,seats=[]
+import {goods,stock,checkout} from './rules.js'
+import {gates,cable} from './figures.js'
+let indoors=false,zip=null,basket=[],shopDialog=false,shopBusy=false
+const sceneMode=()=>indoors?1:zip?2:0
+function endSpecial(){
+ if(!sceneMode())return
+ const wasShop=indoors
+ indoors=false;zip=null;shopDialog=false;shopBusy=false;shopId++
+ $('shopHUD').hidden=$('zipHUD').hidden=true
+ document.body.classList.remove('inShop','onZip')
+ releaseControls()
+ if(wasShop){p.set(site.kkmp.x,0,site.kkmp.front+2.8);yaw=0}
+ else {p.set(-14,0,0);orient()}
+}
+function prepareSpecial(){
+ endSpecial();quitPort();exitRide();stand();eating=null;watch=null;releaseControls();closePanel()
+}
+function enterShop(){
+ prepareSpecial();indoors=true;basket=goods.map(()=>0)
+ const b=site.kkmp
+ p.set(b.x,0,b.z+2.6);yaw=0
+ document.body.classList.add('inShop');$('shopHUD').hidden=false
+}
+function shopView(dt){
+ const b=site.kkmp
+ let x=(keys.d||0)-(keys.a||0)||turn,z=(keys.w||0)-(keys.s||0)||forward||(held.size?1:0)
+ if(x||z)yaw=Math.atan2(x,z)
+ p.x=Math.min(b.x+4.45,Math.max(b.x-4.45,p.x+x*dt*3.3))
+ p.z=Math.min(b.z+3.65,Math.max(b.z-.73,p.z-z*dt*3.3))
+ return {x:p.x*.74+b.x*.26,y:82.58,z:p.z+4.48,angle:0,slope:.31}
+}
+function shopPanel(receipt=''){
+ const token=++shopId
+ const w=wallet(),account=stock(w)
+ shopDialog=true
+ panel('KOPERASI MERAH PUTIH　/　'+regions[zone][3],'Belanja KKMP',
+ '<div class="checkout"><b>Saldo '+account.balance+' koin</b><span id=totalShop></span></div><div id=receiptShop role=status></div>')
+ shopDialog=false
+ $('receiptShop').textContent=receipt||'Pilih jumlah barang, lalu bayar di kasir.'
+ const total=()=>basket.reduce((s,q,i)=>s+q*goods[i][1],0)
+ let pay
+ function update(){
+ const cost=total()
+ $('totalShop').textContent='Total '+cost+' koin'
+ pay.textContent=cost>account.balance?'Saldo kurang':'Bayar · '+cost+' koin'
+ pay.disabled=!cost||cost>account.balance||shopBusy
+ }
+ pay=btn('Bayar',()=>{
+ if(shopBusy||!total()||total()>account.balance)return
+ const net=window.aruna?.wallet,order={n:-1,rev:w.rev,cart:basket.slice(),qty:1}
+ const cost=total(),count=basket.reduce((a,b)=>a+b,0)
+ shopBusy=true;update()
+ for(let b of $('card').querySelectorAll?.('button')||[])b.disabled=true
+ $('receiptShop').textContent='Memproses pembayaran…'
+ function finish(ok){
+  if(!indoors||token!==shopId)return
+  shopBusy=false
+  if(ok){basket.fill(0);beep(780)}
+  shopPanel(ok?'Lunas · '+count+' barang masuk ke tas · −'+cost+' koin':'Belum terkonfirmasi. Periksa saldo dan koneksi.')
+ }
+ if(net)return window.aruna.trade(order,finish)
+ const ok=checkout(w,order,zone,p.x,p.z,indoors)
+ if(ok)try{localStorage.setItem('aruna.food1',JSON.stringify(w))}catch{}
+ finish(ok)
+ },true)
+ btn('Kembali ke rak',closePanel)
+ goods.forEach(([name,price],i)=>{
+ if(i===0||i===4||i===8)append('<h2>'+({0:'Bahan pokok',4:'Kebutuhan harian',8:'Siap makan & minum'})[i]+'</h2>')
+ const line=document.createElement('div');line.className='product'
+ const text=document.createElement('span');text.innerHTML='<b>'+name+'</b><br>'+price+' koin · Tas '+account.items[i]
+ const q=document.createElement('strong');q.textContent=basket[i]
+ const adjust=n=>{
+ const b=document.createElement('button');b.textContent=n>0?'+':'−';b.setAttribute('aria-label',(n>0?'Tambah ':'Kurangi ')+name)
+ b.onclick=()=>{if(shopBusy)return;basket[i]=Math.max(0,Math.min(9,basket[i]+n));q.textContent=basket[i];update()}
+ return b}
+ for(let node of [text,adjust(-1),q,adjust(1)])line.append(node)
+ $('card').append(line)})
+ btn('Lihat total di atas',()=>{$('card').scrollTop=0})
+ update()
+}
+$('browse').onclick=()=>shopPanel()
+$('exitStore').onclick=endSpecial
+function startZip(){
+ prepareSpecial()
+ document.body.classList.add('onZip')
+ zip={elapsed:0,progress:0,hits:[],started:false,ended:false}
+ $('zipHUD').hidden=false;$('zipHit').textContent='Mulai meluncur'
+ $('zipText').textContent='Tekan saat cincin kuning · raih 3 dari 5'
+ p.set(...cable(0));yaw=pi
+}
+function hitZip(){
+ if(!zip)return
+ if(zip.ended){startZip();return}
+ if(!zip.started){zip.started=true;$('zipHit').textContent='Tangkap · E';return}
+ if(zip.elapsed<(zip.cool||0))return
+ zip.cool=zip.elapsed+.32
+ let i=gates.findIndex(u=>Math.abs(zip.progress-u)<.047)
+ if(i>=0&&!zip.hits[i]){zip.hits[i]=true;beep(520+i*80)}
+}
+$('zipHit').onclick=hitZip
+$('zipExit').onclick=endSpecial
+function glide(dt){
+ let a=zip
+ if(a.started&&!a.ended){
+  a.elapsed+=dt;a.progress=Math.min(1,a.elapsed/12)
+  p.set(...cable(a.progress))
+  const count=a.hits.filter(Boolean).length,ready=gates.some((u,i)=>Math.abs(a.progress-u)<.047&&!a.hits[i])
+  $('zipHit').className=ready?'lit':''
+  $('zipText').textContent='Flying fox · '+count+'/5 · '+Math.round(a.progress*100)+'%'
+  if(a.progress===1){
+   a.ended=true
+   let best=count
+   try{best=Math.max(count,+localStorage.getItem('aruna.zipBest')||0);localStorage.setItem('aruna.zipBest',best)}catch{}
+   $('zipText').textContent=(count>=3?'Berhasil':'Coba lagi')+' · '+count+'/5 · Rekor '+best
+   $('zipHit').textContent='Ulangi'
+  }
+ }
+ let dist=5.6
+ return {x:p.x+3.25,y:p.y+2.03,z:p.z+dist,angle:-Math.atan(3.25/dist),slope:.13,fov:67}
+}
+
 function stand(){
  if(!sitting)return
  const {back}=sitting;sitting=null;p.set(back.x,0,back.z);orient()
@@ -567,7 +694,7 @@ function stand(){
 function sitDown(q){
  if(sitting||ride||eating)return
  releaseControls();v=0;watch=null
- sitting={...q,back:{x:p.x,z:p.z}}
+ sitting={...q,orbit:0,pitch:.33,back:{x:p.x,z:p.z}}
  p.set(q.x,0,q.z);yaw=pi-q.r
 }
 function seating(){
@@ -583,12 +710,10 @@ function action(){
 }
 function actionCamera(){
  let a=action();if(!a)return null
- let r=a.r,dist=3.4,aim=sitting?1:1.18
- for(let angle of [0,.58,-.58,1,-1]){
- let ok=true
- for(let d=.8;d<3.6;d+=.35)if(!clearPath(p.x+sin(r+angle)*d,p.z+cos(r+angle)*d,true)){ok=false;break}
- if(ok){r+=angle;break}}
- return {x:p.x+dist*sin(r),z:p.z+dist*cos(r),y:aim+1.13,angle:-r,slope:.33}
+ let r=a.r+(sitting?.orbit||0),dist=3.4,aim=sitting?1:1.18
+ const pitch=sitting?.pitch??.33
+ for(let d=sitting?2.48:.86;d<dist;d+=.15)if(!clearPath(p.x+sin(r)*d,p.z+cos(r)*d,true)){dist=Math.max(2.25,d-.18);break}
+ return {x:p.x+dist*sin(r),z:p.z+dist*cos(r),y:aim+dist*pitch,angle:-r,slope:pitch,fov:dist<2?84:60}
 }
 function flightTo(i){
  if(!Number.isInteger(i)||!regions[i])return
@@ -609,8 +734,14 @@ $('destination').onchange=e=>{if(e.target.value!=='')flightTo(+e.target.value);e
 function wallet(){return window.aruna?.wallet||localFood}
 function snackBag(msg=''){
  ++shopId
- panel('BEKAL PERJALANAN','Tas jajanan','<p>'+ (msg||'Pilih satu porsi untuk dinikmati. Isi tas di gerobak Alun-Alun Bab IV.')+'</p><div id=orderStatus role=status></div>')
+ panel('BEKAL PERJALANAN','Isi tas','<p>'+ (msg||'Pilih satu porsi untuk dinikmati. Isi tas di gerobak Alun-Alun Bab IV.')+'</p><div id=orderStatus role=status></div>')
  wallet().bag.forEach((count,n)=>{if(count)btn((isDrink(n)?'Minum ':'Makan ')+snacks[n]+' · '+count,()=>orderFood(n,true),true)})
+ const shop=stock(wallet())
+ append('<h2>KKMP · '+shop.balance+' koin tersisa</h2>')
+ shop.items.forEach((count,i)=>{if(!count)return
+ const [name,,form]=goods[i]
+ if(form!=null)btn((isDrink(form)?'Minum ':'Makan ')+name+' × '+count,()=>orderFood(20+i,true),true)
+ else append('<article>'+name+' × '+count+'</article>')})
  btn('Kembali',closePanel)
 }
 function isDrink(n){return [11,12,17,18].includes(n)}
@@ -625,7 +756,7 @@ function orderFood(n,eat){
  if(!ok)return snackBag('Belum berhasil. Periksa isi tas, saldo, dan koneksi.')
  if(eat){
   closePanel();releaseControls();watch=null;v=0
-  eating={n,until:performance.now()+4500,r:sitting?.r??-yaw}
+  eating={n:goods[n-20]?.[2]??n,until:performance.now()+4500,r:sitting?.r??-yaw}
  }else stall(site.carts[n],'Dibeli · 1 porsi '+snacks[n]+' (−'+prices[n]+' koin)')}
  if(net)return window.aruna.trade(m,finish)
  const ok=tradeFood(w,m,zone,p.x,p.z)
@@ -700,12 +831,15 @@ function fleetClock(seconds){
 }
 function nearbyAction(){
  let el=$('extra');el.hidden=true
- let total=wallet().bag.reduce((a,b)=>a+b,0)
+ if(sceneMode()){$('bag').hidden=true;return}
+ let total=wallet().bag.reduce((a,b)=>a+b,0)+stock(wallet()).items.reduce((a,b)=>a+b,0)
  $('bag').hidden=!!(ride||eating||watch||zone<0||!total)
  if(total)$('bag').textContent='Tas · '+total
  if(eating)return
  if(sitting){el.hidden=false;el.textContent='Berdiri';el.onclick=stand;return}
  if(ride||watch||zone<0||port.mode)return
+ if(Math.hypot(p.x-site.kkmp.x,p.z-site.kkmp.front)<4.5){el.hidden=false;el.textContent=interactLabel()+'Masuk toko KKMP';el.onclick=enterShop;return}
+ if(zone===7&&Math.hypot(p.x+14,p.z)<4.2){el.hidden=false;el.textContent=interactLabel()+'Flying fox · Naik ke puncak';el.onclick=startZip;return}
  if(zone===5)for(let [i,z] of port.stations.entries())if(Math.hypot(p.x-(i===5?52:56),p.z-z)<2.9){
  el.hidden=false;el.textContent=interactLabel()+port.labels[i];el.onclick=()=>portStart(i);return}
  let closest=Infinity,choice
@@ -733,7 +867,7 @@ function stall(a,msg=''){
  grid([['Pilih gerobak',snacksTour],['Kembali ke jalan',closePanel]])
 }
 
-function rebuild(i){quitPort();stand();eating=null;exitRide();
+function rebuild(i){endSpecial();quitPort();stand();eating=null;exitRide();
 watch=null
 if(zone===i&&draw)return
 zone=i;draw?.dispose?.();for(let a of actors){a.pin=0;a.pose=""};layout(i,regions[i]);vehicles=i===0?site.flights:i===4?site.fleet:i===9?site.rail.flatMap(a=>a.cars):[];draw=createWorld($('world'))}
@@ -757,7 +891,7 @@ return {id,x,z}})
 arrangeStops(i);seating()
 goal=0;chooseNext();closePanel();placeStart()}
 function chooseNext(){goal=stops.findIndex((_,k)=>!done(k));if(goal<0)goal=0;track(goal)}
-function track(k){stand();eating=null;exitRide();
+function track(k){endSpecial();stand();eating=null;exitRide();
 watch=null
 goal=k;let {x,z,id}=stops[k];target=[x,z];who=id;orient()
 let r=regions[zone]
@@ -803,6 +937,8 @@ function board(){
 stand();eating=null
 let [roman,page,title,district]=regions[zone]
 panel('BAB '+roman+'　 /　 '+district+'　 /　 HLM. '+page,title,'<p>Enam diskusi dari Buku Ajar, satu praktik dan satu uji kasus. Jawab kedua pertanyaan dengan benar untuk menuntaskan setiap diskusi.</p><small>'+score(zone)+'/8 SELESAI　·　PILIH UNTUK LANGSUNG KE LOKASI</small>')
+if(zone===7)btn('Flying fox · Dari puncak air terjun',startZip,true)
+btn('Masuk toko KKMP · Belanja',enterShop,true)
 if(zone===7)btn('Jembatan Air Terjun · Ikuti jalur batu ke goa',()=>{track(0);closePanel();placeStart()},true)
 if(zone===5)btn('Aktivitas Pelabuhan · 6 pilihan',portMenu,true)
 if(zone!==0)btn('Terbang lintas bab · 10 wahana',flightMenu,true)
@@ -959,17 +1095,22 @@ return {x:width*.5,y:height*(beside?.355:.445),scale}
 let draw=null
 if(document.documentElement){
 const {social}=await import('./social.js')
-window.aruna=social({p,port,quitPort,action,stand,exitRide,seatAt:id=>seats[id],ride:()=>ride?.id??-1,vehicle:id=>id>=20?site?.skyFleet[id-20]:vehicles[id],yaw:()=>yaw,zone:()=>zone,atlas:()=>$('card').className==='atlas',release:releaseControls,close:closePanel,maps:atlas,free:()=>$('veil').hidden,
+window.aruna=social({p,sceneMode,endSpecial,zip:()=>zip,port,quitPort,action,stand,exitRide,seatAt:id=>seats[id],ride:()=>ride?.id??-1,vehicle:id=>id>=20?site?.skyFleet[id-20]:vehicles[id],yaw:()=>yaw,zone:()=>zone,atlas:()=>$('card').className==='atlas',release:releaseControls,close:closePanel,maps:atlas,free:()=>$('veil').hidden,
 controls:()=>({f:(keys.w||0)-(keys.s||0)||forward||(held.size?1:0),d:(keys.d||0)-(keys.a||0)||turn,run:held.has('run')||keys.shift})})}
 atlas()
 function frame(t){let dt=Math.min(.09,(t-prev)/1000);prev=t;time+=dt
 window.aruna?.tick(t)
 if(window.aruna?.hub||!draw||$("card").className==="atlas")return requestAnimationFrame(frame)
 if($('veil').hidden&&!window.aruna?.block){
-if(!ride&&!sitting&&!eating&&!port.mode)movePlayer(dt)
+if(sitting){
+ sitting.orbit+=dt*2*((keys.d||0)-(keys.a||0)||turn)
+ sitting.pitch=Math.min(1.3,Math.max(-.16,sitting.pitch+dt*((keys.s||0)-(keys.w||0)-forward)))}
+ if(!sceneMode()&&!ride&&!sitting&&!eating&&!port.mode)movePlayer(dt)
 if(zone<0)tick(dt)}
+const step=$('veil').hidden&&!window.aruna?.block?dt:0
+let special=indoors?shopView(step):zip?glide(step):null
 let clock=window.aruna?.clock
-if(zone===5){
+if(zone===5&&!indoors){
  port.tick(clock??time,window.aruna?.block?0:dt,p,{f:(keys.w||0)-(keys.s||0)||forward||(held.size?1:0),d:(keys.d||0)-(keys.a||0)||turn,e:keys.e,zoom:(keys.q||0)-(keys.z||0)},beep)
  $('world').style.filter=port.night?'brightness(.71) saturate(.9) hue-rotate(9deg)':''
 }else $('world').style.filter='' 
@@ -986,7 +1127,7 @@ if(watch&&(watch.x!==p.x||watch.z!==p.z||watch.yaw!==yaw||focus>=0))watch=null
 let angle=yaw+($('card').className==='cinema'&&!$('veil').hidden?.18*sin(time*.32):0)
 let offset=focus<0&&target&&clearPath(p.x+.68*cos(yaw),p.z+.68*sin(yaw))?.68:0
 let portraitFrame=focus<0?null:speakerFrame(innerWidth,innerHeight,$('card').getBoundingClientRect?.()??{left:0,top:innerHeight*.37})
-draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,watch,port:zone===5,seat:port.mode?port.camera(p):ride?rideCamera():actionCamera(),t:time,actors:watch?[]:ride||sitting||eating||port.mode?actors.slice(1):actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone===5?port.night:zone<0&&period()===3})
+draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,watch,store:indoors,port:zone===5||zone===7||indoors,seat:special|| (port.mode?port.camera(p):ride?rideCamera():actionCamera()),t:time,actors:watch||sceneMode()?[]:ride||sitting||eating||port.mode?actors.slice(1):actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone===5?port.night:zone<0&&period()===3})
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></html>
