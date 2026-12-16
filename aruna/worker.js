@@ -97,7 +97,7 @@ for(let b of r.users)if(!m.to||b.id===m.to||b===a)send(b.s,{type:'chat',id:a.id,
 if(m.type==='emote'&&['wave','dance','cheer','sit'].includes(m.e)&&now-(a.wave||0)>700){
 a.wave=now;this.cast(r,{type:'emote',id:a.id,e:m.e,to:clean(m.to,10)})}
 if(m.type==='zone'&&Number.isInteger(m.z)&&m.z>=-2&&m.z<10&&m.z!==a.zone){
-a.zone=m.z;a.ride=-1;a.depart=0;a.seat=-1;a.eatUntil=0;a.play=m.z===-1&&r.g>0&&now<r.start;spawn(a,r)}
+a.zone=m.z;a.port=0;a.ride=-1;a.depart=0;a.seat=-1;a.eatUntil=0;a.play=m.z===-1&&r.g>0&&now<r.start;spawn(a,r)}
 if(m.type==='start'&&!r.g&&a.zone===-1&&Number.isInteger(m.g)&&m.g>=1&&m.g<=4){
 r.g=m.g;r.start=now+6000;r.duration=[0,90,75,50,60][m.g];r.taken={};r.seq=Array.from({length:6},()=>1+Math.floor(Math.random()*4));r.next=10
 for(let b of r.users){b.play=false;b.score=0}
@@ -116,7 +116,8 @@ if(a.ride!==oldRide){
 const seat=a.zone>=0&&a.ride<0&&Number.isInteger(m.seat)&&m.seat>=0&&m.seat<128?m.seat:-1
 a.seat=seat
 if(seat>=0&&[...r.users].some(q=>q!==a&&q.zone===a.zone&&q.seat===seat)){a.seat=-1;send(a.s,{type:'busy',seat})}
-a.x=clamp(number(m.x),-59,59);a.z=clamp(number(m.z),-59,59);a.y=clamp(number(m.y),0,2);a.m=clamp(number(m.m),0,2)
+a.port=a.zone===5&&Number.isInteger(m.port)&&m.port>0&&m.port<=5?m.port:0
+a.x=clamp(number(m.x),-59,a.port?120:59);a.z=clamp(number(m.z),a.port?-62:-59,a.port?62:59);a.y=clamp(number(m.y),0,a.port?3:2);a.m=clamp(number(m.m),0,2)
 }else{
 let x=number(m.dx),z=number(m.dz),len=Math.max(1,Math.hypot(x,z))
 a.dx=x/len;a.dz=z/len;a.run=!!m.run;if(m.j)a.j=true
@@ -161,6 +162,6 @@ if(r.g&&t>=0){
 if(t>=r.next){r.next+=10;let lead=players.sort((a,b)=>b.score-a.score)[0];if(lead)this.note(r,lead.o.name+' memimpin · '+lead.score+' poin')}
 if(t>=r.duration||players.every(a=>a.end))this.finish(r,players)}
 let round={g:r.g,t:+t.toFixed(2),duration:r.duration,taken:r.g===2?r.taken:null,lit:r.g===3&&t>=0&&t<4.8&&t%.8<.68?r.seq[Math.floor(t/.8)]:0,champ:r.until>now?r.champ:null}
-let rows=[...r.users].map(a=>[a.id,a.zone,+a.x.toFixed(2),+a.y.toFixed(2),+a.z.toFixed(2),+a.r.toFixed(2),a.m,a.score,a.falls,Math.floor(a.step),a.play,a.end,!!a.vy,a.lock>t?a.drop:0,a.ride,a.seat??-1,a.eatUntil>now?a.eating:-1,a.depart||0])
+let rows=[...r.users].map(a=>[a.id,a.zone,+a.x.toFixed(2),+a.y.toFixed(2),+a.z.toFixed(2),+a.r.toFixed(2),a.m,a.score,a.falls,Math.floor(a.step),a.play,a.end,!!a.vy,a.lock>t?a.drop:0,a.ride,a.seat??-1,a.eatUntil>now?a.eating:-1,a.depart||0,a.port||0])
 this.cast(r,{type:'state',round,rows,now})}}
 }
