@@ -151,7 +151,7 @@ if((A[2]>.1)!==(B[2]>.1))q.push(project(...u.map((n,k)=>n+(w[k]-n)*(.1-A[2])/(B[
 if(q.length<3)continue
 let depth=q.reduce((s,p)=>s+p[2],0)/q.length
 depth+=paintBehind
-if(Math.max(w,d)>10)depth+=60-y*14
+if(Math.max(w,d)>10&&y<60)depth+=60-y*14
 list.push([depth,()=>{ctx.fillStyle=c;ctx.beginPath();for(let p of q)ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill();if(j!==2){ctx.fillStyle=j>3?'#00153838':'#00153819';ctx.fill()}}])}
 }}
 export function viewport(canvas){
@@ -238,4 +238,71 @@ export function riders(b,people,t,view,aspect){
  }
  const [x,h,z]=point(offset+sin(angle)*distance,aim+slope*distance,cos(angle)*distance)
  return {boxes,labels,camera:{x,y:h,z,angle:turn-angle,slope}}
+}
+
+// Ruang toko dipisahkan secara vertikal dari kulit luar gedung.
+export function shopInterior(add,x,z,t){
+ const y=80,navy='#13404b',red='#b52e3c',light='#fff4df'
+ const box=(u,v,w,...rest)=>add(x+u,y+v,z+w,...rest)
+ for(let i=-4;i<=4;i++)for(let j=-3;j<=3;j++)box(i*1.8,-.07,j*1.8,1.8,.14,1.8,(i+j)%2?'#dddbcb':'#eae8db',0,0,0,1)
+ box(0,2.8,-5,16,5.6,.14,light)
+ box(0,3.8,-4.85,16,.87,.14,red)
+ const letters=['1001101011001010','1001101011001010','1001111111111001','1110100111101000']
+ letters.forEach((grid,i)=>{
+  for(let n=0;n<16;n++)if(grid[n]==='1')box((i-1.5)*.85+(n%4-1.5)*.14,4.04-Math.floor(n/4)*.15,-4.76,.145,.155,.04,light)
+ })
+ for(let side of [-1,1]){
+  box(side*7.5,2.8,0,.16,5.6,12,light)
+  for(let bay=0;bay<3;bay++){
+   const center=side*(2.85+bay*1.72)
+   box(center,1.51,-4.26,1.68,3,.12,navy)
+   for(let j=0;j<4;j++){
+    box(center,.33+j*.68,-3.94,1.72,.1,.78,'#d6a560')
+    for(let n=0;n<5;n++){
+     let u=center+(n-2)*.31,h=.31+((j+bay)%3)*.1
+     box(u,.38+j*.68+h/2,-3.86,.27,h,.32,['#ffc552','#239c90',red,'#658ab5','#f58444'][(j+bay*2+(side+1))%5])
+     box(u,.48+j*.68,-3.69,.21,.09,.02,light)
+    }
+   }
+  }
+  for(let q=-1;q<2;q++){
+   box(side*5.95,.58,q*2,1.5,1.16,1.97,navy)
+   box(side*5.95,1.2,q*2,1.6,.13,2,'#b58253')
+   for(let k=0;k<5;k++)box(side*5.85,1.42,q*2+k*.34-.68,.93,.39,.29,['#64b553','#ee8843','#efcb48'][q+1])
+  }
+ }
+ box(0,.57,-1.87,3.45,1.14,.78,red);box(0,1.16,-1.87,3.65,.1,.88,light)
+ box(0,.61,-1.46,3.32,.18,.03,light)
+ box(1.1,1.43,-1.9,.72,.48,.13,navy)
+ figure(add,{x,y,z:z-2.84,r:0,o:{shirt:red,pants:navy,skin:'#c48357',shoes:navy,hair:1}},t)
+}
+export const gates=[.18,.35,.52,.69,.86]
+export function cable(u){return [-13.5-.5*u,24.45*(1-u)-4.2*u*(1-u)+.2,-36+36*u]}
+export function zipCourse(add,progress,hits){
+ for(let j=0;j<40;j++){
+  if(progress>=0&&(j+.5)/40>progress+.01&&(j+.5)/40<progress+.18)continue
+  let [x,y,z]=cable((j+.5)/40),a=cable(j/40),b=cable((j+1)/40)
+  add(x,y+2.28,z,.065,.065,Math.hypot(.9,a[1]-b[1])+.05,'#1a3041',0,Math.atan2(a[1]-b[1],.9))
+ }
+ for(let i of [0,1]){
+  let [x,y,z]=cable(i)
+  if(!i)add(x,y-.15,z-1.25,5,.3,3.5,'#995834')
+  for(let s of [-1,1])add(x+s*1.9,y+1.24,z,.2,3,.2,'#984c26')
+  add(x,y+2.57,z,4.2,.28,.3,'#ffb943')
+ }
+ gates.forEach((u,i)=>{
+  const [x,y,z]=cable(u)
+  if(progress>u+.12)return
+  for(let j=0;j<16;j++){
+   let a=j*PI/8
+   add(x+cos(a)*1.65,y+1.21+sin(a)*1.65,z,.16,.68,.15,hits[i]?'#63fdd1':Math.abs(progress-u)<.047?'#fffc80':'#f49030',0,0,a)
+  }
+ })
+}
+export function glider(add,q,t){
+ figure(add,{...q,e:'cheer',r:0,air:false,m:0},t)
+ add(q.x,q.y+2.28,q.z,.35,.28,.28,'#ee773d')
+ add(q.x,q.y+1.73,q.z,1.56,.09,.12,'#354458')
+ for(let s of [-1,1])add(q.x+s*.31,q.y+2,q.z,.06,.87,.07,'#253142',0,0,s*.84)
+ add(q.x,q.y+.84,q.z,.76,.15,.46,'#ffd452')
 }
