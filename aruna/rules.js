@@ -87,3 +87,21 @@ if(base>a.scored||bonus){
 a.points=(a.points||0)+(Math.max(0,base-a.scored)+bonus)*multiplier
 a.scored=Math.max(base,a.scored);a.score=Math.round(a.points)}
 }
+
+// Saldo simulasi terpisah dari hadiah kompetisi.
+export const prices=[4,5,12,10,4,7,6,6,8,10,5,6,6,8,8,5,9,4,6,5]
+export function purse(){return {cash:150,bag:prices.map(()=>0),rev:0}}
+export function cartSpot(n){
+ const side=Math.floor(n/5),along=(side===0?[-33,-19,-7,28,36]:[-32,-17,-6,11,28])[n%5]
+ const edge=side<2?-45.5:45.5
+ return side%2?[edge,along]:[along,edge]
+}
+export function tradeFood(wallet,{n,qty,rev},zone,x,z){
+ if(!Number.isInteger(n)||n<0||n>=prices.length||![1,-1].includes(qty)||rev!==wallet.rev)return false
+ const [cx,cz]=cartSpot(n)
+ if(zone!==3||!(Math.hypot(x-cx,z-cz)<=6.3)||wallet.bag[n]+qty<0||wallet.cash<prices[n]*qty)return false
+ wallet.cash-=prices[n]*qty
+ wallet.bag[n]+=qty
+ wallet.rev++
+ return true
+}
