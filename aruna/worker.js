@@ -15,6 +15,18 @@ if(costs[k]?.[i]&&!profile.owns.includes(k+i)||k==='badge'&&i&&!profile.badges.i
 o[k]=i}
 for(let k of ['skin','shirt','pants','shoes'])o[k]=/^#[0-9a-f]{6}$/i.test(String(v?.[k]))?String(v[k]):'#448899'
 return o}
+function spawn(a,r){
+fresh(a,a.play?r.g:0)
+if(a.zone!==-1)return
+const index=[...r.users].filter(b=>b.zone===-1&&b!==a&&b.play===a.play)
+let slots=[0,1,-1,2,-2,3,-3,4,-4,5,-5,6]
+a.slot=slots.find(i=>!index.some(b=>b.slot===i))??0
+if(!a.play){a.x=a.slot*1.26;return}
+let k=slots.indexOf(a.slot),gap=r.g===3?.76:1.04
+a.x=[-.5,.5,-1.5,1.5][k%4]*gap
+a.z=(Math.floor(k/4)-1)*gap
+if(!index.length&&r.users.size===1)a.x=a.z=0
+}
 const send=(s,data)=>{try{s.send(JSON.stringify(data))}catch{}}
 export class World{
 constructor(ctx){this.db=ctx.storage;this.rooms=new Map();this.active=new Map()}
@@ -50,8 +62,7 @@ let room=this.rooms.get(name)
 if(!room){room={name,users:new Set(),g:0,until:0,past};this.rooms.set(name,room)}
 if(room.users.size>=12)return a.s.close(4002,'Ruang penuh')
 this.active.set(a.key,a);a.profile=db||{high:0,wins:0,coins:0,badges:[],owns:[]}
-a.o=outfit(m.o,a.profile);a.room=room;a.zone=-1;a.play=room.g>0&&Date.now()<room.start;fresh(a,a.play?room.g:0)
-if(!a.play)a.x=(room.users.size%5)*1.25
+a.o=outfit(m.o,a.profile);a.room=room;a.zone=-1;a.play=room.g>0&&Date.now()<room.start;spawn(a,room)
 room.users.add(a)
 send(a.s,{type:'hello',id:a.id,room:name,profile:a.profile})
 this.roster(room);this.note(room,a.o.name+' bergabung')
@@ -69,7 +80,7 @@ roster(r){this.cast(r,{type:'roster',past:r.past.map(({key,...entry})=>entry),li
 save(a){this.db.put(a.key,a.profile);send(a.s,{type:'profile',profile:a.profile})}
 message(a,m,now){
 let r=a.room;a.last=now
-if(m.type==='outfit'){a.o=outfit(m.o,a.profile);this.roster(r)}
+if(m.type==='outfit'&&now-(a.styleTime||0)>500){a.styleTime=now;a.o=outfit(m.o,a.profile);this.roster(r)}
 if(m.type==='buy'&&['trail','back'].includes(m.k)&&Number.isInteger(m.i)){
 let price=costs[m.k][m.i],key=m.k+m.i
 if(price>0&&a.profile.coins>=price&&!a.profile.owns.includes(key)){a.profile.coins-=price;a.profile.owns.push(key);this.save(a)}}
@@ -80,10 +91,11 @@ for(let b of r.users)if(!m.to||b.id===m.to||b===a)send(b.s,{type:'chat',id:a.id,
 if(m.type==='emote'&&['wave','dance','cheer','sit'].includes(m.e)&&now-(a.wave||0)>700){
 a.wave=now;this.cast(r,{type:'emote',id:a.id,e:m.e,to:clean(m.to,10)})}
 if(m.type==='zone'&&Number.isInteger(m.z)&&m.z>=-2&&m.z<10&&m.z!==a.zone){
-a.zone=m.z;a.play=m.z===-1&&r.g>0&&now<r.start;fresh(a,a.play?r.g:0)}
+a.zone=m.z;a.play=m.z===-1&&r.g>0&&now<r.start;spawn(a,r)}
 if(m.type==='start'&&!r.g&&a.zone===-1&&Number.isInteger(m.g)&&m.g>=1&&m.g<=4){
 r.g=m.g;r.start=now+6000;r.duration=[0,90,75,50,60][m.g];r.taken={};r.seq=Array.from({length:6},()=>1+Math.floor(Math.random()*4));r.next=10
-for(let b of r.users){b.play=b.zone===-1;fresh(b,b.play?r.g:0)}
+for(let b of r.users){b.play=false;b.score=0}
+for(let b of r.users)if(b.zone===-1){b.play=true;spawn(b,r)}
 this.note(r,games[r.g]+' dimulai dalam 6 detik. Masuk plaza untuk ikut.')}
 if(m.type==='input'){
 a.r=number(m.r)%6.284
@@ -99,7 +111,7 @@ let g=r.g
 let scored=players.filter(a=>a.score>0).sort((a,b)=>b.score-a.score||(a.end||999)-(b.end||999))
 let winner=scored[0]
 for(let a of scored){
-let p=a.profile,win=a===winner&&players.length>1
+let p=a.profile,win=players.length>1&&a.score===winner.score&&(a.end||0)===(winner.end||0)
 let complete=g===1||g===3?a.end>0:g===2?a.step>=3:a.step>=10
 let gain=(complete?10:0)+(win?10:0)
 p.high=Math.max(p.high,a.score);p.coins+=gain
@@ -116,7 +128,7 @@ send(a.s,{type:'note',text:'Skor '+a.score+' · +'+gain+' koin'+(complete?' · '
 if(scored.length)this.db.put('top:'+r.name,r.past)
 this.note(r,winner?games[g]+' · Teratas '+winner.o.name+' · '+winner.score+' poin':'Ronde selesai tanpa skor')
 r.champ=winner?.id;r.until=Date.now()+30000
-for(let a of players){let score=a.score;fresh(a,0);a.score=score;a.play=false}
+for(let a of players){let score=a.score;a.play=false;spawn(a,r);a.score=score}
 r.g=0;this.roster(r)}
 tick(){
 let now=Date.now(),delta=Math.min(.15,(now-this.last)/1000);this.last=now
@@ -132,7 +144,7 @@ let players=[...r.users].filter(a=>a.play)
 if(r.g&&t>=0){
 if(t>=r.next){r.next+=10;let lead=players.sort((a,b)=>b.score-a.score)[0];if(lead)this.note(r,lead.o.name+' memimpin · '+lead.score+' poin')}
 if(t>=r.duration||players.every(a=>a.end))this.finish(r,players)}
-let round={g:r.g,t:+t.toFixed(2),duration:r.duration,taken:r.g===2?r.taken:null,lit:r.g===3&&t>=0&&t<4.8?r.seq[Math.floor(t/.8)]:0,champ:r.until>now?r.champ:null}
+let round={g:r.g,t:+t.toFixed(2),duration:r.duration,taken:r.g===2?r.taken:null,lit:r.g===3&&t>=0&&t<4.8&&t%.8<.68?r.seq[Math.floor(t/.8)]:0,champ:r.until>now?r.champ:null}
 let rows=[...r.users].map(a=>[a.id,a.zone,+a.x.toFixed(2),+a.y.toFixed(2),+a.z.toFixed(2),+a.r.toFixed(2),a.m,a.score,a.falls,Math.floor(a.step),a.play,a.end,!!a.vy,a.lock>t?a.drop:0])
 this.cast(r,{type:'state',round,rows})}}
 }
