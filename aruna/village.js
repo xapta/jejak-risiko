@@ -384,7 +384,7 @@ cam.lookAt(X+3*sin(yaw),view?1.43+2.73*view:site?.i===0?2.53:site?.i===3?2.94:si
 cam.updateProjectionMatrix()
 sky.material.uniforms.sunny.value=night?0:1;scene.fog.color.set(site?site.sky[1]:night?'#2a3748':'#c9d8e0')
 for(let {m,textures} of windows){m.map=m.emissiveMap=textures[night?1:0];m.emissiveIntensity=night?.78:.28}
-light.position.set(cam.position.x-29,48,cam.position.z+20);light.target.position.copy(cam.position)
+light.position.set(cam.position.x-29,f.store?121:48,cam.position.z+20);light.target.position.copy(cam.position)
 light.intensity=night?.47:2.35;skyLight.intensity=night?.93:1.83
 
 for(let o of rigs.values())o.root.visible=false
