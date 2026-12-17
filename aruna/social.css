@@ -113,3 +113,21 @@ body:has(#shopHUD:not([hidden])) .dock{max-height:44vh}
 #seatMenu #meal:disabled{opacity:.75}
 #seatMenu[hidden],#povHand[hidden],body:has(#seatMenu:not([hidden])) :is(#talk,#pace,#leap,#hint,footer),body:has(#veil:not([hidden]),#sheet:not([hidden])) #seatMenu{display:none!important}
 @media(max-width:680px){#seatMenu{left:auto;right:12px;transform:none;flex-direction:column}}
+#social .duoGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0 14px}
+#social .duoGrid button{text-align:left;background:linear-gradient(130deg,#214f60,#132f47);border-color:#71d7c96b;color:#ffdf99;padding:12px}
+#social .duoGrid button:hover{border-color:#ffdc8b}
+#social .duoGrid small{display:block;color:#e2eff1;font:12px/1.35 system-ui;margin-top:4px}
+#social #preview+.eyebrow{margin-top:14px}
+#social #dock .duoEntry{border-color:#f6cf7f;color:#ffe1a7}
+#social #duet{position:absolute;left:50%;transform:translateX(-50%);bottom:max(78px,12dvh);width:min(390px,94vw);border-color:#ffda8c9c;z-index:5;padding:14px 16px;pointer-events:auto}
+#social #duet[hidden]{display:none}
+#duet .duetTitle{display:flex;gap:8px;align-items:center;justify-content:space-between;color:#ffe1a0}
+#duet .duetTitle b{overflow-wrap:anywhere}#duet .duetTitle small{white-space:nowrap;color:#a2ffef}
+#duet .duetTrack{height:4px;background:#0005;border-radius:5px;overflow:hidden}
+#duet .duetTrack div{height:100%;transform-origin:left;background:linear-gradient(90deg,#74f8da,#ffe6aa)}
+#social #duet .row{margin:11px 0 0;gap:5px}
+#social #duet button{flex:auto;padding:11px 7px;min-height:42px}
+#social #duet button:disabled{opacity:.55}
+#social #duet .goldCatch{background:#ffdd84;box-shadow:0 0 16px #fbb9396e;color:#152639}
+@media(pointer:coarse),(max-width:700px){#social #duet{bottom:clamp(140px,26dvh,226px);padding:11px 12px}#social #duet button{font-size:13px}body:has(#duet:not([hidden])) #dock{visibility:hidden}}
+@media(max-height:500px){#social #duet{bottom:8px;max-width:54vw;padding:8px}#social #duet button{font-size:12px;padding:6px 4px;min-height:34px}}
