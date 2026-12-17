@@ -71,6 +71,7 @@ if(!this.timer){this.last=Date.now();this.timer=setInterval(()=>this.tick(),66)}
 }
 leave(a){
 if(!a.room)return
+this.stopPair(a.pair,"Teman keluar dari ruang.")
 let r=a.room;a.room=null;r.users.delete(a);this.active.delete(a.key)
 if(!r.users.size)this.rooms.delete(r.name)
 else{this.roster(r);this.note(r,a.o.name+' keluar')}
@@ -79,8 +80,74 @@ cast(r,m){for(let a of r.users)send(a.s,m)}
 note(r,text){this.cast(r,{type:'note',text})}
 roster(r){this.cast(r,{type:'roster',past:r.past.map(({key,...entry})=>entry),list:[...r.users].map(a=>({id:a.id,o:a.o,high:a.profile.high,wins:a.profile.wins}))})}
 save(a){this.db.put(a.key,a.profile);send(a.s,{type:'profile',profile:a.profile})}
+// Interaksi berpasangan, hanya selama kedua pemain berada di lokasi yang sama.
+near(a,b,now){
+ const free=p=>p&&p.room&&!p.play&&p.zone>=-1&&!p.scene&&!p.port&&p.ride<0&&!(p.seat>=0)&&!(p.eatUntil>now)&&!p.vy
+ return free(a)&&free(b)&&a!==b&&a.room===b.room&&a.zone===b.zone&&Math.abs(a.y-b.y)<.6&&dist(a,b.x,b.z)<=6
+}
+publish(d,result){
+ const [a,b]=d.p
+ const msg={type:'duo',id:d.id,ids:[a.id,b.id],kind:d.kind,stage:d.stage,at:d.at,until:d.until,points:d.points,round:d.round,reveal:d.reveal,result}
+ for(const p of a.room.users)if(d.started?p.zone===a.zone:d.p.includes(p))send(p.s,msg)
+}
+stopPair(d,text){
+ if(!d||d.stage==='end')return
+ d.stage='end';this.publish(d,text)
+ for(const p of d.p)p.pair=null
+}
+duo(a,m,now){
+ let d=a.pair
+ if(m.op==='ask'){
+  if(d||now<(a.nextAsk||0)||!['five','dance','suit','ball'].includes(m.kind))return
+  a.nextAsk=now+2200
+  const b=[...a.room.users].find(p=>p.id===m.to)
+  if(!this.near(a,b,now)||b.pair)return send(a.s,{type:'note',text:'Teman sedang sibuk atau di luar jangkauan 6 m.'})
+  a.pair=b.pair=d={id:crypto.randomUUID(),kind:m.kind,stage:'ask',p:[a,b],points:[0,0],round:0,at:now,until:now+12000}
+  this.publish(d);return
+ }
+ if(!d||d.id!==m.id||now>=d.until)return
+ if(m.op==='stop')return this.stopPair(d,d.started?'Aktivitas selesai.':'Ajakan dibatalkan.')
+ if(!this.near(...d.p,now))return this.stopPair(d,'Berada di luar jangkauan.')
+ if(d.stage==='ask'&&a===d.p[1]&&m.op==='yes'){
+  d.started=true;d.at=now+450;d.stage='play';d.choices=[]
+  d.until=d.at+({five:2100,dance:8500,suit:12000,ball:2900})[d.kind]
+  this.publish(d);return
+ }
+ if(d.stage!=='play'||now<d.at||m.round!==d.round)return
+ const i=d.p.indexOf(a)
+ if(d.kind==='suit'&&m.op==='pick'&&[0,1,2].includes(m.n)&&d.choices[i]===undefined){
+  d.choices[i]=m.n
+  send(a.s,{type:'locked',id:d.id,round:d.round})
+  const [u,v]=d.choices
+  if(u===undefined||v===undefined)return
+  if(u!==v)d.points[(u-v+3)%3===1?0:1]++
+  d.stage='show';d.reveal=d.choices;d.at=now;d.until=now+2050;this.publish(d)
+ }
+ if(d.kind==='ball'&&m.op==='catch'&&i===d.round%2){
+  if(now<d.until-1050)return
+  d.points[i]++;d.round++
+  if(d.round===10)return this.stopPair(d,'Kompak! 10 tangkapan beruntun.')
+  d.at=now;d.until=now+2900-d.round*120;this.publish(d)
+ }
+}
+pairTick(a,now){
+ const d=a.pair
+ if(!d||a!==d.p[0])return
+ if(!this.near(...d.p,now))return this.stopPair(d,'Interaksi berakhir karena berpindah atau sibuk.')
+ if(now<d.until)return
+ if(d.stage==='ask')return this.stopPair(d,'Waktu ajakan habis.')
+ if(d.kind==='ball')return this.stopPair(d,'Bola jatuh · '+d.round+' dari 10 tangkapan.')
+ if(d.kind==='suit'){
+  if(d.stage!=='show')return this.stopPair(d,'Waktu memilih habis.')
+  if(d.points.includes(2))return this.stopPair(d,d.p[d.points.indexOf(2)].o.name+' menang suit! '+d.points.join(' – '))
+  if(d.round>=8)return this.stopPair(d,'Batas 9 ronde · '+d.points.join(' – '))
+  d.stage='play';d.reveal=null;d.choices=[];d.round++;d.at=now;d.until=now+12000;this.publish(d);return
+ }
+ this.stopPair(d,d.kind==='five'?'Tos berhasil!':'Tarian selesai!')
+}
 message(a,m,now){
 let r=a.room;a.last=now
+if(m.type==="duo")return this.duo(a,m,now)
 if(m.type==='outfit'&&now-(a.styleTime||0)>500){a.styleTime=now;a.o=outfit(m.o,a.profile);this.roster(r)}
 if(m.type==='food'){
  const ok=m.cart!==undefined?checkout(a.profile.food,m,a.zone,a.x,a.z,a.scene===1):(!m.eat||!(a.eatUntil>now)&&a.ride<0)&&tradeFood(a.profile.food,m,a.zone,a.x,a.z)
@@ -97,6 +164,7 @@ for(let b of r.users)if(!m.to||b.id===m.to||b===a)send(b.s,{type:'chat',id:a.id,
 if(m.type==='emote'&&['wave','dance','cheer','sit'].includes(m.e)&&now-(a.wave||0)>700){
 a.wave=now;this.cast(r,{type:'emote',id:a.id,e:m.e,to:clean(m.to,10)})}
 if(m.type==='zone'&&Number.isInteger(m.z)&&m.z>=-2&&m.z<10&&m.z!==a.zone){
+this.stopPair(a.pair,"Pindah lokasi.")
 a.zone=m.z;a.scene=0;a.port=0;a.ride=-1;a.depart=0;a.seat=-1;a.eatUntil=0;a.play=m.z===-1&&r.g>0&&now<r.start;spawn(a,r)}
 if(m.type==='start'&&!r.g&&a.zone===-1&&Number.isInteger(m.g)&&m.g>=1&&m.g<=4){
 r.g=m.g;r.start=now+6000;r.duration=[0,90,75,50,60][m.g];r.taken={};r.seq=Array.from({length:6},()=>1+Math.floor(Math.random()*4));r.next=10
@@ -154,6 +222,7 @@ for(let r of this.rooms.values()){
 let t=(now-r.start)/1000||0
 for(let a of r.users){
 if(now-a.last>45000){this.leave(a);a.s.close(1000,'Tidak aktif');continue}
+this.pairTick(a,now)
 if(a.zone!==-1)continue
 if(now-a.last>450)a.dx=a.dz=0
 for(let i=0;i<3;i++)step(a,a.play?r.g:0,a.play?t-delta*(2-i)/3:now/1000,delta/3,r)}
