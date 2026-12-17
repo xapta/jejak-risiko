@@ -26,6 +26,8 @@
 <button id="run" aria-pressed="false" aria-label="Tahan untuk berlari"><svg viewBox="0 0 24 24"><circle cx="17" cy="4" r="2"/><path d="m5 10 4-4 6 2 2 5 5-1M15 8l-5 7 5 1 2 6M10 15l-4 4-5-2"/></svg>Lari</button>
 </div></div>
 <button id=extra hidden></button>
+<canvas id=povHand hidden aria-hidden=true></canvas>
+<section id=seatMenu hidden aria-label="Saat duduk"><button id=meal>Makan / Minum</button><button id=rise>Berdiri</button></section>
 <div id=mask hidden></div><div id=seaFade></div>
 <div id=seaHUD hidden><div id=seaTitle></div><div id=gauge hidden><i></i></div>
 <button id=reel>Tarik · E</button><span id=optics><button id=far>−</button><button id=closer>+</button></span>
@@ -488,7 +490,7 @@ $('pad').oncontextmenu=e=>e.preventDefault()
 onkeyup=e=>keys[key(e)]=0;onblur=releaseControls
 document.addEventListener('visibilitychange',releaseControls)
 $('world').onpointerdown=e=>{if(!drag){drag={id:e.pointerId,x:e.clientX,y:e.clientY};$('world').setPointerCapture(e.pointerId)}}
-$('world').onpointermove=e=>{if(drag?.id===e.pointerId){if(sitting){sitting.orbit+=(e.clientX-drag.x)*.009;sitting.pitch=Math.max(-.16,Math.min(1.3,sitting.pitch+(e.clientY-drag.y)*.006))}
+$('world').onpointermove=e=>{if(drag?.id===e.pointerId){if(sitting){sitting.orbit+=(e.clientX-drag.x)*.009;sitting.pitch=Math.max(-.56,Math.min(.68,sitting.pitch+(e.clientY-drag.y)*.006))}
 else yaw+=(drag.x-e.clientX)*.005;drag.x=e.clientX;drag.y=e.clientY}}
 $('world').onpointerup=$('world').onpointercancel=$('world').onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
 function movePlayer(dt){
@@ -561,7 +563,7 @@ $('reel').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);port.hold(tr
 $('reel').onpointerup=$('reel').onpointercancel=$('reel').onlostpointercapture=()=>port.hold(false)
 $('closer').onclick=()=>port.zoom(4);$('far').onclick=()=>port.zoom(-4)
 $('world').onwheel=e=>{if(port.mode===5)port.zoom(-Math.sign(e.deltaY)*3)}
-import {openDeck} from './figures.js'
+import {openDeck,drawRightHand} from './figures.js'
 import {prices,purse,tradeFood} from './rules.js'
 let ride=null,rideView=1,vehicles=[],localFood=purse(),shopId=0
 try{let w=JSON.parse(localStorage.getItem('aruna.food1'));if(w?.bag?.length===20&&Number.isInteger(w.cash))localFood=w}catch{}
@@ -689,12 +691,12 @@ function glide(dt){
 
 function stand(){
  if(!sitting)return
- const {back}=sitting;sitting=null;p.set(back.x,0,back.z);orient()
+ const {back}=sitting;sitting=null;$('seatMenu').hidden=$('povHand').hidden=true;p.set(back.x,0,back.z);orient()
 }
 function sitDown(q){
  if(sitting||ride||eating)return
  releaseControls();v=0;watch=null
- sitting={...q,orbit:0,pitch:.33,back:{x:p.x,z:p.z}}
+ sitting={...q,orbit:0,pitch:.04,back:{x:p.x,z:p.z}}
  p.set(q.x,0,q.z);yaw=pi-q.r
 }
 function seating(){
@@ -710,9 +712,12 @@ function action(){
 }
 function actionCamera(){
  let a=action();if(!a)return null
- let r=a.r+(sitting?.orbit||0),dist=3.4,aim=sitting?1:1.18
- const pitch=sitting?.pitch??.33
- for(let d=sitting?2.48:.86;d<dist;d+=.15)if(!clearPath(p.x+sin(r)*d,p.z+cos(r)*d,true)){dist=Math.max(2.25,d-.18);break}
+ // Titik mata tetap di depan kepala, hanya arah pandang yang berubah.
+ if(sitting)return {x:p.x+.24*sin(a.r),z:p.z+.24*cos(a.r),y:sitting.h+1.195,
+  angle:pi-a.r+sitting.orbit,slope:sitting.pitch,fov:76}
+ let r=a.r,dist=3.4,aim=1.18
+ const pitch=.33
+ for(let d=.86;d<dist;d+=.15)if(!clearPath(p.x+sin(r)*d,p.z+cos(r)*d,true)){dist=Math.max(2.25,d-.18);break}
  return {x:p.x+dist*sin(r),z:p.z+dist*cos(r),y:aim+dist*pitch,angle:-r,slope:pitch,fov:dist<2?84:60}
 }
 function flightTo(i){
@@ -732,9 +737,30 @@ function flightInfo(){
 $('destination').innerHTML='<option value="">Pilih tujuan</option>'+regions.map((r,i)=>'<option value="'+i+'">'+r[0]+' · '+r[3]+'</option>').join('')
 $('destination').onchange=e=>{if(e.target.value!=='')flightTo(+e.target.value);e.target.value=''}
 function wallet(){return window.aruna?.wallet||localFood}
+$('rise').onclick=stand
+$('meal').onclick=()=>{if(sitting&&!eating)snackBag()}
 function snackBag(msg=''){
  ++shopId
- panel('BEKAL PERJALANAN','Isi tas','<p>'+ (msg||'Pilih satu porsi untuk dinikmati. Isi tas di gerobak Alun-Alun Bab IV.')+'</p><div id=orderStatus role=status></div>')
+ if(sitting){
+  const w=wallet(),items=stock(w).items
+  panel('BEKAL SAAT DUDUK','Makan / Minum','<p>'+(msg||'Pilih satu porsi. Kamu akan tetap duduk.')+'</p><div id=orderStatus role=status></div>')
+  function group(title,counts,offset){
+   append('<h2>'+title+'</h2>')
+   let any=false
+   counts.forEach((count,i)=>{
+    const [name,,form]=offset?goods[i]:[snacks[i],0,i]
+    if(!count||form==null)return
+    any=true
+    btn((isDrink(form)?'Minum ':'Makan ')+name+' × '+count,()=>orderFood(i+offset,true),true)
+   })
+   if(!any)append('<p>Belum ada makanan atau minuman dari sini.</p>')
+  }
+  group('Gerobak Alun-Alun · Bab IV',w.bag,0)
+  group('Toko KKMP',items,20)
+  btn('Kembali duduk',closePanel)
+  return
+ }
+ panel('BEKAL PERJALANAN' ,'Isi tas','<p>'+ (msg||'Pilih satu porsi untuk dinikmati. Isi tas di gerobak Alun-Alun Bab IV.')+'</p><div id=orderStatus role=status></div>')
  wallet().bag.forEach((count,n)=>{if(count)btn((isDrink(n)?'Minum ':'Makan ')+snacks[n]+' · '+count,()=>orderFood(n,true),true)})
  const shop=stock(wallet())
  append('<h2>KKMP · '+shop.balance+' koin tersisa</h2>')
@@ -756,7 +782,7 @@ function orderFood(n,eat){
  if(!ok)return snackBag('Belum berhasil. Periksa isi tas, saldo, dan koneksi.')
  if(eat){
   closePanel();releaseControls();watch=null;v=0
-  eating={n:goods[n-20]?.[2]??n,until:performance.now()+4500,r:sitting?.r??-yaw}
+  eating={item:n,n:goods[n-20]?.[2]??n,until:performance.now()+4500,r:sitting?.r??-yaw}
  }else stall(site.carts[n],'Dibeli · 1 porsi '+snacks[n]+' (−'+prices[n]+' koin)')}
  if(net)return window.aruna.trade(m,finish)
  const ok=tradeFood(w,m,zone,p.x,p.z)
@@ -831,12 +857,21 @@ function fleetClock(seconds){
 }
 function nearbyAction(){
  let el=$('extra');el.hidden=true
+ $('seatMenu').hidden=!sitting
+ if(sitting){
+  $('bag').hidden=true
+  const meal=$('meal')
+  meal.disabled=!!eating
+  const label=eating?(isDrink(eating.n)?'Sedang minum…':'Sedang makan…'):'Makan / Minum'
+  if(meal.textContent!==label)meal.textContent=label
+  return
+ }
  if(sceneMode()){$('bag').hidden=true;return}
  let total=wallet().bag.reduce((a,b)=>a+b,0)+stock(wallet()).items.reduce((a,b)=>a+b,0)
  $('bag').hidden=!!(ride||eating||watch||zone<0||!total)
  if(total)$('bag').textContent='Tas · '+total
  if(eating)return
- if(sitting){el.hidden=false;el.textContent='Berdiri';el.onclick=stand;return}
+
  if(ride||watch||zone<0||port.mode)return
  if(Math.hypot(p.x-site.kkmp.x,p.z-site.kkmp.front)<4.5){el.hidden=false;el.textContent=interactLabel()+'Masuk toko KKMP';el.onclick=enterShop;return}
  if(zone===7&&Math.hypot(p.x+14,p.z)<4.2){el.hidden=false;el.textContent=interactLabel()+'Flying fox · Naik ke puncak';el.onclick=startZip;return}
@@ -1075,7 +1110,7 @@ for(let a of site.zoo){
 let x=a.x-p.x,z=a.z-p.z,d=Math.hypot(x,z)
 if(d<nearest&&x*sin(yaw)-z*cos(yaw)>.89*d){nearest=d;label='Satwa · '+a.name+'　|　'}}}
 $('route').textContent=label+'↑↗→↘↓↙←↖'[(Math.round(ang*4/pi)%8+8)%8]+' '+Math.round(Math.hypot(dx,dz))+' m · '+poseName[stops[goal].pose]+' · Ketuk ke lokasi'}
-function zoneTalk(){if(eating)return;if(sitting)stand();if(ride)return exitRide()
+function zoneTalk(){if(eating)return;if(sitting)return snackBag();if(ride)return exitRide()
 if(watch?.air){watch=null;return}
 if(portal)return enter((zone+portal+10)%10)
 if(near<0)return
@@ -1104,7 +1139,7 @@ if(window.aruna?.hub||!draw||$("card").className==="atlas")return requestAnimati
 if($('veil').hidden&&!window.aruna?.block){
 if(sitting){
  sitting.orbit+=dt*2*((keys.d||0)-(keys.a||0)||turn)
- sitting.pitch=Math.min(1.3,Math.max(-.16,sitting.pitch+dt*((keys.s||0)-(keys.w||0)-forward)))}
+ sitting.pitch=Math.min(.68,Math.max(-.56,sitting.pitch+dt*((keys.s||0)-(keys.w||0)-forward)))}
  if(!sceneMode()&&!ride&&!sitting&&!eating&&!port.mode)movePlayer(dt)
 if(zone<0)tick(dt)}
 const step=$('veil').hidden&&!window.aruna?.block?dt:0
@@ -1117,6 +1152,8 @@ if(zone===5&&!indoors){
 if(zone===9){if(clock!=null)for(let a of site.rail)a.clock=0;timetable(site.rail,clock??dt)}
 if(zone===4){if(clock!=null)fleetClock(clock);else advanceFleet(site.fleet,ride?{x:999,z:999}:p,dt)}
 if(eating&&performance.now()>eating.until)eating=null
+$('povHand').hidden=!(sitting&&eating)
+if(sitting&&eating)drawRightHand($('povHand'),window.aruna?.appearance,eating,innerWidth,innerHeight)
 if(ride?.b.span&&$('veil').hidden)flightInfo()
 if(zone>=0)overTown(site,clock??time)
 if(ride)followRide();else window.aruna?.prepare(time,0)
