@@ -38,7 +38,7 @@ return site?!site.walls.some(q=>abs(x-q.x)<q.w/2+.28&&abs(z-q.z)<q.d/2+.28):!plo
 }
 export function createWorld(canvas){
 let gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
-if(!gl)return ruralCanvas(canvas,plots,trees,style,site,clearPath)
+if(!gl){window.festival?.attach(null,-1);return ruralCanvas(canvas,plots,trees,style,site,clearPath)}
 const render=new T.WebGLRenderer({canvas,context:gl,antialias:true})
 render.shadowMap.enabled=true;render.shadowMap.type=T.PCFSoftShadowMap
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(52,1,.055,420),light=new T.DirectionalLight(0xffe1ab,2.3)
@@ -46,6 +46,7 @@ const skyLight=new T.HemisphereLight(0xfff8ef,0x9b8d69,1.9)
 scene.add(skyLight,light,light.target)
 light.castShadow=true;light.shadow.mapSize.set(1536,1536);Object.assign(light.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:.1,far:145});light.shadow.normalBias=.018;light.shadow.bias=-.00018
 scene.fog=new T.FogExp2(0xc9d8e0,.009)
+window.festival?.attach(scene,site?.i??-1)
 const paintSky=panorama(scene,site?.i??10)
 const cube=new T.BoxGeometry(),ball=new T.SphereGeometry(1,16,12),can=new T.CylinderGeometry(.5,.5,1,12),leaf=new T.IcosahedronGeometry(1,1),cone=new T.ConeGeometry(1,1,8),materials=new Map(),batches=new Map()
 function mat(c){if(c.isMaterial)return c;if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.88}));return materials.get(c)}
@@ -362,7 +363,7 @@ let view=site?.i===7&&Math.abs(p.x+13.5)<4&&p.z>=-37&&p.z<-18?Math.max(0,cos(yaw
 cam.fov+=27*view
 cam.lookAt(X+3*sin(yaw),view?1.43+2.73*view:site?.i===0?2.53:site?.i===3?2.94:site?.i===9?2.52:site?.i===2?2.15:1.43,Z-3*cos(yaw))}
 cam.updateProjectionMatrix()
-paintSky(t,cam,night);seasons(t,cam,night||!!f.store)
+window.festival?.update(cam);paintSky(t,cam,night);seasons(t,cam,night||!!f.store)
 for(let {m,textures} of windows){m.map=m.emissiveMap=textures[night?1:0];m.emissiveIntensity=night?.78:.28}
 light.position.set(cam.position.x-29,f.store?121:48,cam.position.z+20);light.target.position.copy(cam.position)
 light.intensity=night?.62:2.03;skyLight.intensity=night?1.03:2.03
