@@ -2,7 +2,7 @@ import {shopInterior,zipCourse,glider,riders,figure,viewport,batch,stage,softwar
 import {names,titles,games,costs,clamp,portals,dist} from './rules.js'
 import * as T from './three.module.min.js'
 export function social(api){
-let offsetMs=0,pending
+let offsetMs=0,pending,arenaVersion=0
 const $=id=>document.getElementById(id)
 let hub=false,ws,online=false,joining=false,me,room='ARUNA',profile={owns:[],badges:[],high:0,wins:0,coins:0},peers={},R={g:0,t:0},my,editing=false,viewing=false,view,preview,look=0,pitch=.49,zoom=8,jump=false,up=0,vy=0,last=0,ts=0,tagIndex=0,tags=[],muted=new Set(),whisper='',currentZone=-2,showBoard=false,drag,portal=-1
 const base={skin:'#dc976b',shirt:'#086a78',pants:'#182340',shoes:'#302639',hair:0,face:0,back:1,trail:1,badge:0,name:'Ahmad'}
@@ -249,6 +249,7 @@ if(!hub)btn(actions,online?'Ke plaza':'Gabung di peta bab',()=>apply(online))
 el('p',sheet,'Gunakan nama panggilan. Ruang dengan kode yang sama berbagi obrolan. Rekor terikat pada peramban. Nama dan avatar terbaik tampil di papan ruang. Kode ruang dapat dipakai siapa pun yang mengetahuinya.')}
 function roomCode(v){return v.toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,16)||'ARUNA'}
 function disconnect(){
+arenaVersion=0
 duos.clear();duo=null;pairBox.hidden=true
 if(ws){ws.onclose=ws.onmessage=ws.onopen=null;ws.close();ws=null}
 online=joining=false;my=null;peers={};R={g:0};currentZone=-2;logbox.hidden=rank.hidden=true;$('log').replaceChildren();hideTags();tools()}
@@ -259,11 +260,15 @@ ws.onopen=()=>send({type:'join',room,secret,o:outfit})
 ws.onclose=e=>{disconnect();if(hub)back();toast(e.reason||'Ruang tidak tersambung. Coba lagi melalui Avatar.')}
 ws.onmessage=e=>{
 let m=JSON.parse(e.data)
-if(m.type==='duo'){receivePair(m);return}
+if(m.type==='duo'){
+ if(window.festival?.active&&m.stage==='ask'){send({type:'duo',op:'stop',id:m.id});return}
+ receivePair(m);return
+}
 if(m.type==='locked'&&duo?.id===m.id&&duo.round===m.round&&duo.stage==='play'){
  duo.locked=true;desc.textContent='Pilihan terkunci · Menunggu teman…';return
 }
-if(m.type==='hello'){me=m.id;profile=m.profile;if(!guest)save('profile',profile);online=true;joining=false;close();if(plaza)enterHub();else if(api.zone()<0)api.maps();tools();toast('Terhubung · '+room)}
+if(m.type==='arena'){window.festival?.syncState(m);return}
+if(m.type==='hello'){arenaVersion=m.festival||0;me=m.id;profile=m.profile;if(!guest)save('profile',profile);online=true;joining=false;close();if(plaza)enterHub();else if(api.zone()<0)api.maps();tools();toast('Terhubung · '+room)}
 if(m.type==='roster'){past=m.past||[];let next={}
 for(let v of m.list)next[v.id]=Object.assign(peers[v.id]||{x:0,y:0,z:0,r:0,score:0,zone:-1},v)
 peers=next;my=peers[me];tools()}
@@ -445,14 +450,14 @@ if(e.code==='Space'&&!e.repeat)leap()
 if(hub&&['e','m','r'].includes(e.key.toLowerCase())){e.stopImmediatePropagation();if(e.key.toLowerCase()==='m')back();else if(e.key.toLowerCase()==='e')events()}
 },true)
 for(let c of [canvas,$('world')]){
-c.addEventListener('pointerdown',e=>{if(!online)return;drag=[e.clientX,e.clientY,look,pitch];c.setPointerCapture(e.pointerId)})
+c.addEventListener('pointerdown',e=>{if(!online||window.festival?.active)return;drag=[e.clientX,e.clientY,look,pitch];c.setPointerCapture(e.pointerId)})
 c.addEventListener('pointermove',e=>{if(hub&&drag){look=drag[2]+(drag[0]-e.clientX)*.006;pitch=clamp(drag[3]+(e.clientY-drag[1])*.005,.14,1.22)}})
 c.addEventListener('pointerup',e=>{
 if(drag&&Math.hypot(drag[0]-e.clientX,drag[1]-e.clientY)<7){
 let hit=hits.sort((a,b)=>a.d-b.d).find(a=>Math.abs(e.clientX-a.x)<Math.max(15,(a.y-a.top)*.3)&&e.clientY>=a.top&&e.clientY<=a.y)
 if(hit)person(hit.p)}
 drag=null})
-c.addEventListener('wheel',e=>{if(!online)return;if(hub)zoom=clamp(zoom+Math.sign(e.deltaY),4,15);else api.zoom=clamp((api.zoom||4.65)+Math.sign(e.deltaY)*.5,2.4,8)})}
+c.addEventListener('wheel',e=>{if(!online||window.festival?.active)return;if(hub)zoom=clamp(zoom+Math.sign(e.deltaY),4,15);else api.zoom=clamp((api.zoom||4.65)+Math.sign(e.deltaY)*.5,2.4,8)})}
 let lastTick=performance.now(),hudTime=0
 function tick(now){
 let dt=Math.min(.1,(now-lastTick)/1000);lastTick=now
@@ -483,7 +488,17 @@ let g=my.play?R.g:0,high=g===3||g===4
 let project=view(boxes,my.x,1.06+my.y*.55,my.z,look,high?zoom+2:zoom,high?Math.min(1.34,pitch+.47):pitch,!my.play)
 if(project)mark(project)
 if(now-hudTime>140){hudTime=now;hud()}}}
-const apiView={prepare,get appearance(){return online&&my?my.o:outfit},
+const apiView={prepare,
+ get roomName(){return room},
+ get arenaReady(){return !!(online&&my&&arenaVersion===1&&!duo&&!hub)},
+ arenaSend(m){
+  if(m.op==='join'){
+   send({type:'zone',z:api.zone()})
+   send({type:'input',x:api.p.x,y:0,z:api.p.z,r:Math.PI-api.yaw(),m:0,scene:0,port:0,ride:-1,seat:-1})
+  }
+  send({...m,type:'arena'})
+ },
+ get appearance(){return online&&my?my.o:outfit},
  get departure(){return online&&my?.zone===api.zone()&&my.ride===api.ride()&&my.depart?my.depart/1000:null},taken:id=>online&&Object.values(peers).some(q=>q!==my&&q.zone===api.zone()&&q.seat===id),
  get clock(){return online&&offsetMs?(performance.now()+offsetMs)/1000:null},
  get wallet(){return online?profile.food:null},
@@ -496,10 +511,10 @@ const apiView={prepare,get appearance(){return online&&my?my.o:outfit},
  setTimeout(()=>{if(pending?.cb===cb){pending=null;cb(false)}},5000)},
  get hub(){return hub},get block(){return !sheet.hidden},get enabled(){return !!(online&&my&&!hub&&api.zone()>=0)},get zoom(){return online?api.zoom:0},tick,customize,solo:disconnect,
 gl(scene,cam,f,skip){
-if((!this.enabled&&!f.seat&&!f.port)||f.focus||f.watch){if(scene.userData.social)batch(scene,[]);hideTags();return}
+if(window.festival?.active||(!this.enabled&&!f.seat&&!f.port)||f.focus||f.watch){if(scene.userData.social)batch(scene,[]);hideTags();return}
 scene.userData.social=true;collect(f.t,skip);batch(scene,boxes);cam.updateMatrixWorld()
 mark((x,y,z)=>{let v=new T.Vector3(x,y,z).applyMatrix4(cam.matrixWorldInverse),d=-v.z;v.applyMatrix4(cam.projectionMatrix);return [(1+v.x)*f.W/2,(1-v.y)*f.H/2,d]})},
 cpu(ctx,list,project,f,skip){
-if((!this.enabled&&!f.seat&&!f.port)||f.focus||f.watch){hideTags();return}
+if(window.festival?.active||(!this.enabled&&!f.seat&&!f.port)||f.focus||f.watch){hideTags();return}
 collect(f.t,skip);software(ctx,list,project,boxes);mark(project)}}
 return apiView}
