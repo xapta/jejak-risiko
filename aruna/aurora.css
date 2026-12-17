@@ -2,7 +2,7 @@
 #veil:has(#card.atlas){padding:0;background:radial-gradient(ellipse at 75% 15%,#406372,transparent 66%),linear-gradient(140deg,#152f42,#071923)}
 #card.atlas{width:min(100vw,1520px);height:100dvh;max-height:100dvh;padding:0 0 max(26px,env(safe-area-inset-bottom));border-radius:0;scrollbar-color:#c9b78b #102633;scrollbar-width:thin;overflow-x:hidden}
 #card.atlas>small{display:none}
-#card.atlas .vista{position:relative;isolation:isolate;padding:clamp(34px,5vh,72px) 4.5% 32px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:clamp(315px,41vh,485px);background:linear-gradient(90deg,#081e30ef,#0a203384 35%,transparent 68%),linear-gradient(0deg,#102737bd,transparent 40%),var(--poster) 50% 39%/cover;border-bottom:1px solid #f8d590a1}
+#card.atlas .vista{position:relative;isolation:isolate;padding:clamp(34px,5vh,72px) 4.5% 32px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:clamp(315px,41vh,485px);background:linear-gradient(90deg,#081e30ef,#0a203384 35%,transparent 68%),linear-gradient(0deg,#102737bd,transparent 40%),var(--poster) 50% 10%/cover;border-bottom:1px solid #f8d590a1}
 #card.atlas .vista small,#arrival small{font:600 12px/1.4 system-ui;letter-spacing:.25em;color:var(--honey)}
 #card.atlas .vista h1{font:normal clamp(54px,6.3vw,100px)/1 Georgia,serif;color:var(--porcelain);letter-spacing:-.045em;text-shadow:0 4px 22px #13263688;margin:10px 0}
 #card.atlas .vista p{color:#fff4df;font:normal clamp(16px,1.45vw,21px)/1.4 Georgia,serif;margin:0 0 26px}
