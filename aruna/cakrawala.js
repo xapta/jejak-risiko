@@ -134,6 +134,7 @@ export function footwork(r,phase,blend,run){
 }
 export function motion(r,p,t){
  const {root,body,head,arms,legs,cape,mouth,shadow,o}=r
+ if(p.duet)t=p.beat
  const sit=p.e==='sit',dance=p.e==='dance',air=p.air,wave=p.e==='wave'
  const phase=p.phase??(t*(p.m===2?15.83:11.78)%(PI*2))
  const blend=p.blend??(p.m?1:0)
@@ -152,12 +153,31 @@ export function motion(r,p,t){
   elbow.rotation.set(-.14-.55*abs(stride),0,0)
   if(sit){arm.rotation.x=-.39;elbow.rotation.x=-.84}
   if(p.e==='cheer'||dance||wave&&s===-1){arm.rotation.z=s*(dance?1.6+.63*sin(t*6):2.34);elbow.rotation.z=s*.46*sin(t*9)}
+  if(p.duet==='five'){
+   const lift=Math.min(1,Math.max(0,Math.min(t-.33,1.85-t)*2))
+   arm.rotation.set(-.12,0,.06*s);elbow.rotation.set(-.17,0,0)
+   if(s===(p.side?1:-1)){
+    arm.rotation.x-=lift*1.64
+    elbow.rotation.x-=lift*.91
+   }
+  }
+  if(p.duet==='ball'){
+   arm.rotation.set(-1.08-.37*sin(t*4),0,s*.18)
+   elbow.rotation.set(-.87+.33*sin(t*4),0,-s*.18)
+  }
+  if(p.duet==='suit'&&p.e!=='cheer'&&s===-1){
+   arm.rotation.set(-.74+.29*sin(t*7),0,-.12);elbow.rotation.set(-1.27,0,.3)
+  }
   if(p.food>=0&&s===-1){let a=.5-.5*cos(t*4.3);arm.rotation.x=-.66-.52*a;arm.rotation.z=.17*a;elbow.rotation.set(-.61-1.34*a,0,.59*a)}
  }
  for(const {s,leg,knee} of legs){
   leg.rotation.x=sit?-1.54:air?-.68+s*.43:-s*stride*.66
   knee.rotation.x=sit?1.51:air?.91:Math.max(0,s*stride)*.82
  }
+ if(dance&&p.duet){
+  body.rotation.z=.13*sin(t*6);head.rotation.y=-.29*sin(t*6)
+  for(const {s,leg,knee} of legs){leg.rotation.x=-.56*Math.max(0,s*sin(t*6));knee.rotation.x=-leg.rotation.x*1.8}
+ }else body.rotation.z=0
  if(!sit&&!air&&!dance)footwork(r,phase,blend,p.m===2)
 }
 const crowds=new WeakMap()
