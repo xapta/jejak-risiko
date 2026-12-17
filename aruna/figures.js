@@ -1,3 +1,5 @@
+import {cast} from './cakrawala.js'
+import {panorama} from './horizon.js'
 import * as T from './three.module.min.js'
 import {tiles,safe,colors,portals,relics} from './rules.js'
 const {sin,cos,PI}=Math
@@ -7,7 +9,10 @@ let {x,y,z,r,o}=p,arm=p.e,walk=p.m?sin(t*(p.m===2?13:9))*.62:0
 let dance=arm==='dance',sit=arm==='sit',air=p.air
 if(dance)r+=sin(t*6)*.75
 let h=y+(sit?-.36:dance?.12*Math.abs(sin(t*6)):Math.abs(walk)*.07+.015*sin(t*3))
-let box=(u,v,w,a,b,d,c,rx=0,rz=0)=>add(x+u*cos(r)+w*sin(r),h+v,z+w*cos(r)-u*sin(r),a,b,d,c,r,rx,rz)
+// CPU memakai balok semula. WebGL menempatkan satu rig per pemain.
+let actor={p,t},prop=false
+let box=(u,v,w,a,b,d,c,rx=0,rz=0)=>{
+add(x+u*cos(r)+w*sin(r),h+v,z+w*cos(r)-u*sin(r),a,b,d,c,r,rx,rz,0,prop?null:actor);actor=true}
 let ink='#182339',gold='#ffcb50',white='#f8faff'
 box(0,1,0,.67,.71,.4,o.shirt);box(0,.69,0,.68,.11,.42,o.pants)
 box(0,1.65,0,.58,.56,.53,o.skin)
@@ -28,6 +33,7 @@ if(i===-1&&p.food>=0){
  box(-.45,1.08,.12,.23,.45,.29,o.shirt,-.62)
  box((u-.45)/2,(v+.96)/2,(w+.22)/2,.19,.2,.42,o.skin,-Math.atan2(v-.96,w-.22))
  box(u,v,w,.22,.2,.21,o.skin)
+ prop=true
  if(drink){
  box(u,v+.05,w-.09,.22,.32,.21,['#f99bbf','#6bd19e','#b96620','#ffae27'][[11,12,17,18].indexOf(n)])
  box(u,v+.21,w-.09,.25,.045,.24,white);box(u,v+.27,w-.13,.025,.15,.025,'#ef5350',-.48)
@@ -37,6 +43,7 @@ if(i===-1&&p.food>=0){
  }else{
  box(u,v+.07,w-.08,.31,.13,.25,n===19?'#ff90c7':white)
  for(let j=-1;j<=1;j++)box(u+j*.08,v+.17,w-.08,.11,.1,.18,n===19?'#ffc5de':n===7?'#ffc825':j===0?'#e69126':'#c35825')}
+ prop=false
  }else{
  box(i*.46+.216*sin(a),1.27-.216*cos(a),-.216*sin(b),.225,.49,.37,o.shirt,b,a)
 box(i*.46+.48*sin(a),1.27-.48*cos(a)*cos(b),-.48*sin(b),.22,.235,.31,o.skin,b,a)}
@@ -54,6 +61,7 @@ if(o.hair===3)box(0,2.08,0,.2,.17,.2,gold)
 if(o.hair===4)for(let i=-1;i<=1;i++)box(i*.19,2.06,0,.16,.31,.35,'#763825',0,i*-.3)
 if(o.back===1)box(0,1,-.29,.52,.59,.25,'#264e61')
 if(o.back===3)box(0,.79,-.37,.78,1.15,.08,'#ef375a',.18)
+prop=true
 if(o.back===5){
 let b=1.45+.14*sin(t*3)
 box(.9,b,-.32,.44,.4,.43,'#f9ac50')
@@ -127,11 +135,15 @@ add(x,.08,z,1,.08,1,gold,time)}
 const meshCache=new WeakMap(),temp=new T.Object3D(),color=new T.Color()
 export function batch(scene,boxes){
 let mesh=meshCache.get(scene)
-if(!mesh){mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),1600);mesh.frustumCulled=false;scene.add(mesh);meshCache.set(scene,mesh)}
+if(!mesh){mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),3200);mesh.frustumCulled=false;scene.add(mesh);meshCache.set(scene,mesh)}
 mesh.count=0
-for(let [x,y,z,w,h,d,c,r=0,a=0,b=0] of boxes){
+const actors=[]
+for(let [x,y,z,w,h,d,c,r=0,a=0,b=0,behind,actor] of boxes){
+if(actor){if(actor!==true)actors.push(actor);continue}
+if(mesh.count>=mesh.instanceMatrix.count)break
 temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.set(a,r,b,'YXZ');temp.updateMatrix()
 mesh.setMatrixAt(mesh.count,temp.matrix);mesh.setColorAt(mesh.count++,color.set(c))}
+cast(scene,actors)
 mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
 }
 export function software(ctx,list,project,boxes){
@@ -160,11 +172,14 @@ scene.add(new T.HemisphereLight(0xffffff,0xb4caee,2.1))
 let light=new T.DirectionalLight(0xfff3db,1.7);light.position.set(7,12,6);scene.add(light)
 if(canvas.getContext('webgl2'))renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
 else ctx=canvas.getContext('2d')
-return (boxes,x,y,z,yaw,dist,pitch)=>{
+const horizon=renderer&&canvas.id==='plaza'?panorama(scene,11):null
+const fountain=horizon&&archipelago(scene)
+return (boxes,x,y,z,yaw,dist,pitch,inHub=false)=>{
+fountain?.(inHub,performance.now()/1000)
 let W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return
 cam.aspect=W/H;cam.updateProjectionMatrix()
 cam.position.set(x-dist*sin(yaw)*cos(pitch),y+dist*sin(pitch),z+dist*cos(yaw)*cos(pitch))
-cam.lookAt(x,y,z);cam.updateMatrixWorld()
+cam.lookAt(x,y,z);cam.updateMatrixWorld();horizon?.(performance.now()/1000,cam,false)
 let project=(x,y,z)=>{let p=new T.Vector3(x,y,z).applyMatrix4(cam.matrixWorldInverse),d=-p.z;p.applyMatrix4(cam.projectionMatrix);return [(1+p.x)*W/2,(1-p.y)*H/2,d]}
 if(renderer){if(canvas.width!==W||canvas.height!==H)renderer.setSize(W,H,false);batch(scene,boxes);renderer.render(scene,cam)}
 else{if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
@@ -215,7 +230,13 @@ export function riders(b,people,t,view,aspect){
   let surface=rug?.148+.24*sin(t*2.2-u*4)+u*u*.052:ship?Math.max(1.26,1.69*Math.sqrt(Math.max(0,1-u*u/43.4-w*w/3.45))):coach?.88:y-.57
   const origin=surface-.113*scale
   if(deck||cabin){
-   const put=(x,h,z,a,b,d,c,r,rx,rz)=>boxes.push([...point(u+x*scale,origin+h*scale,w+z*scale),a*scale,b*scale,d*scale,c,r-turn,rx,rz])
+   const put=(x,h,z,a,b,d,c,r,rx,rz,_,actor)=>{
+    if(actor&&actor!==true){
+     const [X,Y,Z]=point(u,origin,w)
+     actor={...actor,p:{...actor.p,x:X,y:Y,z:Z,r:actor.p.r-turn,scale}}
+    }
+    boxes.push([...point(u+x*scale,origin+h*scale,w+z*scale),a*scale,b*scale,d*scale,c,r-turn,rx,rz,0,actor])
+   }
    figure(put,{x:0,y:0,z:0,r:deck?1.04:.08*sin(t*.8+i),e:'sit',seat:cabin,o:{...p.o,trail:0}},t)
   }
   const top=deck||cabin?origin+1.94*scale:(b.h||b.span*.27)+.68+i*.65
@@ -352,4 +373,57 @@ export function drawRightHand(canvas,o,food,width,height){
  box(.008,-.012,-.078,.108,.049,.048,skin,0,-.33)
  software(ctx,list,(a,b,c)=>[W/2+scale*a/c,H/2-scale*b/c,c],boxes)
  list.sort((a,b)=>b[0]-a[0]).forEach(q=>q[1]())
+}
+
+// Kepulauan di luar arena, seluruhnya dibuat sekali saat plaza dibuka.
+function archipelago(scene){
+ const island=new T.IcosahedronGeometry(1,1),disk=new T.CylinderGeometry(1,.88,1,16),shaft=new T.CylinderGeometry(.73,1,1,8)
+ const group=new T.Group(),pieces=new Map()
+ function shape(g,c,x,y,z,w,h,d){
+  const key=g.id+c
+  if(!pieces.has(key))pieces.set(key,[g,c,[]])
+  pieces.get(key)[2].push(new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z))
+ }
+ for(let n=0;n<21;n++){
+  const a=n*2.4,r=48+n%6*5,x=r*cos(a),z=r*sin(a),y=sin(n*5)*8-2,w=3+n%5
+  shape(island,'#637797',x,y-4,z,w,5,w)
+  shape(island,'#536181',x+.4,y-7,z,w*.68,5,w*.63)
+  shape(disk,'#8ecf85',x,y+.22,z,w,1.38,w)
+  if(n%3){
+   for(let j=0;j<5;j++){
+    let u=x+cos(j*3)*w*.5,v=z+sin(j*3)*w*.5
+    shape(shaft,'#674446',u,y+2,v,.24,3,.24)
+    shape(island,j%2?'#ed91ac':'#ffc0ba',u,y+4+j*.25,v,2.3,1.54,2.1)
+   }
+  }else{
+   for(let j=0;j<6;j++){
+    let u=x+cos(j*Math.PI/3)*2,v=z+sin(j*Math.PI/3)*2
+    shape(shaft,'#fff2d2',u,y+4,v,.34,6.2,.34)
+   }
+   shape(disk,'#e9b756',x,y+7,z,3,.52,3)
+   shape(island,'#236678',x,y+7.28,z,2.87,1.86,2.87)
+   shape(shaft,'#ffe299',x,y+9,z,.15,3,.15)
+  }
+ }
+ for(const [geo,color,rows] of pieces.values()){
+  const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color}),rows.length)
+  rows.forEach((m,i)=>mesh.setMatrixAt(i,m));scene.add(mesh)
+ }
+ scene.add(group)
+ for(let [w,y,c] of [[3,.065,'#eab868'],[2.8,.07,'#fff0d4'],[2.23,.66,'#eac781'],[2,.67,'#39bde4']]){
+  let mesh=new T.Mesh(new T.TorusGeometry(w,.055,7,64),new T.MeshStandardMaterial({color:c}))
+  mesh.rotation.x=Math.PI/2;mesh.position.set(0,y,1);group.add(mesh)
+ }
+ const drops=new T.InstancedMesh(new T.SphereGeometry(1,7,5),new T.MeshBasicMaterial({color:'#d3ffff'}),120)
+ drops.frustumCulled=false;group.add(drops)
+ const m=new T.Matrix4()
+ return (active,t)=>{
+  group.visible=active
+  if(!active)return
+  for(let j=0;j<120;j++){
+   let a=j%8*Math.PI/4+t*.3,f=(t*.84+Math.floor(j/8)/15)%1
+   drops.setMatrixAt(j,m.makeScale(.042,.074,.042).setPosition(cos(a)*1.79*f,2.34+f*(2.54-f*4.2),1+sin(a)*1.79*f))
+  }
+  drops.instanceMatrix.needsUpdate=true
+ }
 }
