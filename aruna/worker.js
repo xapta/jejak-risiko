@@ -66,7 +66,7 @@ this.active.set(a.key,a);a.profile=db||{high:0,wins:0,coins:0,badges:[],owns:[]}
 a.profile.food??=purse();stock(a.profile.food);a.ride=-1
 a.o=outfit(m.o,a.profile);a.room=room;a.zone=-1;a.play=room.g>0&&Date.now()<room.start;spawn(a,room)
 room.users.add(a)
-send(a.s,{type:'hello',id:a.id,room:name,profile:a.profile})
+send(a.s,{type:'hello',festival:1,id:a.id,room:name,profile:a.profile})
 this.roster(room);this.note(room,a.o.name+' bergabung')
 if(!this.timer){this.last=Date.now();this.timer=setInterval(()=>this.tick(),66)}
 }
