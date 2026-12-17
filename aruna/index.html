@@ -13,7 +13,7 @@
 #card .question #speaker[aria-pressed=true]{color:var(--lime);background:#80efdb14;border-color:#80efdb66}
 #card .question #speaker:is(:hover,:focus-visible):enabled{color:#091828;background:var(--lime);outline:2px solid white;outline-offset:2px}
 #voiceNote:not(:empty){grid-column:1/-1;font:13px/1.4 Arial;color:#ffdd95;margin-top:6px}
-</style><link rel=stylesheet href="poster.css"><link rel=stylesheet href="places.css"><link rel=stylesheet href="aurora.css"><canvas id=world></canvas><div class=shade></div>
+</style><link rel=stylesheet href="poster.css"><link rel=stylesheet href="places.css"><link rel=stylesheet href="aurora.css"><link rel=stylesheet href="src/ui/festival.css"><canvas id=world></canvas><div class=shade></div>
 <header><strong>JEJAK <i>RISIKO</i></strong><div><button id=residents>Warga</button> <button id=reset title="Kembali ke jalan">↻</button> <button id=menu>☰ Ponsel <span id=count></span></button></div></header>
 <div id=weather></div><button hidden id=talk></button><div id=job></div><div id=tip></div>
 <footer><canvas id=map width=400 height=400></canvas></footer>
@@ -37,6 +37,7 @@
 <button id=bag hidden>Tas</button><section id=ticket hidden><div hidden id=flight><div id=flightInfo></div><select id=destination aria-label="Terbang menuju peta"></select></div><small>PENUMPANG</small><strong id=rideName></strong><button id=cameraRide></button> <button id=leaveRide>Turun</button></section>
 <div id=veil hidden><div role=dialog aria-modal=true id=card></div></div>
 <script type=module>
+import {GameManager} from './src/core/GameManager.js'
 import {lessons} from './questions.js'
 import * as T from './three.module.min.js'
 import {people,titles,dates,opening,cliff,chapters,sides,tasks} from './story.js'
@@ -489,7 +490,7 @@ held.delete(id);b.setAttribute('aria-pressed','false')}
 $('pad').oncontextmenu=e=>e.preventDefault()
 onkeyup=e=>keys[key(e)]=0;onblur=releaseControls
 document.addEventListener('visibilitychange',releaseControls)
-$('world').onpointerdown=e=>{if(!drag){drag={id:e.pointerId,x:e.clientX,y:e.clientY};$('world').setPointerCapture(e.pointerId)}}
+$('world').onpointerdown=e=>{if(window.festival?.active)return;if(!drag){drag={id:e.pointerId,x:e.clientX,y:e.clientY};$('world').setPointerCapture(e.pointerId)}}
 $('world').onpointermove=e=>{if(drag?.id===e.pointerId){if(sitting){sitting.orbit+=(e.clientX-drag.x)*.009;sitting.pitch=Math.max(-.56,Math.min(.68,sitting.pitch+(e.clientY-drag.y)*.006))}
 else yaw+=(drag.x-e.clientX)*.005;drag.x=e.clientX;drag.y=e.clientY}}
 $('world').onpointerup=$('world').onpointercancel=$('world').onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
@@ -1005,6 +1006,11 @@ function board(){
 stand();eating=null
 let [roman,page,title,district]=regions[zone]
 panel('BAB '+roman+'　 /　 '+district+'　 /　 HLM. '+page,title,'<p>Enam diskusi dari Buku Ajar, satu praktik dan satu uji kasus. Jawab kedua pertanyaan dengan benar untuk menuntaskan setiap diskusi.</p><small>'+score(zone)+'/8 SELESAI　·　PILIH UNTUK LANGSUNG KE LOKASI</small>')
+const post=window.festival?.post
+if(post&&post.zone===zone)btn('Festival Nusantara · '+post.title+' →',()=>{
+ endSpecial();quitPort();exitRide();stand();eating=null;watch=null;releaseControls()
+ p.set(post.x,0,post.z+2.6);yaw=0;closePanel();zoneGather()
+},true)
 if(zone===7)btn('Flying fox · Dari puncak air terjun',startZip,true)
 btn('Masuk toko KKMP · Belanja',enterShop,true)
 if(zone===7)btn('Jembatan Air Terjun · Ikuti jalur batu ke goa',()=>{track(0);closePanel();placeStart()},true)
@@ -1162,6 +1168,9 @@ return {x:width*.5,y:height*(beside?.355:.445),scale}
 }
 let draw=null
 if(document.documentElement){
+window.festival=new GameManager({p,release:releaseControls,
+ free:()=>$('veil').hidden&&!window.aruna?.block&&!window.aruna?.hub&&!sceneMode()&&!ride&&!watch&&!sitting&&!eating&&!port.mode&&zone>=0})
+
 const {social}=await import('./social.js')
 window.aruna=social({p,sceneMode,endSpecial,zip:()=>zip,port,quitPort,action,stand,exitRide,seatAt:id=>seats[id],ride:()=>ride?.id??-1,vehicle:id=>id>=20?site?.skyFleet[id-20]:vehicles[id],yaw:()=>yaw,zone:()=>zone,atlas:()=>$('card').className==='atlas',release:releaseControls,close:closePanel,maps:atlas,free:()=>$('veil').hidden,
 controls:axes,walkingPose})}
@@ -1169,7 +1178,7 @@ atlas()
 function frame(t){let dt=Math.min(.09,(t-prev)/1000);prev=t;time+=dt
 window.aruna?.tick(t)
 if(window.aruna?.hub||!draw||$("card").className==="atlas")return requestAnimationFrame(frame)
-if($('veil').hidden&&!window.aruna?.block){
+if($('veil').hidden&&!window.aruna?.block&&!window.festival?.active){
 if(sitting){
  sitting.orbit+=dt*2*((keys.d||0)-(keys.a||0)||turn)
  sitting.pitch=Math.min(.68,Math.max(-.56,sitting.pitch+dt*((keys.s||0)-(keys.w||0)-forward)))}
@@ -1197,7 +1206,7 @@ if(watch&&(watch.x!==p.x||watch.z!==p.z||watch.yaw!==yaw||focus>=0))watch=null
 let angle=yaw+($('card').className==='cinema'&&!$('veil').hidden?.18*sin(time*.32):0)
 let offset=focus<0&&target&&clearPath(p.x+.68*cos(yaw),p.z+.68*sin(yaw))?.68:0
 let portraitFrame=focus<0?null:speakerFrame(innerWidth,innerHeight,$('card').getBoundingClientRect?.()??{left:0,top:innerHeight*.37})
-draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,watch,store:indoors,port:zone===5||zone===7||indoors,seat:special|| (port.mode?port.camera(p):ride?rideCamera():actionCamera()),t:time,actors:watch||sceneMode()?[]:ride||sitting||eating||port.mode?actors.slice(1):actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone===5?port.night:zone<0&&period()===3})
+draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,watch,store:indoors,port:zone===5||zone===7||indoors,seat:special|| (port.mode?port.camera(p):ride?rideCamera():actionCamera()),t:time,actors:window.festival?.active||watch||sceneMode()?[]:ride||sitting||eating||port.mode?actors.slice(1):actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone===5?port.night:zone<0&&period()===3})
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></html>
