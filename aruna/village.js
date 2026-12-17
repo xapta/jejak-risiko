@@ -1,3 +1,5 @@
+import {traveller,outfitFor} from './cakrawala.js'
+import {panorama,landscape} from './horizon.js'
 // Kota Aruna. Satuan dunia dalam meter.
 import * as T from './three.module.min.js'
 import {ruralCanvas,frontage} from './rural.js'
@@ -44,19 +46,7 @@ const skyLight=new T.HemisphereLight(0xfff8ef,0x9b8d69,1.9)
 scene.add(skyLight,light,light.target)
 light.castShadow=true;light.shadow.mapSize.set(1536,1536);Object.assign(light.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:.1,far:145});light.shadow.normalBias=.018;light.shadow.bias=-.00018
 scene.fog=new T.FogExp2(0xc9d8e0,.009)
-const sky=new T.Mesh(new T.SphereGeometry(285,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{sunny:{value:1}},vertexShader:'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
-varying vec3 ray;uniform float sunny;
-float h(vec2 p){return fract(sin(dot(p,vec2(45.1,79.7)))*5429.);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-void main(){vec3 d=normalize(ray);float y=max(d.y,0.);vec2 p=d.xz/(y+.01)*1.35;float clouds=n(p)*.52+n(p*2.3)*.26+n(p*4.9)*.16+n(p*8.)*.06;
-vec3 c=mix(vec3(.99,.92,.72),vec3(.13,.52,.78),smoothstep(.0,.54,y));c=mix(c,vec3(1.,.976,.91),smoothstep(.51,.77,clouds)*.9);
-float a=length(d-normalize(vec3(-.54,.4,-1.)));c+=vec3(1.,.86,.46)*(.064/(.05+a)+1.-smoothstep(.038,.042,a));gl_FragColor=vec4(mix(vec3(.085,.144,.24),c,sunny),1.);}`}))
-if(site){
-let colors=site.sky.map(c=>new T.Color(c))
-sky.material.uniforms.zenith={value:colors[0]};sky.material.uniforms.horizon={value:colors[1]}
-sky.material.fragmentShader='uniform vec3 zenith;uniform vec3 horizon;'+sky.material.fragmentShader.replace('vec3(.99,.92,.72),vec3(.13,.52,.78)','horizon,zenith').replace('vec3(.085,.144,.24)','mix(horizon,zenith,smoothstep(.0,.55,y))')
-}
-scene.add(sky)
+const paintSky=panorama(scene,site?.i??10)
 const cube=new T.BoxGeometry(),ball=new T.SphereGeometry(1,16,12),can=new T.CylinderGeometry(.5,.5,1,12),leaf=new T.IcosahedronGeometry(1,1),cone=new T.ConeGeometry(1,1,8),materials=new Map(),batches=new Map()
 function mat(c){if(c.isMaterial)return c;if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.88}));return materials.get(c)}
 function group(parent,x=0,y=0,z=0){let g=new T.Group();parent.add(g);g.position.set(x,y,z);return g}
@@ -69,7 +59,17 @@ return o}
 const box=(...args)=>piece(cube,...args),orb=(...args)=>piece(ball,...args),tube=(...args)=>piece(can,...args)
 function surface(base,kind,repeat){
 let a=document.createElement('canvas');a.width=a.height=512;let c=a.getContext('2d');c.fillStyle=base;c.fillRect(0,0,512,512)
-for(let j=0;j<27000;j++){c.fillStyle=random()<.45?'#291d1230':'#fff2bb38';c.fillRect(random()*512,random()*512,random()*4+1,random()*2+1)}
+for(let j=0;j<300;j++){
+let x=random()*512,y=random()*512
+c.fillStyle=random()>.5?'#ffe19e10':'#20536e0c'
+c.beginPath();c.ellipse(x,y,4+random()*25,2+random()*8,random()*.5,0,Math.PI*2);c.fill()
+}
+for(let j=0;j<14000;j++){c.fillStyle=random()<.45?'#291d1230':'#fff2bb38';c.fillRect(random()*512,random()*512,random()*4+1,random()*2+1)}
+if(kind==='stone'){
+ c.strokeStyle='#fff4bb91';c.lineWidth=2;c.strokeRect(4,4,504,504)
+ for(let x of [32,480])for(let y of [32,480]){
+ c.save();c.translate(x,y);c.rotate(Math.PI/4);c.strokeRect(-13,-13,26,26);c.fillStyle='#aa773585';c.fillRect(-6,-6,12,12);c.restore()}
+}
 if(kind==='stone')for(let i=0;i<512;i+=64){c.fillStyle='#43555b66';c.fillRect(i,0,1,512);c.fillRect(0,i,512,1)}
 let t=new T.CanvasTexture(a);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(...repeat);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
 return new T.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.045,roughness:1})}
@@ -144,8 +144,18 @@ if(!['#45e4fa','#ffb144','#fff3b0','#246298'].includes(c))return c
 if(!emissions.has(c))emissions.set(c,new T.MeshBasicMaterial({color:c}))
 return emissions.get(c)}
 block(0,-.09,0,212,.16,212,surface(ground,'road',[26,26]))
-for(let [n,{x,z,w,d,c}] of tiles.entries())block(x,-.006+n*.00025,z,w,.017,d,c)
-for(let {x,y,z,w,h,d,c,shape} of parts){
+const ways=new Map()
+for(let [n,{x,z,w,d,c}] of tiles.entries()){
+ let pavement=c
+ if(Math.max(w,d)===130){
+  const key=c+'-'+w+'-'+d
+  if(!ways.has(key))ways.set(key,surface(c,[2,7].includes(i)?'road':'stone',[w/6,d/6]))
+  pavement=ways.get(key)
+ }
+ block(x,-.006+n*.00025,z,w,.017,d,pavement)
+}
+for(let {x,y,z,w,h,d,c,shape,foliage} of parts){
+if(foliage)continue
 if(shape==='oval')orb(paint(c),x,y,z,w/2,h/2,d/2)
 else if(shape==='round')tube(paint(c),x,y,z,w,h,d)
 else block(x,y,z,w,h,d,paint(c))}
@@ -237,47 +247,13 @@ for(let z of [-3,3]){block(x,2.6,z,.6,5.2,.6,'#687985');block(x,2.55,z,.66,4.8,.
 block(x,5.1,0,.75,.55,6.6,accent)
 for(let j=-2;j<=2;j++)block(x+j*.9,.025,0,.2,.03,5,accent)}
 }
+const seasons=landscape(scene,site,trees,block,orb,tube)
 for(let [shape,m,arr] of batches.values()){let g=new T.InstancedMesh(shape,m,arr.length);arr.forEach((a,i)=>g.setMatrixAt(i,a));g.castShadow=shape!==cone&&shape!==leaf;g.receiveShadow=true;scene.add(g)}
 // Avatar berengsel di panggul, bahu, siku, lutut dan leher.
 function rig(i){
-let {cloth,skin,hat,scarf,grey,spec}=style(i),hair=grey?'#98948b':'#231c19',pants=scarf?'#463148':'#28343b',root=group(scene),body=group(root),head=group(body,0,1.59,0),arms=[],legs=[],eyes=[]
-let shade=orb('#352816',0,.013,0,.39,.009,.23,root);shade.castShadow=false
-tube(skin,0,1.45,0,.165,.22,.165,body)
-orb(cloth,0,1.167,0,.26,.36,.158,body)
-tube(cloth,0,1.05,0,.47,.36,.296,body)
-if(scarf)piece(cone,cloth,0,.8,0,.36,1.29,.28,body)
-for(let j=0;j<4;j++)orb('#d2ae68',0,1.33-j*.107,.161,.012,.012,.008,body)
-for(let s of [-1,1]){
-let arm=group(body,s*.252,1.36,0),elbow=group(arm,0,-.307,0),leg=group(body,s*.125,.865,0),knee=group(leg,0,-.413,0)
-arm.rotation.z=s*.14
-orb(cloth,0,-.112,0,.09,.199,.093,arm)
-tube(cloth,0,-.239,0,.148,.14,.15,arm)
-orb(skin,0,-.128,0,.058,.18,.067,elbow)
-orb(skin,0,-.332,.016,.052,.099,.066,elbow)
-arms.push({arm,elbow,s});legs.push({leg,knee,s})
-orb(pants,0,-.17,0,.119,.291,.124,leg)
-tube(pants,0,-.19,0,.178,.39,.176,knee)
-orb('#31231e',0,-.377,.053,.098,.081,.165,knee)
-orb(skin,.145*s,.079,0,.034,.054,.023,head)
-let eye=group(head,s*.064,.097,.138);eyes.push(eye)
-orb('#fff4df',0,0,0,.032,.014,.012,eye);orb('#30231a',0,0,.011,.012,.013,.006,eye)
-orb('#ffffff',-.004,.005,.017,.003,.003,.002,eye)
-orb(hair,s*.064,.126,.141,.043,.008,.009,head,0,0,-s*.1)
-if(spec){piece(new T.TorusGeometry(.05,.004,6,22),'#3a3031',s*.064,.096,.164,1,.83,1,head);box('#312825',0,.1,.164,.03,.005,.005,head)}
-if(i===-1){box('#3e3226',s*.15,1.22,.12,.046,.42,.034,body)}
+ return traveller(scene,i===-1&&window.aruna?.appearance&&localStorageOutfit()?window.aruna.appearance:outfitFor(i,style(i)))
 }
-if(i===-1){orb('#304e44',0,1.18,-.19,.225,.27,.125,body);box('#6d8057',0,1.12,-.291,.292,.174,.068,body)}
-orb(skin,0,.096,0,.155,.197,.161,head)
-orb(skin,0,.012,.039,.127,.116,.111,head)
-orb(skin,0,.061,.156,.022,.042,.029,head)
-if(scarf){orb(cloth,0,.086,-.058,.192,.243,.198,head);orb(cloth,0,-.115,0,.241,.12,.181,head)
-for(let s of [-1,1])orb(cloth,s*.151,.025,.028,.044,.207,.102,head,0,0,s*.11)}
-else{orb(hair,0,.207,-.031,.168,.105,.17,head);orb(hair,0,.105,-.087,.164,.151,.104,head)
-if(hat)tube('#212122',0,.274,-.005,.343,.135,.338,head)
-else for(let j=0;j<7;j++)orb(hair,(j-3)*.039,.235+.018*sin(i+j),.071,.047,.056,.071,head)
-if(grey||i===0)orb(hair,0,.025,.149,.066,.014,.012,head)}
-let mouth=orb('#803f36',0,.002,.152,.044,.006,.007,head)
-return {root,body,head,eyes,legs,arms,mouth}}
+function localStorageOutfit(){try{return !!localStorage.getItem('aruna.outfit')}catch{return false}}
 function equipment(root,pose){
 let g=group(root),timber='#a66039',dark='#233647'
 if(pose==='sit'){
@@ -299,8 +275,8 @@ return g}
 let rigs=new Map()
 function avatar(a,t,speaking,camera){
 if(!rigs.has(a.i))rigs.set(a.i,rig(a.i))
-let {root,body,head,eyes,legs,arms,mouth}=rigs.get(a.i)
-root.visible=true;root.position.set(a.x,.04,a.z);root.rotation.y=a.rot
+let {root,body,head,eyes,legs,arms,mouth,cape,shadow}=rigs.get(a.i)
+root.visible=true;root.position.set(a.x,.015,a.z);root.rotation.y=a.rot
 let rigData=rigs.get(a.i),pose=camera?'':a.pose,seat=pose==='sit',reading=pose==='read',talking=pose==='chat',selling=pose==='sell',wave=pose==='wave'
 if(rigData.prop)rigData.prop.visible=false
 if(seat||reading||selling){
@@ -308,6 +284,8 @@ rigData.gear??={}
 rigData.prop=rigData.gear[pose]??=equipment(root,pose)
 rigData.prop.visible=true}
 let stride=camera?0:a.stride,beat=sin(2*t+a.i),gesture=sin(3*t+a.i)
+shadow.visible=!seat
+if(cape){cape.visible=!seat;cape.rotation.x=.08+.35*abs(stride)+.036*sin(t*3)}
 body.position.y=(seat?-.36:0)+.009*beat+.042*abs(stride)
 body.rotation.x=reading?.07:seat?.055:abs(stride)*.08
 head.rotation.y=.09*sin(t+a.i)
@@ -315,8 +293,8 @@ head.rotation.x=reading?.34+.04*beat:.035*sin(t*2)+.055*(speaking||talking?1:0)*
 eyes.forEach(o=>o.scale.y=sin(t*2+a.i)>.991?.1:1)
 mouth.scale.y=speaking||talking&&beat>0?.012+.009*abs(sin(t*14)):.005
 for(let {s,arm,elbow} of arms){
-arm.rotation.x=s*stride*.51-.045+.04*beat
-arm.rotation.z=s*.14;elbow.rotation.z=0
+arm.rotation.x=s*stride*.70-.045+.04*beat
+arm.rotation.z=s*.065;elbow.rotation.z=0
 elbow.rotation.x=-.19-(speaking&&s===1?.92+.28*beat:.17*abs(stride))
 if(reading||seat||selling){
 arm.rotation.x=seat?-.34:reading?-.28:-.57-.18*gesture*s
@@ -325,7 +303,7 @@ arm.rotation.z=0;elbow.rotation.z=-s*.13}
 if(talking&&s===1){arm.rotation.x=-.48-.19*beat;elbow.rotation.x=-1.21+.4*gesture}
 if(wave&&s===1){arm.rotation.z=1.87;elbow.rotation.z=1.15+.45*sin(t*5)}}
 for(let {leg,knee,s} of legs){
-leg.rotation.x=seat?-1.60:-s*.54*stride
+leg.rotation.x=seat?-1.60:-s*.73*stride
 knee.rotation.x=seat?1.54:.06+Math.max(0,stride*s)*.75}
 if(camera)root.rotation.y=-.08}
 let lastW=0,lastH=0
@@ -353,7 +331,7 @@ cam.aspect=W/H;cam.clearViewOffset();cam.fov=55;cam.near=.055
 if(focus){
 // The head pivot is at 1.59 m and the eyes sit about 0.1 m above it.
 const {x,y,scale}=f.portraitFrame,distance=2.75
-cam.fov=2*Math.atan(H/(2*scale*distance))*180/pi
+cam.fov=2*Math.atan(H/(2*scale*1.12*distance))*180/pi
 cam.near=distance-.68
 cam.position.set(focus.x,1.68,focus.z+distance)
 cam.lookAt(focus.x,1.68,focus.z)
@@ -375,23 +353,26 @@ cam.position.set(p.x+1.45,2.7,p.z)
 cam.lookAt(p.x+1.45,f.watch.high?3.5:1.8,p.z-11.75*cos(yaw))
 cam.fov=Math.max(44,Math.min(89,2*Math.atan(.38/cam.aspect)*180/pi))
 }else{
-let range=window.aruna?.zoom||4.65,X=p.x+cos(yaw)*f.offset,Z=p.z+sin(yaw)*f.offset
+let range=window.aruna?.zoom||(W<H?4.74:4.08),X=p.x+cos(yaw)*f.offset,Z=p.z+sin(yaw)*f.offset
 for(let b=.4;b<range+.04;b+=.18)if(!clearPath(X-b*sin(yaw),Z+b*cos(yaw),true)){range=Math.max(.32,b-.25);break}
-nearWall=range<1.8;cam.position.set(X-range*sin(yaw),2.19,Z+range*cos(yaw))
+nearWall=range<1.8;cam.position.set(X-range*sin(yaw),1.83+range*.088,Z+range*cos(yaw))
 let view=site?.i===7&&Math.abs(p.x+13.5)<4&&p.z>=-37&&p.z<-18?Math.max(0,cos(yaw))*Math.min(1,(p.z+37)/10):0
 cam.fov+=27*view
 cam.lookAt(X+3*sin(yaw),view?1.43+2.73*view:site?.i===0?2.53:site?.i===3?2.94:site?.i===9?2.52:site?.i===2?2.15:1.43,Z-3*cos(yaw))}
 cam.updateProjectionMatrix()
-sky.material.uniforms.sunny.value=night?0:1;scene.fog.color.set(site?site.sky[1]:night?'#2a3748':'#c9d8e0')
+paintSky(t,cam,night);seasons(t,cam,night||!!f.store)
 for(let {m,textures} of windows){m.map=m.emissiveMap=textures[night?1:0];m.emissiveIntensity=night?.78:.28}
 light.position.set(cam.position.x-29,f.store?121:48,cam.position.z+20);light.target.position.copy(cam.position)
-light.intensity=night?.47:2.35;skyLight.intensity=night?.93:1.83
+light.intensity=night?.62:2.03;skyLight.intensity=night?1.03:2.03
+skyLight.color.set(night?0x91caff:0xfffbf6);skyLight.groundColor.set(night?0x515182:0xafa6b9)
+light.color.set(night?0xabcfff:site?.i===0||site?.i===3?0xffd19a:0xffe7bf)
 
 for(let o of rigs.values())o.root.visible=false
 for(let a of actors)if(!(window.aruna?.enabled&&a.i===-1))if(focus?a===focus:(!nearWall||a.i!==-1)&&Math.hypot(a.x-p.x,a.z-p.z)<27)avatar(a,t,a===focus&&say,a===focus)
 for(let pin of pins.values())pin.visible=false
 if(!focus)for(let a of actors)if(a.pin&&Math.hypot(a.x-p.x,a.z-p.z)<36){
-if(!pins.has(a.i)){let pin=new T.Mesh(new T.OctahedronGeometry(.19),new T.MeshBasicMaterial());pins.set(a.i,pin);scene.add(pin)}
+if(!pins.has(a.i)){let pin=new T.Mesh(new T.OctahedronGeometry(.19),new T.MeshBasicMaterial());const halo=new T.Mesh(new T.TorusGeometry(.234,.011,6,36),new T.MeshBasicMaterial({color:0xffefb2}))
+halo.rotation.x=.45;pin.add(halo);pins.set(a.i,pin);scene.add(pin)}
 let pin=pins.get(a.i);pin.visible=true;pin.position.set(a.x,(a.pose==="sit"?2.06:2.48)+.08*sin(t*3),a.z);pin.scale.setScalar(Math.max(1,Math.hypot(a.x-p.x,a.z-p.z)*.082));pin.rotation.y=t;pin.material.color.set(a.pin===2?'#deff51':'#ffac39')}
 window.aruna?.gl(scene,cam,f,nearWall);render.render(scene,cam)}
 draw.dispose=()=>{
