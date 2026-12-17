@@ -111,10 +111,34 @@ export function traveller(scene,o){
  root.add(shadow);shadow.rotation.x=-PI/2;shadow.position.y=.024
  return {root,body,head,arms,legs,eyes:[],mouth,cape,shadow,o}
 }
+// Tumpuan kaki bergantian. Saat menapak, kaki bergerak ke belakang
+// sejauh perpindahan badan. Saat mengayun, lutut menekuk dan kaki terangkat.
+export function footwork(r,phase,blend,run){
+ if(!(blend>.001))return
+ const u=(phase/PI)%1,arc=Math.sin(PI*u),step=run?1.27:.92
+ const contact=run?.66:.9,reach=step*contact*.5
+ const drop=(.017+(1-arc*arc)*(run?.12:.113))*blend
+ r.body.position.y=-drop
+ r.body.rotation.x=(run?.17:.048)*blend
+ r.body.rotation.y=-.09*cos(phase)*blend
+ for(const {s,leg,knee} of r.legs){
+  const f=(phase/PI+(s<0?1:0))%2
+  const t=Math.max(0,(f-contact)/(2-contact))
+  const z=blend*(f<contact?reach-f*step:reach*(t*t*(6-4*t)-1))
+  const h=.79-drop-blend*(run?.285:.154)*sin(PI*t)**2
+  const a=.385,b=.405
+  const angle=Math.acos(Math.max(-1,Math.min(1,(z*z+h*h-a*a-b*b)/(2*a*b))))
+  leg.rotation.x=-Math.atan2(z,h)-Math.atan2(b*sin(angle),a+b*cos(angle))
+  knee.rotation.x=angle
+ }
+}
 export function motion(r,p,t){
  const {root,body,head,arms,legs,cape,mouth,shadow,o}=r
  const sit=p.e==='sit',dance=p.e==='dance',air=p.air,wave=p.e==='wave'
- const stride=p.stride??(p.m?sin(t*(p.m===2?13:9))*.76:0)
+ const phase=p.phase??(t*(p.m===2?15.83:11.78)%(PI*2))
+ const blend=p.blend??(p.m?1:0)
+ const stride=p.stride??(cos(phase)*blend*.83)
+ body.rotation.y=0
  root.position.set(p.x,p.y||0,p.z);root.scale.setScalar(p.scale||1)
  root.rotation.y=(p.r||0)+(dance?sin(t*6)*.75:0)
  body.position.y=sit?-.36:air?0:dance?.13*abs(sin(t*6)):.009*sin(t*3)+.046*abs(stride)
@@ -134,6 +158,7 @@ export function motion(r,p,t){
   leg.rotation.x=sit?-1.54:air?-.68+s*.43:-s*stride*.66
   knee.rotation.x=sit?1.51:air?.91:Math.max(0,s*stride)*.82
  }
+ if(!sit&&!air&&!dance)footwork(r,phase,blend,p.m===2)
 }
 const crowds=new WeakMap()
 export function cast(scene,entries){
