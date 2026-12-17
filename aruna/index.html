@@ -968,10 +968,27 @@ panel('BAB I　 /　 BANDARA ARUNA','Pantau Penerbangan','<p>Pilih wahana untuk 
 grid(site.flights.map(air=>[air.label,()=>{
 releaseControls();closePanel();v=0;watch={air,x:p.x,z:p.z,yaw};zoneGather()}]))
 btn('Kembali ke tantangan',board)}
+function fieldAudit(){
+ releaseControls()
+ const dialog=document.createElement('dialog')
+ dialog.style.cssText='width:100vw;height:100dvh;max-height:100%;max-width:100%;border:0;padding:0;margin:0;background:#102738'
+ const frame=document.createElement('iframe')
+ frame.src='./jembatan.html?bab='+(zone+1)
+ frame.title='Praktikum Jembatan Aruna'
+ frame.style.cssText='display:block;width:100%;height:100%;border:none'
+ const receive=e=>{if(e.source===frame.contentWindow&&e.origin===location.origin&&e.data==='aruna:balai:close')dialog.close()}
+ dialog.onclose=()=>{window.removeEventListener('message',receive);dialog.remove();releaseControls();board()}
+ dialog.append(frame);document.body.append(dialog)
+ window.addEventListener('message',receive)
+ dialog.showModal();frame.focus()
+}
 function board(){
 stand();eating=null
 let [roman,page,title,district]=regions[zone]
 panel('BAB '+roman+'　 /　 '+district+'　 /　 HLM. '+page,title,'<p>Enam diskusi dari Buku Ajar, satu praktik dan satu uji kasus. Jawab kedua pertanyaan dengan benar untuk menuntaskan setiap diskusi.</p><small>'+score(zone)+'/8 SELESAI　·　PILIH UNTUK LANGSUNG KE LOKASI</small>')
+let audited=false
+try{audited=localStorage.getItem('aruna.audit.'+zone)==='1'}catch{}
+btn((audited?'✓ ':'')+'Praktikum Jembatan · Audit layanan',fieldAudit,true)
 if(zone===7)btn('Flying fox · Dari puncak air terjun',startZip,true)
 btn('Masuk toko KKMP · Belanja',enterShop,true)
 if(zone===7)btn('Jembatan Air Terjun · Ikuti jalur batu ke goa',()=>{track(0);closePanel();placeStart()},true)
