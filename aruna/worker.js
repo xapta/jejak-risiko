@@ -1,3 +1,4 @@
+import {arenaMessage,arenaTick,leaveArena} from './src/network/arena.js'
 import {step,fresh,games,titles,costs,clamp,dist,purse,tradeFood,checkout,stock,goods} from './rules.js'
 const origin='https://jejak-risiko-aruna.vercel.app'
 export default {fetch(r,e){
@@ -71,7 +72,7 @@ if(!this.timer){this.last=Date.now();this.timer=setInterval(()=>this.tick(),66)}
 }
 leave(a){
 if(!a.room)return
-this.stopPair(a.pair,"Teman keluar dari ruang.")
+leaveArena(a);this.stopPair(a.pair,"Teman keluar dari ruang.")
 let r=a.room;a.room=null;r.users.delete(a);this.active.delete(a.key)
 if(!r.users.size)this.rooms.delete(r.name)
 else{this.roster(r);this.note(r,a.o.name+' keluar')}
@@ -82,7 +83,7 @@ roster(r){this.cast(r,{type:'roster',past:r.past.map(({key,...entry})=>entry),li
 save(a){this.db.put(a.key,a.profile);send(a.s,{type:'profile',profile:a.profile})}
 // Interaksi berpasangan, hanya selama kedua pemain berada di lokasi yang sama.
 near(a,b,now){
- const free=p=>p&&p.room&&!p.play&&p.zone>=-1&&!p.scene&&!p.port&&p.ride<0&&!(p.seat>=0)&&!(p.eatUntil>now)&&!p.vy
+ const free=p=>p&&!p.arena&&p.room&&!p.play&&p.zone>=-1&&!p.scene&&!p.port&&p.ride<0&&!(p.seat>=0)&&!(p.eatUntil>now)&&!p.vy
  return free(a)&&free(b)&&a!==b&&a.room===b.room&&a.zone===b.zone&&Math.abs(a.y-b.y)<.6&&dist(a,b.x,b.z)<=6
 }
 publish(d,result){
@@ -147,6 +148,7 @@ pairTick(a,now){
 }
 message(a,m,now){
 let r=a.room;a.last=now
+if(m.type==="arena")return arenaMessage(a,m,now)
 if(m.type==="duo")return this.duo(a,m,now)
 if(m.type==='outfit'&&now-(a.styleTime||0)>500){a.styleTime=now;a.o=outfit(m.o,a.profile);this.roster(r)}
 if(m.type==='food'){
@@ -164,7 +166,7 @@ for(let b of r.users)if(!m.to||b.id===m.to||b===a)send(b.s,{type:'chat',id:a.id,
 if(m.type==='emote'&&['wave','dance','cheer','sit'].includes(m.e)&&now-(a.wave||0)>700){
 a.wave=now;this.cast(r,{type:'emote',id:a.id,e:m.e,to:clean(m.to,10)})}
 if(m.type==='zone'&&Number.isInteger(m.z)&&m.z>=-2&&m.z<10&&m.z!==a.zone){
-this.stopPair(a.pair,"Pindah lokasi.")
+leaveArena(a);this.stopPair(a.pair,"Pindah lokasi.")
 a.zone=m.z;a.scene=0;a.port=0;a.ride=-1;a.depart=0;a.seat=-1;a.eatUntil=0;a.play=m.z===-1&&r.g>0&&now<r.start;spawn(a,r)}
 if(m.type==='start'&&!r.g&&a.zone===-1&&Number.isInteger(m.g)&&m.g>=1&&m.g<=4){
 r.g=m.g;r.start=now+6000;r.duration=[0,90,75,50,60][m.g];r.taken={};r.seq=Array.from({length:6},()=>1+Math.floor(Math.random()*4));r.next=10
@@ -222,6 +224,7 @@ for(let r of this.rooms.values()){
 let t=(now-r.start)/1000||0
 for(let a of r.users){
 if(now-a.last>45000){this.leave(a);a.s.close(1000,'Tidak aktif');continue}
+arenaTick(a,now)
 this.pairTick(a,now)
 if(a.zone!==-1)continue
 if(now-a.last>450)a.dx=a.dz=0
