@@ -250,7 +250,7 @@ if(!hub){
  const a=api.action()
  if(api.sceneMode()&&(!online||!my))specialActor({o:outfit},true,t)
  if(api.port.mode&&(!online||!my))api.port.actor(add,{o:outfit,x:api.p.x,y:api.p.y,z:api.p.z,r:api.port.r,m:api.port.walk},api.port.mode)
- if(a&&(!online||!my))actFigure({o:outfit,x:api.p.x,z:api.p.z},a,t)
+ if(a&&a.seat<0&&(!online||!my))actFigure({o:outfit,x:api.p.x,z:api.p.z},a,t)
 }
 if(!online||!my)return
 let g=hub&&my.play?R.g:0
@@ -272,6 +272,7 @@ if(!hub){
  const q=p===my?{...p,x:api.p.x,y:api.p.y,z:api.p.z,r:api.port.r,m:port===1?api.port.walk:0}:{...p}
  api.port.actor(add,q,port);labels.push([q.x,q.y+2.28,q.z,p.o.name,p]);continue}
  const a=p===my?api.action():p.seat>=0||p.food>=0?p:null
+ if(p===my&&a?.seat>=0)continue
  if(a){
  const q=actFigure(p===my?{...p,x:api.p.x,z:api.p.z}:p,a,t)
  labels.push([q.x,2.28,q.z,p.o.name,p]);visible.push([q,p]);continue
@@ -344,7 +345,7 @@ let g=my.play?R.g:0,high=g===3||g===4
 let project=view(boxes,my.x,1.06+my.y*.55,my.z,look,high?zoom+2:zoom,high?Math.min(1.34,pitch+.47):pitch)
 if(project)mark(project)
 if(now-hudTime>140){hudTime=now;hud()}}}
-const apiView={prepare,
+const apiView={prepare,get appearance(){return online&&my?my.o:outfit},
  get departure(){return online&&my?.zone===api.zone()&&my.ride===api.ride()&&my.depart?my.depart/1000:null},taken:id=>online&&Object.values(peers).some(q=>q!==my&&q.zone===api.zone()&&q.seat===id),
  get clock(){return online&&offsetMs?(performance.now()+offsetMs)/1000:null},
  get wallet(){return online?profile.food:null},
