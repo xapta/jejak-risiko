@@ -1,4 +1,4 @@
-import {traveller,outfitFor} from './cakrawala.js'
+import {traveller,outfitFor,footwork} from './cakrawala.js'
 import {panorama,landscape} from './horizon.js'
 // Kota Aruna. Satuan dunia dalam meter.
 import * as T from './three.module.min.js'
@@ -305,6 +305,8 @@ if(wave&&s===1){arm.rotation.z=1.87;elbow.rotation.z=1.15+.45*sin(t*5)}}
 for(let {leg,knee,s} of legs){
 leg.rotation.x=seat?-1.60:-s*.73*stride
 knee.rotation.x=seat?1.54:.06+Math.max(0,stride*s)*.75}
+body.rotation.y=0
+if(a.i===-1&&!camera&&!seat)footwork(rigData,a.phase,a.blend,a.m===2)
 if(camera)root.rotation.y=-.08}
 let lastW=0,lastH=0
 const pins=new Map()
