@@ -1,6 +1,6 @@
 // Dimensions in metres. One scene description for WebGL and the lightweight renderer.
 export function venue(i){
-const seats=[],parts=[],tiles=[],walls=[],signs=[-1,1],wood='#884927',cream='#fff0c9',brass='#dbab57',iron='#273447',sea='#369da5',red='#b7422f',teal='#246571',neon='#45e4fa'
+const groves=[],seats=[],parts=[],tiles=[],walls=[],signs=[-1,1],wood='#884927',cream='#fff0c9',brass='#dbab57',iron='#273447',sea='#369da5',red='#b7422f',teal='#246571',neon='#45e4fa'
 const ground=['#abb6b6','#ba8b73','#8fa858','#d6bd96','#bcae99','#bbac96','#c88e5f','#99bc5a','#75a34b','#bac6c8'][i]
 const lane=['#ddd8c5','#d5b58f','#d9b477','#cc9568','#e7d9c2','#8a9398','#edc486','#e2bd80','#e2c496','#ebdfc9'][i]
 const sky=[['#549ccf','#ffdfaa'],['#418ed6','#fceec9'],['#5ca9be','#fbeba6'],['#51a7df','#ffedc3'],['#419cdb','#ffeabb'],['#2989bc','#cbf7f7'],['#5dadd7','#fff1cd'],['#459cd9','#fff4ce'],['#72bfe4','#ffebb5'],['#489ed1','#ffebc2']][i]
@@ -9,8 +9,8 @@ const oval=(...a)=>box(...a,'oval'),post=(x,z,h,w,c)=>box(x,h/2,z,w,h,w,c,'round
 const tile=(x,z,w,d,c)=>tiles.push({x,z,w,d,c})
 const solid=(x,z,w,d)=>walls.push({x,z,w,d})
 const tree=(x,z,h,pink=false)=>{
-post(x,z,h*.75,.39,wood)
-for(let j=0;j<6;j++)oval(x+Math.sin(j*2.4)*h*.22,h*(.68+j*.055),z+Math.cos(j*2.4)*h*.22,h*.65,h*.53,h*.6,(pink?['#d56586','#f595ad','#ffbdc7']:['#38654c','#548446','#87a74c'])[j%3])}
+groves.push({x,z,h,pink});post(x,z,h*.75,.39,wood)
+for(let j=0;j<6;j++){oval(x+Math.sin(j*2.4)*h*.22,h*(.68+j*.055),z+Math.cos(j*2.4)*h*.22,h*.65,h*.53,h*.6,(pink?['#d56586','#f595ad','#ffbdc7']:['#38654c','#548446','#87a74c'])[j%3]);parts[parts.length-1].foliage=true}}
 function roof(x,y,z,w,d,c,layers=5){
 for(let n=0;n<layers;n++)box(x,y+n*.33,z,w*(1-.65*n/layers),.38,d*(1-.81*n/layers),n===0?wood:c)}
 function terrace(x,z,w,d,h,c){
@@ -404,7 +404,7 @@ for(let a of signs)post(x+a*5,8,3.1,.19,iron)}
 for(let z of [7,-29,31])tile(0,z,126,.28,'#ffbf39')
 }
 const skyFleet=i===0?flights:airTraffic()
-return {i,seats,skyFleet,parts,tiles,walls,ground,sky,kkmp,bend,fleet,zoo,rail,carts,flights}
+return {i,groves,seats,skyFleet,parts,tiles,walls,ground,sky,kkmp,bend,fleet,zoo,rail,carts,flights}
 }
 function bend(z){return -14-2.35*Math.sin(.094*z)-.65*Math.sin(.18*z)}
 // River and bridge footprints are also used by navigation.
