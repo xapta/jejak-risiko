@@ -1,0 +1,53 @@
+:root{--honey:#f7d592;--porcelain:#fff7df;--sea:#133545;--lime:#8cf1d9}
+#veil:has(#card.atlas){padding:0;background:radial-gradient(ellipse at 75% 15%,#406372,transparent 66%),linear-gradient(140deg,#152f42,#071923)}
+#card.atlas{width:min(100vw,1520px);height:100dvh;max-height:100dvh;padding:0 0 max(26px,env(safe-area-inset-bottom));border-radius:0;scrollbar-color:#c9b78b #102633;scrollbar-width:thin;overflow-x:hidden}
+#card.atlas>small{display:none}
+#card.atlas .vista{position:relative;isolation:isolate;padding:clamp(34px,5vh,72px) 4.5% 32px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:clamp(315px,41vh,485px);background:linear-gradient(90deg,#081e30ef,#0a203384 35%,transparent 68%),linear-gradient(0deg,#102737bd,transparent 40%),var(--poster) 50% 39%/cover;border-bottom:1px solid #f8d590a1}
+#card.atlas .vista small,#arrival small{font:600 12px/1.4 system-ui;letter-spacing:.25em;color:var(--honey)}
+#card.atlas .vista h1{font:normal clamp(54px,6.3vw,100px)/1 Georgia,serif;color:var(--porcelain);letter-spacing:-.045em;text-shadow:0 4px 22px #13263688;margin:10px 0}
+#card.atlas .vista p{color:#fff4df;font:normal clamp(16px,1.45vw,21px)/1.4 Georgia,serif;margin:0 0 26px}
+#vistaActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#card.atlas #vistaActions button{position:static;width:auto;margin:0!important;padding:13px 20px;border-radius:26px;border:1px solid #f3d8a8a1;background:#102e41d9;color:#fff6dc;font:bold 14px/1.3 system-ui;text-align:center;justify-content:center;transition:transform .2s}
+#card.atlas #vistaActions #resume,#card .main:not(:disabled){color:#172e3e;background:linear-gradient(165deg,#fff7da,#f0c27b);border-color:#fff5cc;box-shadow:0 4px 18px #3f2e1e40}
+#card.atlas #vistaActions button:hover{transform:translateY(-2px);outline:1px solid #fff3d3;outline-offset:3px}
+.atlasTitle{display:flex;gap:19px;align-items:center;margin:26px 4.5% 18px}
+.atlasTitle:before{content:"";width:10px;height:10px;transform:rotate(45deg);background:var(--honey);outline:1px solid #f7d59299;outline-offset:4px}
+.atlasTitle:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#e9c27cab,transparent);order:1}
+#card.atlas .atlasTitle h2{font:normal clamp(24px,2.5vw,36px) Georgia,serif;margin:0;color:var(--porcelain)}
+.atlasTitle span{font:600 14px system-ui;order:2;color:var(--honey)}
+#card.atlas #lineup{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;margin:0 4.5% 22px}
+#card.atlas #lineup button.district:nth-child(n){grid-area:auto!important;align-items:stretch;overflow:hidden;gap:0;padding:0;min-width:0;border-radius:14px 14px 7px 7px;background:linear-gradient(140deg,#244858,#112a3d);border:1px solid #f5d49352;box-shadow:0 6px 16px #051a293d;text-align:left;transition:transform .22s,border-color .22s}
+#card.atlas #lineup button.district:nth-child(n):after{display:none!important}
+#card.atlas #lineup button.district:is(:focus-visible,:hover){border-color:#ffdea0;transform:translateY(-4px);outline-color:#ffdea0}
+#card.atlas #lineup button.district .art{background:var(--places) var(--col) var(--row)/200% 500% no-repeat!important;aspect-ratio:2/1;width:100%;height:auto!important;border:0;border-radius:0;margin:0;order:0}
+#card.atlas #lineup .district small{position:absolute;top:9px;left:9px;margin:0;border-radius:6px;background:#092337de;color:#ffebc2;font:600 10px/1.4 system-ui;letter-spacing:.045em;padding:4px 7px}
+#card.atlas .district .caption{order:1;font:normal clamp(17px,1.45vw,23px)/1.15 Georgia,serif;color:#fff3d7;padding:0 13px;align-items:center}
+#card.atlas .district .caption span{font:600 12px system-ui}
+#card.atlas .district .chapter{order:2;color:#d3e4ea;padding:8px 13px 16px;font:normal 13px/1.43 system-ui;letter-spacing:0}
+#card.atlas .district .bar{order:3;background:#041d2a;margin:0;height:4px}
+#card.atlas>button{width:91%;margin-inline:4.5%}
+#card.chat,#card:not(.atlas):not(.intro),body.explore #job,header button,#talk,#dock button,#sheet{background:linear-gradient(130deg,#15384beF,#0b2035f5);border-color:#e8ca8d7d;color:#fff7e6;box-shadow:0 7px 30px #0d233633}
+body.explore #job{border-left:3px solid var(--honey);border-radius:4px 20px 20px 4px}
+body.explore #job small,header strong i,#card.chat small{color:var(--honey)}
+body.explore #job h2,#card.chat h1,header strong{font-family:Georgia,serif;letter-spacing:0;color:var(--porcelain)}
+body.explore .shade:not(.late){background:radial-gradient(ellipse at center,transparent 55%,#192c452b)}
+#arrival{pointer-events:none;position:fixed;z-index:3;top:24%;width:100%;text-align:center;color:#fffae6;text-shadow:0 2px 5px #142335,0 3px 22px #0c192c;font:normal clamp(30px,4.2vw,62px)/1.3 Georgia,serif;animation:arrival 3.1s both}
+#arrival small{display:block;color:#fff0bd}
+@keyframes arrival{0%,100%{opacity:0}15%,72%{opacity:1}0%{transform:translateY(12px)}100%{transform:translateY(-8px)}}
+@media(max-width:1080px){#card.atlas #lineup{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+@media(max-width:700px){
+#card.atlas .vista{min-height:360px;justify-content:end;background:linear-gradient(0deg,#0b2437 0%,#0c273988 43%,transparent 90%),linear-gradient(90deg,#10274094,transparent 80%),var(--poster) 77% 35%/cover;padding:32px 4% 20px}
+#card.atlas .vista h1{font-size:clamp(44px,11vw,60px)}
+#card.atlas .vista small{font-size:10px}
+#card.atlas .vista p{font-size:16px;margin-bottom:20px}
+#vistaActions{width:100%;display:grid;grid-template-columns:1.3fr 1fr;gap:8px}
+#card.atlas #vistaActions button{font-size:12px;padding:12px 6px}
+#card.atlas #vistaActions #resume{grid-column:span 2;font-size:14px}
+.atlasTitle{gap:11px;margin:19px 5% 14px}.atlasTitle span{font-size:12px}
+#card.atlas #lineup{grid-template-columns:repeat(2,minmax(0,1fr));margin-inline:3%;gap:12px 9px}
+#card.atlas #lineup .district small{font-size:9px;top:5px;left:5px;padding:3px 5px}
+#card.atlas .district .chapter{font-size:12px;padding:7px 9px 11px}
+#card.atlas .district .caption{padding:0 9px;font-size:16px;margin-top:10px}
+#card.atlas .district .caption span{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){#arrival{display:none}#card.atlas *{transition:none!important}}
