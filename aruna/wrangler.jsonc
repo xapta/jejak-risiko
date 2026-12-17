@@ -1,0 +1,8 @@
+{
+  "name": "aruna-bersama",
+  "main": "worker.js",
+  "compatibility_date": "2025-04-01",
+  "durable_objects": {
+    "bindings": [{ "name": "WORLD", "class_name": "World" }]
+  }
+}
