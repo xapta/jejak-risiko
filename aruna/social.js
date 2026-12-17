@@ -5,7 +5,7 @@ export function social(api){
 let offsetMs=0,pending
 const $=id=>document.getElementById(id)
 let hub=false,ws,online=false,joining=false,me,room='ARUNA',profile={owns:[],badges:[],high:0,wins:0,coins:0},peers={},R={g:0,t:0},my,editing=false,viewing=false,view,preview,look=0,pitch=.49,zoom=8,jump=false,up=0,vy=0,last=0,ts=0,tagIndex=0,tags=[],muted=new Set(),whisper='',currentZone=-2,showBoard=false,drag,portal=-1
-const base={skin:'#c88456',shirt:'#eb6b39',pants:'#244469',shoes:'#112034',hair:1,face:0,back:1,trail:1,badge:0,name:'Ahmad'}
+const base={skin:'#dc976b',shirt:'#086a78',pants:'#182340',shoes:'#302639',hair:0,face:0,back:1,trail:1,badge:0,name:'Ahmad'}
 function read(k,d){try{return JSON.parse(localStorage.getItem('aruna.'+k))??d}catch{return d}}
 function save(k,v){try{localStorage.setItem('aruna.'+k,JSON.stringify(v))}catch{}}
 let past=[],guest=false,mainSecret,secret=read('identity','')
@@ -342,7 +342,7 @@ jump=false;last=now}
 if(hub&&my){
 view??=viewport(canvas);collect(now*.001)
 let g=my.play?R.g:0,high=g===3||g===4
-let project=view(boxes,my.x,1.06+my.y*.55,my.z,look,high?zoom+2:zoom,high?Math.min(1.34,pitch+.47):pitch)
+let project=view(boxes,my.x,1.06+my.y*.55,my.z,look,high?zoom+2:zoom,high?Math.min(1.34,pitch+.47):pitch,!my.play)
 if(project)mark(project)
 if(now-hudTime>140){hudTime=now;hud()}}}
 const apiView={prepare,get appearance(){return online&&my?my.o:outfit},
