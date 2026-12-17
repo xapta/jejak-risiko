@@ -232,6 +232,7 @@ function specialActor(p,self,t){
  if((api.sceneMode()===1)!==(scene===1))return true
  if(!scene)return false
  const q={...p,x:self?api.p.x:p.x,y:scene===1?80:self?api.p.y:p.y,z:self?api.p.z:p.z,r:self?Math.PI-api.yaw():p.r}
+ if(self&&scene===1)Object.assign(q,api.walkingPose())
  if(scene===2)glider(add,q,t)
  else figure(add,q,t)
  if(online&&!self)labels.push([q.x,q.y+2.34,q.z,q.o.name,p])
@@ -278,7 +279,7 @@ if(!hub){
  labels.push([q.x,2.28,q.z,p.o.name,p]);visible.push([q,p]);continue
  }}
 if(p.exp<Date.now()||p.m&&p.e==='sit')p.e=''
-let q=p===my&&!hub?{...p,x:api.p.x,z:api.p.z,y:up,air:up>0,r:Math.PI-api.yaw()}:p
+let q=p===my&&!hub?{...p,x:api.p.x,z:api.p.z,y:up,air:up>0,...api.walkingPose()}:p
 figure(add,q,t,R.champ===p.id)
 visible.push([q,p]);labels.push([q.x,q.y+2.37,q.z,(R.champ===p.id?'♛ ':'')+p.o.name+(p.o.badge?' · '+titles[p.o.badge]:''),p])}
 }
@@ -337,7 +338,7 @@ if(!active||!sheet.hidden||document.activeElement.tagName==='INPUT')f=d=0
 if(!hub){vy-=20*dt;up=Math.max(0,up+vy*dt);if(!up)vy=0}
 if(now-last>60||jump){
 let dx=d*Math.cos(look)+f*Math.sin(look),dz=d*Math.sin(look)-f*Math.cos(look)
-send(hub?{type:'input',scene:api.sceneMode(),dx,dz,r:f||d?Math.atan2(dx,dz):my?.R||0,j:jump,run}:{type:'input',scene:api.sceneMode(),port:api.port.mode,ride:api.ride(),seat:api.action()?.seat??-1,x:api.p.x,y:api.sceneMode()===2||api.port.mode?api.p.y:up,z:api.p.z,r:api.port.mode?api.port.r:api.action()?.r??Math.PI-api.yaw(),m:f?run?2:1:0})
+send(hub?{type:'input',scene:api.sceneMode(),dx,dz,r:f||d?Math.atan2(dx,dz):my?.R||0,j:jump,run}:{type:'input',scene:api.sceneMode(),port:api.port.mode,ride:api.ride(),seat:api.action()?.seat??-1,x:api.p.x,y:api.sceneMode()===2||api.port.mode?api.p.y:up,z:api.p.z,r:api.port.mode?api.port.r:api.action()?.r??api.walkingPose().r,m:api.port.mode?Math.abs(api.port.walk):api.walkingPose().m})
 jump=false;last=now}
 if(hub&&my){
 view??=viewport(canvas);collect(now*.001)
