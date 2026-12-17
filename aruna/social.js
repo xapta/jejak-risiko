@@ -55,18 +55,148 @@ order(showBoard).forEach((p,i)=>{
 let b=btn(rank,(i+1)+'. '+p.o.name,()=>person(p),'person')
 el('span',b,(p.score||0)+' / '+p.high)})
 }
+// Ajakan dan permainan disinkronkan oleh World. Jam mengikuti paket posisi.
+const duos=new Map(),pairBox=el('section',root,undefined,'window'),hands=['Batu','Kertas','Gunting']
+pairBox.id='duet';pairBox.hidden=true;pairBox.ariaLabel='Interaksi berdua'
+const actions={five:['Tos','Sambut dengan kilau emas'],dance:['Tari bersama','Gerakan serempak selama 8 detik'],suit:['Suit','Batu, kertas, gunting · raih 2 kemenangan'],ball:['Bola cahaya','Tangkap bergantian sampai 10 kali']}
+const nowServer=()=>offsetMs?performance.now()+offsetMs:Date.now()
+let duo=null,bar,desc,catchBtn,clockText,picks
+function available(p){return p&&!p.play&&p.zone===currentZone&&p.zone>=-1&&!p.port&&!p.scene&&!(p.ride>=0)&&!(p.seat>=0)&&!(p.food>=0)&&!p.air}
+function pairMenu(p){
+ const near=my&&p.zone===my.zone?dist(my,p.x,p.z):Infinity
+ const zone=p.zone===-1?'Plaza Awan':p.zone<0?'Peta bab':'Bab '+(p.zone+1)
+ el('div',sheet,'MAIN BERDUA   /   '+zone+(near<Infinity?' · '+near.toFixed(1)+' m':''),'eyebrow')
+ if(muted.has(p.id))return el('p',sheet,'Bunyikan pemain untuk bertukar ajakan.')
+ if(duo)return el('p',sheet,'Selesaikan interaksi yang sedang aktif terlebih dahulu.')
+ if(!available(my)||!available(p)||near>6||Math.abs(my.y-p.y)>=.6)return el('p',sheet,'Dekati teman hingga 6 m di area yang sama. Keduanya perlu berdiri di tanah dan sedang bebas.')
+ const grid=el('div',sheet,undefined,'duoGrid')
+ for(const [kind,[label,info]] of Object.entries(actions)){
+  const b=btn(grid,label,()=>{close();send({type:'duo',op:'ask',to:p.id,kind});toast('Mengajak '+p.o.name+'…')})
+  el('small',b,info)
+ }
+}
+function respond(op,n){
+ if(duo)send({type:'duo',op,id:duo.id,round:duo.round,n})
+}
+function receivePair(d){
+ const i=d.ids.indexOf(me),other=peers[d.ids[1-i]]
+ if(d.stage==='end'){
+  duos.delete(d.id)
+  if(duo?.id===d.id){duo=null;pairBox.hidden=true;toast(d.result)}
+  return
+ }
+ if(d.ids.some(id=>muted.has(id))){
+  if(i>=0)send({type:'duo',op:'stop',id:d.id})
+  return
+ }
+ if(d.stage!=='ask')duos.set(d.id,d)
+ if(i<0||!other)return
+ if(d.stage==='ask'&&i===1&&(!api.free()&&!hub||!sheet.hidden&&!viewing)){
+  send({type:'duo',op:'stop',id:d.id});return
+ }
+ if(d.stage==='ask'&&i===1&&viewing)close()
+ duo=d;pop.hidden=true;pairBox.hidden=false;pairBox.replaceChildren()
+ const title=el('div',pairBox,undefined,'duetTitle')
+ el('b',title,actions[d.kind][0]+' · '+other.o.name)
+ clockText=el('small',title)
+ desc=el('div',pairBox,'','muted')
+ bar=el('div',el('div',pairBox,undefined,'duetTrack'))
+ const r=row(pairBox)
+ catchBtn=picks=null
+ if(d.stage==='ask'){
+  desc.textContent=(i?'Mau ikut? ':'Menunggu jawaban · ')+actions[d.kind][1]
+  if(i)btn(r,'Terima',()=>respond('yes'),'primary')
+ }else if(d.kind==='suit'){
+  const score=d.points[i]+' – '+d.points[1-i]
+  if(d.stage==='show'){
+   const a=d.reveal[i],b=d.reveal[1-i]
+   desc.textContent=hands[a]+' vs '+hands[b]+' · '+(a===b?'Seri':(a-b+3)%3===1?'Menang':'Kalah')+' · '+score
+  }else{
+   desc.textContent='Ronde '+(d.round+1)+' · '+score+' · Pilih satu'
+   picks=hands.map((name,n)=>btn(r,name,()=>respond('pick',n)))
+  }
+ }else if(d.kind==='ball'){
+  desc.textContent=d.round+'/10 · '+(d.round%2===i?'Giliranmu! Tunggu warna emas.':'Giliran '+other.o.name)
+  if(d.round%2===i)catchBtn=btn(r,'Tunggu…',()=>respond('catch'),'primary')
+ }else desc.textContent=d.kind==='five'?'Angkat tangan!':'Ikuti irama bersama'
+ btn(r,d.stage==='ask'?(i?'Tolak':'Batal'):'Akhiri',()=>respond('stop'))
+ updatePair(true)
+}
+function updatePair(active){
+ const now=nowServer()
+ for(let [key,d] of duos)if(d.until+1500<now||d.ids.some(id=>!peers[id]))duos.delete(key)
+ if(!duo)return
+ const left=duo.until-now
+ if(left< -1500||duo.ids.some(id=>!peers[id])){duo=null;pairBox.hidden=true;return}
+ pairBox.hidden=!active||!sheet.hidden
+ const wait=now<duo.at
+ clockText.textContent=Math.max(0,Math.ceil(left/1000))+' dtk'
+ bar.style.transform='scaleX('+clamp(left/(duo.until-duo.at),0,1)+')'
+ if(picks)for(let b of picks)b.disabled=wait||duo.locked||left<=0
+ if(catchBtn){
+  const ready=left<=1050&&left>0
+  catchBtn.disabled=!ready
+  catchBtn.classList.toggle('goldCatch',ready)
+  catchBtn.textContent=ready?'Tangkap!':'Tunggu…'
+ }
+}
+function pairPose(q){
+ for(const d of duos.values()){
+  const i=d.ids.indexOf(q.id)
+  if(i<0)continue
+  const a=peers[d.ids[0]],b=peers[d.ids[1]],sec=(nowServer()-d.at)/1000
+  if(!a||!b||sec<0||sec*1000>d.until-d.at||a.zone!==currentZone||b.zone!==currentZone)continue
+  let dir=Math.atan2(b.x-a.x,b.z-a.z),x=(a.x+b.x)/2,z=(a.z+b.z)/2,y=(a.y+b.y)/2
+  const v={...q,r:dir+i*Math.PI,duet:d.kind,beat:sec,side:i,m:0,stride:0,blend:0,e:'',air:false}
+  if(d.kind==='five'){
+   let approach=clamp(Math.min(sec,2.1-sec)/.54,0,1)
+   approach=approach*approach*(3-2*approach)
+   v.x+=(x+(i?1:-1)*Math.sin(dir)*.49-q.x)*approach
+   v.z+=(z+(i?1:-1)*Math.cos(dir)*.49-q.z)*approach
+   v.stride=Math.sin(sec*19)*Math.sin(approach*Math.PI)*.7
+   v.e='wave'
+   if(!i&&sec>.88&&sec<1.69)for(let k=0;k<14;k++){
+    const t=sec-.88,h=k*2.4,l=.1+t*1.25,w=.09*(1-t/.85)
+    add(x+Math.cos(h)*l,1.8+y+Math.sin(h)*l+.17,z+Math.sin(k)*l*.55,w,w*1.7,w,k%2?'#ffcc50':'#fff6bc',h,t*8,h)
+   }
+  }else if(d.kind==='dance'){
+   v.e='dance';v.r=dir+Math.PI/2
+   if(!i)for(let k=0;k<14;k++){
+    const h=k*.449+sec*1.65,l=1.7+dist(a,b.x,b.z)*.5+.17*Math.sin(sec*6)
+    add(x+Math.cos(h)*l,y+.13+.09*Math.sin(sec*6+k),z+Math.sin(h)*l,.12,.14,.12,k%2?'#72f6ef':'#ffc35f',h,.7,.2)
+   }
+  }else if(d.kind==='suit'){
+   v.e=d.stage==='show'?'cheer':'wave'
+   if(d.reveal)v.sign=hands[d.reveal[i]]
+  }else if(d.kind==='ball'){
+   const receiver=d.round%2===i
+   v.e=receiver?'cheer':'wave'
+   if(!i){
+    const [from,to]=d.round%2?[a,b]:[b,a],t=clamp(sec*1000/(d.until-d.at-1050),0,1)
+    const X=from.x+(to.x-from.x)*t,Z=from.z+(to.z-from.z)*t,Y=y+1.94+Math.sin(t*Math.PI)*1.32
+    for(let k=0;k<4;k++)add(X,Y,Z,.27,.27,.27,t===1?'#ffd456':'#6dfbf5',sec*3,k*.68,k*.81)
+    for(let k=0;k<9;k++)add(X+.28*Math.sin(k*2.4+sec*5),Y+.28*Math.cos(k*2.4+sec*5),Z+.18*Math.sin(k),.05,.05,.05,'#ffffea',k)
+   }
+  }
+  return v
+ }
+ return q
+}
+
 function person(p){
 if(p.id===me)return customize()
 open(p.o.name,titles[p.o.badge]+' · '+p.high+' POIN · '+p.wins+' MENANG')
 viewing=true;draft=p.o;sheet.append(pic)
+pairMenu(p)
 let r=row(sheet)
 btn(r,'Sapa',()=>emote('wave',p.id))
 btn(r,'Bisik',()=>chat(p.id))
-btn(r,muted.has(p.id)?'Bunyikan':'Bisukan',()=>{if(muted.has(p.id))muted.delete(p.id);else{muted.add(p.id);p.bubble=''}person(p)})
+btn(r,muted.has(p.id)?'Bunyikan':'Bisukan',()=>{if(muted.has(p.id))muted.delete(p.id);else{muted.add(p.id);p.bubble='';if(duo?.ids.includes(p.id))respond('stop');for(let [k,d] of duos)if(d.ids.includes(p.id))duos.delete(k)}person(p)})
 }
 function people(){
 open('Pemain daring · '+Object.keys(peers).length)
-for(let p of order()){let b=btn(sheet,p.o.name+(p.id===me?' · Anda':''),()=>person(p),'person');el('span',b,p.zone===-1?'Plaza':'Bab '+(p.zone+1))}
+el('p',sheet,'Pilih nama teman dalam jarak 6 m untuk tos, tari bersama, suit atau lempar tangkap bola cahaya.')
+for(let p of order().sort((a,b)=>(a.zone===currentZone?0:1)-(b.zone===currentZone?0:1))){let b=btn(sheet,p.o.name+(p.id===me?' · Anda':''),()=>person(p),'person');el('span',b,(p.zone===-1?'Plaza':p.zone<0?'Peta':'Bab '+(p.zone+1))+(p!==my&&my&&my.zone===p.zone?' · '+dist(my,p.x,p.z).toFixed(1)+' m':''))}
 let r=row(sheet),input=el('input',r);input.value=room;input.maxLength=16;input.ariaLabel='Kode ruang'
 btn(r,'Pindah ruang',()=>connect(input.value,hub))
 btn(sheet,'Keluar dari multiplayer',()=>{disconnect();close();if(hub)back();toast('Mode solo')})}
@@ -119,6 +249,7 @@ if(!hub)btn(actions,online?'Ke plaza':'Gabung di peta bab',()=>apply(online))
 el('p',sheet,'Gunakan nama panggilan. Ruang dengan kode yang sama berbagi obrolan. Rekor terikat pada peramban. Nama dan avatar terbaik tampil di papan ruang. Kode ruang dapat dipakai siapa pun yang mengetahuinya.')}
 function roomCode(v){return v.toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,16)||'ARUNA'}
 function disconnect(){
+duos.clear();duo=null;pairBox.hidden=true
 if(ws){ws.onclose=ws.onmessage=ws.onopen=null;ws.close();ws=null}
 online=joining=false;my=null;peers={};R={g:0};currentZone=-2;logbox.hidden=rank.hidden=true;$('log').replaceChildren();hideTags();tools()}
 function connect(code,plaza){
@@ -128,6 +259,10 @@ ws.onopen=()=>send({type:'join',room,secret,o:outfit})
 ws.onclose=e=>{disconnect();if(hub)back();toast(e.reason||'Ruang tidak tersambung. Coba lagi melalui Avatar.')}
 ws.onmessage=e=>{
 let m=JSON.parse(e.data)
+if(m.type==='duo'){receivePair(m);return}
+if(m.type==='locked'&&duo?.id===m.id&&duo.round===m.round&&duo.stage==='play'){
+ duo.locked=true;desc.textContent='Pilihan terkunci · Menunggu teman…';return
+}
 if(m.type==='hello'){me=m.id;profile=m.profile;if(!guest)save('profile',profile);online=true;joining=false;close();if(plaza)enterHub();else if(api.zone()<0)api.maps();tools();toast('Terhubung · '+room)}
 if(m.type==='roster'){past=m.past||[];let next={}
 for(let v of m.list)next[v.id]=Object.assign(peers[v.id]||{x:0,y:0,z:0,r:0,score:0,zone:-1},v)
@@ -181,7 +316,7 @@ if(!online)return
 btn(dock,hub?'Peta bab':'Plaza',hub?back:enterHub)
 if(hub)btn(dock,'Lomba',events)
 btn(dock,'Chat',()=>logbox.hidden?chat():logbox.hidden=true)
-btn(dock,'Orang '+Object.keys(peers).length,people)
+btn(dock,'Duo · '+Object.keys(peers).length,people,'duoEntry').title='Daftar pemain dan aktivitas berdua'
 btn(dock,'Skor',()=>{close();logbox.hidden=true;rank.hidden=!rank.hidden;if(!rank.hidden)board()})
 btn(dock,'Emote',gestures)}
 tools()
@@ -280,8 +415,9 @@ if(!hub){
  }}
 if(p.exp<Date.now()||p.m&&p.e==='sit')p.e=''
 let q=p===my&&!hub?{...p,x:api.p.x,z:api.p.z,y:up,air:up>0,...api.walkingPose()}:p
-figure(add,q,t,R.champ===p.id)
-visible.push([q,p]);labels.push([q.x,q.y+2.37,q.z,(R.champ===p.id?'♛ ':'')+p.o.name+(p.o.badge?' · '+titles[p.o.badge]:''),p])}
+q=pairPose(q)
+figure(add,q,q.duet?q.beat:t,R.champ===p.id)
+visible.push([q,p]);labels.push([q.x,q.y+2.37,q.z,(q.sign?q.sign+' · ':q.duet?'✦ ':'')+(R.champ===p.id?'♛ ':'')+p.o.name+(p.o.badge?' · '+titles[p.o.badge]:''),p])}
 }
 function mark(project){
 tagIndex=0
@@ -298,7 +434,7 @@ live.textContent=games[g]+' · '+room+'   /   '+(g&&R.t>=0?m+' dtk · '+my.score
 el('div',live,msg,'muted')
 if(!g&&!R.g)el('div',live,matchMedia('(pointer:coarse)').matches?'Geser layar untuk memutar kamera':'WASD · Spasi lompat · Shift lari · Geser kamera','muted')
 if(g===3)el('div',live,'Kiri merah · Depan toska · Kanan kuning · Belakang ungu','muted')
-if(!g&&!R.g){let i=portals.findIndex(x=>dist(my,x,-11)<1.85)
+if(!duo&&!g&&!R.g){let i=portals.findIndex(x=>dist(my,x,-11)<1.85)
 if(i!==portal&&i>=0)events();portal=i}}
 function leap(){if(hub)jump=true;else if(up===0)vy=8}
 $('leap').onpointerdown=leap
@@ -321,6 +457,7 @@ let lastTick=performance.now(),hudTime=0
 function tick(now){
 let dt=Math.min(.1,(now-lastTick)/1000);lastTick=now
 let active=hub||api.zone()>=0&&api.free()
+updatePair(active)
 dock.hidden=!active;$('leap').hidden=!online||!active||api.ride()>=0||!!api.action()
 if(!active){hideTags();logbox.hidden=rank.hidden=true;hits=[]}
 if(!sheet.hidden&&(editing||viewing)){
