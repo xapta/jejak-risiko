@@ -22,11 +22,11 @@ box(i*.177,.65-.28*cos(swing),-.28*sin(swing),.304,.57,.33,o.pants,swing)
 box(i*.177,.65-.555*cos(swing),.05-.555*sin(swing),.32,.18,.43,o.shoes,swing)}
 let a=arm==='cheer'||air?i*2.43:arm==='wave'&&i===-1?-2.55+.5*sin(11*t):dance?i*(1.3+.65*sin(t*6)):i*.09
 let b=air?0:-walk*i
-if(i===1&&p.food>=0){
+if(i===-1&&p.food>=0){
  const n=p.food,drink=[11,12,17,18].includes(n),bite=(1-Math.cos(t*4.3))*.5
- const u=.48-.42*bite,v=.91+.46*bite,w=.49+.13*Math.sin(bite*PI)
- box(.45,1.08,.12,.23,.45,.29,o.shirt,-.62)
- box((u+.45)/2,(v+.96)/2,(w+.22)/2,.19,.2,.42,o.skin,-Math.atan2(v-.96,w-.22))
+ const u=-.48+.42*bite,v=.91+.46*bite,w=.49+.13*Math.sin(bite*PI)
+ box(-.45,1.08,.12,.23,.45,.29,o.shirt,-.62)
+ box((u-.45)/2,(v+.96)/2,(w+.22)/2,.19,.2,.42,o.skin,-Math.atan2(v-.96,w-.22))
  box(u,v,w,.22,.2,.21,o.skin)
  if(drink){
  box(u,v+.05,w-.09,.22,.32,.21,['#f99bbf','#6bd19e','#b96620','#ffae27'][[11,12,17,18].indexOf(n)])
@@ -305,4 +305,51 @@ export function glider(add,q,t){
  add(q.x,q.y+1.73,q.z,1.56,.09,.12,'#354458')
  for(let s of [-1,1])add(q.x+s*.31,q.y+2,q.z,.06,.87,.07,'#253142',0,0,s*.84)
  add(q.x,q.y+.84,q.z,.76,.15,.46,'#ffd452')
+}
+
+// Lapisan kamera mata memakai warna avatar, terpisah dari tubuh yang dilihat pemain lain.
+export function drawRightHand(canvas,o,food,width,height){
+ const ratio=Math.min(1,1050/Math.max(width,height))
+ const W=Math.round(width*ratio),H=Math.round(height*ratio)
+ if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
+ const ctx=canvas.getContext('2d')
+ if(!ctx)return
+ ctx.clearRect(0,0,W,H)
+ const phase=Math.min(1,Math.max(0,1-(food.until-performance.now())/4500))
+ const lift=sin(PI*phase*2)**2,lower=1-Math.min(1,phase*9,(1-phase)*9)
+ const x=.225-.157*lift,y=-.214+.062*lift-.52*lower,z=.84-.255*lift
+ const boxes=[],list=[],scale=Math.min(W*.96,H*.89)
+ const skin=o?.skin||'#bc784f',shirt=o?.shirt||'#df622b',white='#fff7e8'
+ const box=(a,b,c,w,h,d,color,pitch=0,roll=0)=>boxes.push([x+a,y+b,z+c,w,h,d,color,0,pitch,roll])
+ // Pergelangan kanan, lengan dan ibu jari di sisi dalam.
+ box(.17,-.213,-.175,.178,.33,.19,shirt,.65,.64)
+ box(.086,-.105,-.102,.129,.212,.143,skin,.63,.63)
+ box(.049,-.023,-.025,.123,.116,.138,skin)
+ const n=food.n
+ if([11,12,17,18].includes(n)){
+  const color=food.item===31?'#55cef3':food.item===30?'#e1f4ff':({11:'#ff93bf',12:'#65cba1',17:'#c56c23',18:'#ffaa28'})[n]
+  box(-.022,.011,0,.119,.188,.119,color)
+  box(-.022,.012,0,.121,.049,.121,white)
+  if(food.item===31){
+   box(-.022,.119,0,.063,.035,.063,color)
+   box(-.022,.144,0,.069,.024,.069,'#1879b7')
+  }else{
+   box(-.022,.111,0,.134,.017,.134,white)
+   box(-.043,.153,-.018,.012,.09,.012,'#ee5840',-.37)
+  }
+ }else if([0,2,3,4,5,10,16].includes(n)){
+  box(-.009,.059,0,.012,.295,.012,'#efc686')
+  for(let i=0;i<3;i++)box(-.009,.073+i*.053,0,.082,.055,.081,n===4?'#ffc943':n===0?'#f4c686':i===1?'#934324':'#c66322',0,i*.18)
+ }else if(food.item===28){
+  box(-.017,.068,0,.134,.144,.093,'#c26b28')
+  box(-.017,.135,0,.152,.057,.098,'#f9bc62')
+  box(-.017,.085,-.047,.127,.018,.01,'#66351d')
+ }else{
+  box(-.027,.019,0,.172,.087,.144,white)
+  box(-.027,.063,0,.205,.02,.174,'#41b9ad')
+  for(let i=0;i<6;i++)box(-.083+i%3*.056,.087,.032-.065*(i%2),.054,.04,.055,n===19?'#ff95c7':i%2?'#f6b849':'#d57524',0,i*.18)
+ }
+ box(.008,-.012,-.078,.108,.049,.048,skin,0,-.33)
+ software(ctx,list,(a,b,c)=>[W/2+scale*a/c,H/2-scale*b/c,c],boxes)
+ list.sort((a,b)=>b[0]-a[0]).forEach(q=>q[1]())
 }
