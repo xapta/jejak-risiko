@@ -32,6 +32,7 @@ export let site=null
 export function layout(i,r){
 district=r;seed=913+31*(i+1)
 site=i<0?null:venue(i)
+if(i===8)for(const x of [-2.7,2.7])site.walls.push({x,z:-34,w:.45,d:.45})
 if(i===5)site.walls.push({x:57,z:-19,w:2.8,d:5.6})
 if(i===5)for(const [x,z,w,d] of dockCovers)site.walls.push({x:posts[0].cx+x,z:posts[0].cz+z,w,d})
 }
@@ -65,6 +66,17 @@ if(parent){parent.add(o);o.castShadow=o.receiveShadow=true}
 else{let key=shape.id+'-'+m.id;if(!batches.has(key))batches.set(key,[shape,m,[]]);o.updateMatrix();batches.get(key)[2].push(o.matrix)}
 return o}
 const box=(...args)=>piece(cube,...args),orb=(...args)=>piece(ball,...args),tube=(...args)=>piece(can,...args)
+if(site?.i===8){
+ const poster=document.createElement('canvas');poster.width=1024;poster.height=160
+ const pen=poster.getContext('2d');pen.fillStyle='#13253d';pen.fillRect(0,0,1024,160)
+ pen.font='900 76px sans-serif';pen.textAlign='center';pen.fillStyle='#ffbfd5';pen.fillText('SAKURA KART  /  2 KM',512,108,960)
+ const tex=new T.CanvasTexture(poster);tex.colorSpace=T.SRGBColorSpace
+ const nameplate=new T.Mesh(new T.PlaneGeometry(6,.94),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}))
+ nameplate.position.set(0,3.66,-33.74);scene.add(nameplate)
+ for(const x of [-2.7,2.7])box(0xc72b5a,x,2,-34,.45,4,.45)
+ box(0x15233a,0,3.66,-34,6,.96,.46)
+ for(let j=0;j<16;j++)for(let k=0;k<2;k++)box((j+k)%2?0x151628:0xffffff,(j-7.5)*.32,.085,-34+k*.32,.32,.04,.32)
+}
 function surface(base,kind,repeat){
 let a=document.createElement('canvas');a.width=a.height=512;let c=a.getContext('2d');c.fillStyle=base;c.fillRect(0,0,512,512)
 for(let j=0;j<300;j++){
@@ -387,6 +399,12 @@ if(!pins.has(a.i)){let pin=new T.Mesh(new T.OctahedronGeometry(.19),new T.MeshBa
 halo.rotation.x=.45;pin.add(halo);pins.set(a.i,pin);scene.add(pin)}
 let pin=pins.get(a.i);pin.visible=true;pin.position.set(a.x,(a.pose==="sit"?2.06:2.48)+.08*sin(t*3),a.z);pin.scale.setScalar(Math.max(1,Math.hypot(a.x-p.x,a.z-p.z)*.082));pin.rotation.y=t;pin.material.color.set(a.pin===2?'#deff51':'#ffac39')}
 window.aruna?.gl(scene,cam,f,nearWall);render.render(scene,cam)}
+draw.race=(race,dt)=>{
+ if(lastW!==innerWidth||lastH!==innerHeight){
+  lastW=innerWidth;lastH=innerHeight;render.setPixelRatio(Math.min(1.45,devicePixelRatio));render.setSize(lastW,lastH,false)
+ }
+ race(render,dt)
+}
 draw.dispose=()=>{
 scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()})
 windows.forEach(w=>w.textures.forEach(t=>t.dispose()));light.shadow.dispose();render.dispose()}
