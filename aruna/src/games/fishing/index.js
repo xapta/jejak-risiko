@@ -240,3 +240,132 @@ export function simulator(saveCatch){
    return {x:eye.x,y:eye.y,z:eye.z,angle:Math.atan2(v.x,-v.z),slope:-v.y/Math.max(.1,Math.hypot(v.x,v.z)),fov:innerWidth<innerHeight?63:48}
   }}
 }
+
+// Lapak TPI. Sumbu Z lokal menghadap jalan dermaga.
+const kilos=n=>(n/100).toFixed(2).replace('.',',')+' kg'
+export function marketStall(scene){
+ const root=new T.Group()
+ scene.add(root);root.position.set(53.5,.1,-19);root.rotation.y=-PI/2
+ const parts=[],navy=0x10354c,sea=0x068d89,gold=0xffb337,cream=0xfff3d4,steel=0xb4cdd2
+ function box(x,y,z,w,h,d,c,a=0){
+  const m=new T.Object3D()
+  m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.x=a;m.updateMatrix()
+  parts.push([m.matrix,c])
+ }
+ function sign(x,y,z,w,h,bg,ink){
+  const cv=document.createElement('canvas');cv.width=768;cv.height=Math.round(768*h/w)
+  const ctx=cv.getContext('2d'),map=new T.CanvasTexture(cv)
+  map.colorSpace=T.SRGBColorSpace
+  const plate=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}))
+  root.add(plate);plate.position.set(x,y,z)
+  let prev
+  return (...lines)=>{
+   const key=lines.join('|');if(key===prev)return
+   prev=key;ctx.fillStyle=bg;ctx.fillRect(0,0,768,cv.height)
+   ctx.textAlign='center';ctx.textBaseline='middle'
+   const row=cv.height/lines.length
+   lines.forEach((s,i)=>{
+    ctx.fillStyle=i===0?ink:'#fff4d9';ctx.font='bold '+Math.floor(row*.76)+'px sans-serif'
+    ctx.fillText(s,384,row*(i+.52),728)
+   });map.needsUpdate=true
+  }
+ }
+ box(0,0,0,5.6,.17,2.8,navy)
+ for(const x of [-2.64,2.64])for(const z of [-1.26,1.21]){
+  box(x,1.52,z,.14,3,.14,sea);box(x,.32,z,.23,.53,.23,navy)
+ }
+ for(let i=0;i<16;i++){
+  const x=(i-7.5)*.375,c=i%2?cream:0xc94029
+  box(x,3,0,.376,.1,3.42,c,.115);box(x,2.72,1.67,.375,.21,.08,c)
+ }
+ box(0,2.53,1.38,5.16,.68,.12,gold)
+ sign(0,2.53,1.45,5.09,.61,'#08374c','#ffd276')('TPI   /   PAK BAHARI','PEMBELIAN IKAN SEGAR    •    LAPAK 06')
+ box(0,1.15,-1.32,5.28,2.26,.1,sea)
+ sign(1.23,1.59,-1.25,2.32,1.26,'#0b3543','#ffca65')('HARGA  •  KOIN / KG',...species.map(s=>s.name+'    '+s.rate))
+ for(let i=0;i<12;i++)box((i-5.5)*.42,.47,.78,.41,.8,.93,i%2?sea:0x057d80)
+ box(0,.91,.77,5.24,.1,1.1,cream)
+ sign(0,.52,1.26,2.3,.39,'#0b3543','#fff1cf')('TIMBANG   •   BAYAR')
+ function sample(parent,i,x,y,z,size){
+  const {g}=model(parent,species[i],i)
+  g.scale.setScalar(size);g.rotation.order='YXZ';g.rotation.y=PI/2;g.rotation.z=1.34
+  g.position.set(x+.59*size,y,z);return g
+ }
+ for(const [i,x] of [[0,-1.87],[1,1.88],[2,-.74]]){
+  const w=i===2?.82:1.23
+  box(x,1.05,.76,w,.18,.79,i===1?gold:0x1b68ad)
+  box(x,1.15,.76,w-.07,.06,.7,0xdeffff)
+  for(let j=-1;j<=1;j++)sample(root,i,x,1.23,.76+j*.205,w*.63)
+ }
+ box(.56,1.09,.89,1.36,.25,.92,navy)
+ box(.56,1.24,.89,1.4,.07,.93,steel)
+ for(let d of [-1,1])box(.56,1.31,.89+d*.44,1.4,.1,.035,steel)
+ box(.56,1.5,.39,.07,.99,.08,steel)
+ box(.56,1.85,.4,1.32,.41,.1,navy)
+ const led=sign(.56,1.85,.458,1.24,.335,'#052624','#75ffd0')
+ const load=species.map((s,i)=>sample(root,i,.56,1.38,.89,1))
+ const batch=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),parts.length)
+ parts.forEach(([m,c],i)=>{batch.setMatrixAt(i,m);batch.setColorAt(i,new T.Color(c))})
+ root.add(batch);batch.castShadow=true;batch.receiveShadow=true
+ return reading=>{
+  led(kilos(reading?.weight||0))
+  load.forEach((g,i)=>{
+   g.visible=reading?.index===i
+   if(g.visible)g.position.y=1.38+reading.lift
+  })
+ }
+}
+
+export function fishMarket(stock,balance,commit){
+ const hud=document.getElementById('marketHUD')
+ let lots,original,current,elapsed,phase,reading,zoom
+ function panel(text,action,fn,exit='Kembali'){
+  hud.innerHTML='<small>PELABUHAN NIAGA　/　PAK BAHARI</small>'+text+'<div class="marketButtons">'+
+   (action?'<button id="marketOK">'+action+'</button>':'')+'<button id="marketExit">'+exit+'</button></div>'
+  document.getElementById('marketExit').onclick=()=>document.getElementById('ashore').click()
+  if(action)document.getElementById('marketOK').onclick=fn
+ }
+ function open(){
+  zoom=0;reading=null;phase='ready';hud.hidden=false
+  const count=stock().length
+  if(!count)return panel('<p>Bawa ikan dari speedboat dulu. Setelah bersandar, pilih <b>Turun di dermaga</b>.</p>')
+  panel('<p>“Mari saya timbang dulu. Nanti kamu bisa cek harga tiap jenis ikan.”</p>','Timbang '+count+' ikan',()=>{
+   original=stock()
+   lots=species.map((s,index)=>{
+    const list=original.filter(f=>f.name===s.name)
+    return {...s,index,count:list.length,weight:list.reduce((a,f)=>a+Math.round(f.kg*100),0),price:list.reduce((a,f)=>a+Math.round(f.kg*s.rate),0)}
+   }).filter(l=>l.count)
+   current=0;next()
+  })
+ }
+ function next(){
+  const l=lots[current];phase='scale';elapsed=0;reading={index:l.index,lift:.35,weight:0}
+  panel('<p>'+l.name+' · '+l.count+' ekor　 <strong id="kgLive">0,00 kg</strong></p><progress max="1" value="0"></progress>',null,null,'Batal')
+ }
+ function offer(){
+  phase='offer';reading=null
+  const total=lots.reduce((a,l)=>a+l.price,0),weight=lots.reduce((a,l)=>a+l.weight,0)
+  panel('<b>Nota timbang · '+kilos(weight)+'</b>'+lots.map(l=>'<div class="lot"><span>'+l.name+' × '+l.count+' · '+kilos(l.weight)+' · '+l.rate+'/kg</span><b>'+l.price+' koin</b></div>').join('')+
+  '<em>Harga dibulatkan per ekor. Semua ikan dijual sekaligus.</em>','Jual · '+total+' koin',()=>{
+   if(phase!=='offer')return
+   phase='done'
+   if(!commit(original,total))return panel('<p>Transaksi gagal. Silakan timbang ulang.</p>')
+   panel('<p>“Terima kasih!”　<b>+'+total+' koin</b><br>Saldo pelabuhan '+balance()+' koin</p>')
+  },'Batal')
+ }
+ return {open,close(){phase='closed';reading=null;hud.hidden=true;hud.replaceChildren();original=lots=null},
+  get reading(){return reading},
+  tick(dt,beep){
+   zoom+=((phase==='scale'?1:0)-zoom)*(1-Math.exp(-5*dt))
+   if(phase!=='scale')return
+   elapsed+=dt
+   const l=lots[current],u=smooth((elapsed-.36)/.85)
+   reading.lift=.35*(1-smooth(elapsed/.36));reading.weight=Math.round(l.weight*u)
+   document.getElementById('kgLive').textContent=kilos(reading.weight)
+   hud.querySelector('progress').value=(current+u)/lots.length
+   if(elapsed>=1.95){if(++current<lots.length)next();else offer();beep(820)}
+  },
+  camera(){
+   const narrow=innerWidth/innerHeight<.85
+   return {x:53.5-((narrow?6.8:4.7)*(1-zoom)+(narrow?3.9:2.65)*zoom),y:2.22,z:-19+.56*zoom,angle:PI/2,slope:.21+.27*zoom,fov:narrow?69:55}
+  }}
+}
