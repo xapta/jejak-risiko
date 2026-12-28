@@ -245,7 +245,7 @@ export function simulator(saveCatch){
 const kilos=n=>(n/100).toFixed(2).replace('.',',')+' kg'
 export function marketStall(scene){
  const root=new T.Group()
- scene.add(root);root.position.set(53.5,.1,-19);root.rotation.y=-PI/2
+ scene.add(root);root.position.set(57,.1,-19);root.rotation.y=-PI/2
  const parts=[],navy=0x10354c,sea=0x068d89,gold=0xffb337,cream=0xfff3d4,steel=0xb4cdd2
  function box(x,y,z,w,h,d,c,a=0){
   const m=new T.Object3D()
@@ -366,6 +366,6 @@ export function fishMarket(stock,balance,commit){
   },
   camera(){
    const narrow=innerWidth/innerHeight<.85
-   return {x:53.5-((narrow?6.8:4.7)*(1-zoom)+(narrow?3.9:2.65)*zoom),y:2.22,z:-19+.56*zoom,angle:PI/2,slope:.21+.27*zoom,fov:narrow?69:55}
+   return {x:57-((narrow?6.8:4.7)*(1-zoom)+(narrow?3.9:2.65)*zoom),y:2.22,z:-19+.56*zoom,angle:PI/2,slope:.21+.27*zoom,fov:narrow?69:55}
   }}
 }
