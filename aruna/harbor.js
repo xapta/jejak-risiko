@@ -490,7 +490,9 @@ export function harbor(){
   for(const j of [2,3])add(57,.11,stations[j],5,.2,3.4,'#b08252')
   for(let i=0;i<2;i++){
    const walk=sin(t*.55+i*PI),z=-8+i*17+walk*5,rot=cos(t*.55+i*PI)>0?0:PI
-   figure(add,{x:52,y:0,z,r:rot,m:1,o:suit},t)
+   const pace=Math.min(1,Math.abs(cos(t*.55+i*PI))*2.75/.85)
+   const phase=(5+(rot?-1:1)*walk*5)*PI/.76
+   figure(add,{x:52,y:.01,z,r:rot,m:1,o:suit,dockWalker:true,phase,blend:pace},t)
    if(!rot)add(52,1,z+.58,.75,.69,.72,'#b97745')
    if(mode!==3+i)craft(add,3+i,65,.78+.08*sin(t*3),24+i*4,0)
   }
