@@ -284,7 +284,7 @@ export class Park{
    }else if(i===7){
     if(local){
      const steer=Number(this.keys.has('d')||this.keys.has('arrowright'))-Number(this.keys.has('a')||this.keys.has('arrowleft'))
-     q.offset=Math.max(-4,Math.min(4,q.offset+dt*steer*3.8))
+     q.offset=Math.max(-4,Math.min(4,q.offset-dt*steer*3.8))
      for(const ring of this.rings)if(!ring.done&&u>=ring.u){
       ring.done=true;const ok=Math.abs(q.offset-ring.dx)<1.76
       if(ok)this.hit++
