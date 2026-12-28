@@ -65,3 +65,14 @@ body.inPlaza #parkHud,body:has(#veil:not([hidden])) #parkHud,body:has(#sheet:not
  .pbLive .pbLife,#festival .pbLive .pbLock{bottom:100px}
 }
 @media(max-width:355px){#festival .pbLive .pbRow button{padding:5px 7px;font-size:12px}.pbLive .festStatus{font-size:11px}}
+#festival .pbPoses{position:absolute;bottom:calc(102px + env(safe-area-inset-bottom));right:164px;display:flex;gap:6px}
+#festival .pbPoses button{background:#0a243bea;color:white;min-height:42px;min-width:76px;padding:7px 10px;border-radius:21px;font-size:13px;border:1px solid #c4ecea94}
+#festival .pbPoses button[aria-pressed=true]{color:#0b2c38;background:#85efda}
+@media(max-width:560px),(max-height:510px){
+ #festival .pbPoses{right:12px;bottom:calc(107px + env(safe-area-inset-bottom))}
+ #festival .pbLive .pbLock{bottom:calc(159px + env(safe-area-inset-bottom))}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #festival .pbPoses{right:14px;bottom:102px}
+ #festival .pbLive .pbLock{bottom:auto;top:68px}
+}
