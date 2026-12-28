@@ -32,6 +32,7 @@ export let site=null
 export function layout(i,r){
 district=r;seed=913+31*(i+1)
 site=i<0?null:venue(i)
+if(i===5)site.walls.push({x:53.5,z:-19,w:2.8,d:5.6})
 if(i===5)for(const [x,z,w,d] of dockCovers)site.walls.push({x:posts[0].cx+x,z:posts[0].cz+z,w,d})
 }
 export function clearPath(x,z,camera=false){
