@@ -487,7 +487,7 @@ export function harbor(){
     add(X,wave(X,Z,t)+.11,Z,.23,.16+.12*sin(i+t*10),.73,'#baf8f1',r-side*.25)
    }
   }
-  for(let j=0;j<6;j++)add(57,.11,stations[j],5,.2,3.4,'#b08252')
+  for(const j of [0,2,3,5])add(57,.11,stations[j],5,.2,3.4,'#b08252')
   for(let i=0;i<2;i++){
    const walk=sin(t*.55+i*PI),z=-8+i*17+walk*5,rot=cos(t*.55+i*PI)>0?0:PI
    figure(add,{x:52,y:0,z,r:rot,m:1,o:suit},t)
@@ -497,7 +497,7 @@ export function harbor(){
   figure(add,{x:54.1,y:.18,z:-19.82,r:-PI/2,o:{...suit,shirt:teal}},t)
   add(57,1,-29,.19,2,.19,blue);add(57,2,-29,1.2,.4,.42,blue)
   for(let j=0;j<5;j++){
-   const h=fright?sin(PI*fright/5):0,X=56+h*10,Z=-24+j*.56,Y=.42+h*6
+   const h=fright?sin(PI*fright/5):0,X=56+h*10,Z=-24+j*.56,Y=.12+h*6
    add(X,Y,Z,.52,.23,.21,white)
    for(let side of [-1,1])add(X,Y+.12,Z+side*.28,.17,.07,.56,white,0,side*(h?.85*sin(t*14):.2))
   }
