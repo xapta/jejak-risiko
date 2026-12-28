@@ -131,3 +131,8 @@ body:has(#shopHUD:not([hidden])) .dock{max-height:44vh}
 #social #duet .goldCatch{background:#ffdd84;box-shadow:0 0 16px #fbb9396e;color:#152639}
 @media(pointer:coarse),(max-width:700px){#social #duet{bottom:clamp(140px,26dvh,226px);padding:11px 12px}#social #duet button{font-size:13px}body:has(#duet:not([hidden])) #dock{visibility:hidden}}
 @media(max-height:500px){#social #duet{bottom:8px;max-width:54vw;padding:8px}#social #duet button{font-size:12px;padding:6px 4px;min-height:34px}}
+#jumpAir,#fireCall{background:#ffcb65;color:#142b3b;font-weight:750;border:1px solid #ffe4b5;touch-action:manipulation}
+#jumpAir[hidden],#dropHUD[hidden],#fireCall[hidden]{display:none!important}
+#dropHUD{position:fixed;z-index:6;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);border:1px solid #85e3d4;background:#09253bef;color:#fff6e1;border-radius:18px;padding:12px 16px;text-align:center;width:max-content;max-width:92vw}
+#fireCall{display:block;margin:9px auto 0;min-height:44px}
+.inDrop :is(header,#job,#talk,footer,#hint,#leap,#tip,#bag,#extra,#social,#arrival),.snagged #pad{display:none!important}
