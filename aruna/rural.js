@@ -273,7 +273,7 @@ let pose=a.pose,seat=pose==='sit',read=pose==='read',chat=pose==='chat',sell=pos
 if(seat){
 for(let j of [-1,1])line(j*57,-40,j*57,-3,7,'#26394b')
 for(let n of [43,65,82])line(-143,-n,143,-n,13,'#ac6336')}
-c.translate(0,(seat?36:0)-2*sin(2*t+i)-4*abs(s))
+c.translate(0,seat?36-2*sin(2*t+i):i<0?-2*sin(2*t+i)-4*abs(s):0)
 if(!seat)for(let j of [-1,1]){let xx=j*13,h=j*s*16;line(xx,-86,xx-h*.4,-47+h*.42,21,'#28363b');line(xx-h*.4,-47+h*.42,xx,-11+Math.min(0,h),17,'#334044');oval(xx,-7+Math.min(0,h),10,6,'#291f19')}
 if(scarf&&!seat)poly([[-22,-112],[22,-112],[34,-42],[-34,-42]],'#513d44')
 if(seat)for(let j of [-1,1]){
