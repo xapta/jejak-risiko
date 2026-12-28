@@ -71,7 +71,7 @@ export function landscape(scene,site,city,block,orb,tube){
  for(let k=0;k<76;k++){
   const a=k*2.39996,r=(i===8?305:111)+random()*62,x=cos(a)*r,z=sin(a)*r
   let h=(urban?11:25)+random()*(i===7?56:35)
-  if(i===5&&x>42)h*=.3
+  if(i===5&&x>12)continue
   mountains.push([x,-4,z,18+random()*23,h,22+random()*16,['#457b86','#538c83','#4f7593','#546d82'][k%4],a,random()*.39-.19])
   if(urban&&k<50&&!(i===5&&x>32)){
    let l=80+random()*18,u=cos(a)*l,v=sin(a)*l,b=5+random()*(i===9?34:19),w=4+random()*8
