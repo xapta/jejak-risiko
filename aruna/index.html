@@ -1224,7 +1224,7 @@ let x=stop?stop.x:friend?friend.x+friend.side*1.36:24*(i%5-2)+(i%2?2.65:-2.65)
 let z=stop?stop.z:friend?friend.z+.36:24*(Math.floor(i/5)%5-2)+sin(time*.17+i*13)*9
 let cart=zone===3?site.carts[i-30]:null
 if(cart){x=cart.x+cart.nz*2.15+cart.nx*1.2;z=cart.z-cart.nx*2.15+cart.nz*1.2}
-else if(zone===5&&!stop&&!friend&&x>44&&z>36)x=43
+else if(zone===5&&!stop&&!friend&&x>44&&Math.floor(i/5)%5>=3){x=38.15;z=Math.max(16.5,Math.min(53.5,z))}
 else if(zone===3&&!stop&&!friend){
  // Gunakan satu jalur sepanjang patroli, tanpa berpindah tiba-tiba di dekat pagar.
  if(a.plazaBlocked===undefined){
