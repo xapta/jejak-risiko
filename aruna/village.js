@@ -1,3 +1,4 @@
+import {openSea} from './harbor.js'
 import {posts} from './src/core/catalog.js'
 import {covers as dockCovers} from './src/games/paintball/rules.js'
 import {traveller,outfitFor,footwork} from './cakrawala.js'
@@ -52,6 +53,7 @@ scene.fog=new T.FogExp2(0xc9d8e0,.009)
 window.park?.attach(scene,site?.i??-1)
 window.festival?.attach(scene,site?.i??-1)
 const paintSky=panorama(scene,site?.i??10)
+const sea=site?.i===5?openSea(scene):null
 const cube=new T.BoxGeometry(),ball=new T.SphereGeometry(1,16,12),can=new T.CylinderGeometry(.5,.5,1,12),leaf=new T.IcosahedronGeometry(1,1),cone=new T.ConeGeometry(1,1,8),materials=new Map(),batches=new Map()
 function mat(c){if(c.isMaterial)return c;if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.88}));return materials.get(c)}
 function group(parent,x=0,y=0,z=0){let g=new T.Group();parent.add(g);g.position.set(x,y,z);return g}
@@ -148,9 +150,11 @@ function paint(c){
 if(!['#45e4fa','#ffb144','#fff3b0','#246298'].includes(c))return c
 if(!emissions.has(c))emissions.set(c,new T.MeshBasicMaterial({color:c}))
 return emissions.get(c)}
-block(0,-.09,0,212,.16,212,surface(ground,'road',[26,26]))
+block(i===5?-23.5:0,-.09,0,i===5?165:212,.16,212,surface(ground,'road',[26,26]))
 const ways=new Map()
 for(let [n,{x,z,w,d,c}] of tiles.entries()){
+ if(i===5&&x>59)continue
+ if(i===5&&w===130){w=124;x=-3}
  let pavement=c
  if(Math.max(w,d)===130){
   const key=c+'-'+w+'-'+d
@@ -367,7 +371,7 @@ let view=site?.i===7&&Math.abs(p.x+13.5)<4&&p.z>=-37&&p.z<-18?Math.max(0,cos(yaw
 cam.fov+=27*view
 cam.lookAt(X+3*sin(yaw),view?1.43+2.73*view:site?.i===0?2.53:site?.i===3?2.94:site?.i===9?2.52:site?.i===2?2.15:1.43,Z-3*cos(yaw))}
 cam.updateProjectionMatrix()
-window.festival?.update(cam);window.park?.update(cam,scene);paintSky(t,cam,night);seasons(t,cam,night||!!f.store)
+window.festival?.update(cam);window.park?.update(cam,scene);paintSky(t,cam,night);if(sea){scene.fog.density=.006;sea(cam,window.aruna?.clock??t,night)}seasons(t,cam,night||!!f.store)
 for(let {m,textures} of windows){m.map=m.emissiveMap=textures[night?1:0];m.emissiveIntensity=night?.78:.28}
 light.position.set(cam.position.x-29,f.store?121:48,cam.position.z+20);light.target.position.copy(cam.position)
 light.intensity=night?.62:2.03;skyLight.intensity=night?1.03:2.03
