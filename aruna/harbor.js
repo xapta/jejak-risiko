@@ -1,7 +1,9 @@
+import {rig,simulator} from './src/games/fishing/index.js'
+let tackle=null
 // Bab VI. Semua posisi dalam meter, +X mengarah ke laut.
 import {figure} from './figures.js'
 const {sin,cos,PI}=Math,clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
-const labels=['Kapal pesiar','Memancing','Speedboat','Jet ski','Teropong','Kios Pak Bahari']
+const labels=['Kapal pesiar','','Speedboat · Memancing','Jet ski','Teropong','Kios Pak Bahari']
 const stations=[0,-24,24,28,-29,-19]
 const suit={skin:'#b87948',shirt:'#ee9227',hair:1,face:0,pants:'#173455',shoes:'#273246'}
 const blue='#113a58',white='#fff6de',teal='#18a297',amber='#ffae36'
@@ -88,6 +90,7 @@ function wave(x,z,time){
  return surge(x,z,time)+.055+(.045+.955*k*k*(3-2*k))*(2.4*sin(.114*x+.035*z+1.05*t)+1.04*sin(.068*x-.155*z+1.4*t)+.42*sin(.28*x+.19*z+1.95*t))
 }
 export function openSea(scene){
+ const showGear=rig(scene)
  const geo=new T.PlaneGeometry(2,2,192,192),p=geo.attributes.position
  // Kisi rapat dekat kamera, jarang di cakrawala.
  const stretch=a=>a*(72+360*a*a)
@@ -132,6 +135,7 @@ export function openSea(scene){
  water.frustumCulled=false;scene.add(water)
  return (cam,time,night)=>{
   water.position.set(Math.round(cam.position.x),0,Math.round(cam.position.z))
+  showGear(tackle?.data)
   const storm=accident(time)
   if(storm&&storm.age<15){
    u.breaker.value.set(storm.x,storm.z,storm.front,11*ease(0,2,storm.age)*(1-ease(10,15,storm.age)))
@@ -244,7 +248,7 @@ export function harbor(){
  }
  $('deckView').onclick=toggleView
  let heave=0,camY=0,air=0,best=0
- let mode=0,age=0,r=0,velocity=0,phase='',stress=0,take=0,held=false,wait=0,tilt=-.09,fov=30
+ let mode=0,age=0,r=0,velocity=0,held=false,pulse=false,tilt=-.09,fov=30
  let x=0,z=0,y=0,t=0,night=false,walking=0,fish=[],money=0,fright=0
  try{let a=JSON.parse(localStorage.getItem('aruna.port'));if(Array.isArray(a?.fish)&&Number.isSafeInteger(a.money)){
  fish=a.fish.filter(v=>v&&['Kembung','Kakap','Tuna'].includes(v.name)&&['Biasa','Langka','Legendaris'].includes(v.rarity)&&Number.isFinite(v.kg)&&Number.isSafeInteger(v.value));money=a.money}}catch{}
@@ -253,62 +257,39 @@ export function harbor(){
  function sell(){
   let paid=value();money+=paid;fish=[];save();return paid
  }
+ tackle=simulator(item=>{fish.push(item);save()})
+ function drive(){
+  tackle.reset();held=pulse=false
+  $('fishBoat').hidden=mode!==3;map.hidden=mode!==3
+ }
+ function anchor(){
+  if(mode!==3||tackle.active)return
+  velocity=0;held=pulse=false
+  if(x+sin(r)*15<65||x+sin(r)*15>1066||Math.abs(z+cos(r)*15)>250)r=x<560?PI/2:-PI/2
+  map.hidden=$('fishBoat').hidden=true;tackle.ready()
+ }
  function stop(){
   if(!mode)return
-  mode=0;held=false;$('seaHUD').hidden=true;$('mask').hidden=true
+  mode=0;drive();$('seaHUD').hidden=true;$('mask').hidden=true
   document.body.classList.remove('atSea','angler','scopeMode')
  }
  function start(n){
+  if(n===1)n=2
   stop();heave=camY=air=best=0;mode=n+1;age=0;velocity=0;r=0;fov=30;tilt=-.09
   alarm=false;first=hidden=false;orbit=0;range=4;pitch=.25
   $('deckView').hidden=n!==0;$('deckView').textContent='POV mata'
-  lastDown=false;walking=0;x=n===0?0:n===1?58:72;z=n===0?6:stations[n];y=0
+  walking=0;x=n===0?0:72;z=n===0?6:stations[n];y=0
   if(n===2||n===3){r=PI/2;let s=voyage(t);if(Math.hypot(x-s.x,z-s.z)<17){x=90;z=48}}
-  phase='Casting';wait=2+Math.random()*3;stress=.38;take=0
+  drive()
   map.hidden=![1,3,4].includes(mode)
   $('seaHUD').hidden=false;$('mask').hidden=n!==4
-  $('reel').hidden=n!==1;$('gauge').hidden=n!==1
+
   $('optics').hidden=n!==4
   document.body.classList.add('atSea')
-  if(n===1)document.body.classList.add('angler')
+
   if(n===4)document.body.classList.add('scopeMode')
   if(n===0)$('seaFade').animate?.([{opacity:1},{opacity:0}],{duration:600})
  }
- function fishing(dt,down,beep){
-  const change=s=>{age=0;phase=s}
-  let msg='Melempar kail…'
-  if(phase==='Casting'&&age>.7)change('Waiting')
-  if(phase==='Waiting'){
-   msg='Tunggu pelampung bergerak'
-   if(age>wait){change('Bite');beep(890)}
-  }
-  if(phase==='Bite'){
-   msg='Ikan menyambar! Tarik sekarang'
-   if(down&&!lastDown)change('Reeling')
-   else if(age>2)change('Lost')
-  }
-  if(phase==='Reeling'){
-   stress+=dt*((down?.45:-.32)+.11*sin(age*4))
-   take=clamp(take+dt*(down&&stress>.22&&stress<.82?.4:-.035),0,1)
-   msg='Tahan dan lepas • jaga di hijau · '+Math.round(take*100)+'%'
-   if(stress>=1||stress<=0||age>25)change('Lost')
-   else if(take>=1){
-    const k=Math.random(),[name,rarity,rate]=k<.65?['Kembung','Biasa',15]:k<.93?['Kakap','Langka',35]:['Tuna','Legendaris',90]
-    const kg=+(Math.random()*2+.35).toFixed(2)
-    fish.push({name,rarity,kg,value:Math.round(rate*kg)});save();beep(1050);change('Caught')
-   }
-  }
-  if(phase==='Caught'){let a=fish.at(-1);msg=a.name+' · '+a.rarity+' · '+a.kg+' kg · '+a.value+' koin'}
-  if(phase==='Lost')msg=stress>=1?'Tali putus':'Ikan lepas'
-  if(['Lost','Caught'].includes(phase)){
-   $('reel').textContent='Lempar lagi'
-   if(down&&!lastDown&&age>.4){change('Casting');wait=2+Math.random()*3;stress=.38;take=0}
-  }else $('reel').textContent='Tarik · E'
-  $('gauge').firstElementChild.style.left=clamp(stress*100,0,99)+'%'
-  lastDown=down
-  return msg
- }
- let lastDown=false
  function incident(s,p,beep){
   const a=s.age
   hidden=false;walking=0
@@ -363,7 +344,10 @@ export function harbor(){
    else if(first)r=orbit
    const deck=new T.Vector3(x,2.56,z).applyEuler(s.tilt);p.set(s.x+deck.x,s.y+deck.y,s.z+deck.z)
    msg=s.moored?'Bersandar · berangkat '+s.seconds+' dtk':'Berlayar · kembali '+s.seconds+' dtk'
-  }else if(mode===2)msg=fishing(dt,held||!!e,beep)
+  }else if(mode===3&&tackle.active){
+   y=wave(x,z,t)+.84;p.set(x,y,z)
+   msg=tackle.tick(dt,held||pulse||!!e,beep,p,r,t,wave);pulse=false
+  }
   else if(mode===5){
    r=clamp(r+d*dt*1.05,-1.26,1.26)
    tilt=clamp(tilt-f*dt*.52,-.35,.45)
@@ -383,7 +367,7 @@ export function harbor(){
    }else air+=dt
    p.set(x,y,z)
    const edge=Math.min(1066-x,x-66,250-Math.abs(z))
-   msg=labels[mode-1]+' · '+Math.round(Math.abs(velocity)*3.6)+' km/j · '+(edge<5?'Batas laut · belok':air>.25?'Melayang '+air.toFixed(1)+' dtk':x<290?'Menuju ombak besar':best?'Rekor udara '+best.toFixed(1)+' dtk':'Ombak tinggi')
+   msg=(mode===3?'Speedboat':labels[mode-1])+' · '+Math.round(Math.abs(velocity)*3.6)+' km/j · '+(edge<5?'Batas laut · belok':air>.25?'Melayang '+air.toFixed(1)+' dtk':x<290?'Menuju ombak besar':best?'Rekor udara '+best.toFixed(1)+' dtk':'Ombak tinggi')
   }
   if([1,3,4].includes(mode)){
    camY+=((p.y)-camY)*(1-Math.exp(-dt*4))
@@ -394,7 +378,7 @@ export function harbor(){
  function camera(p){
   if(!mode)return null
   if(mode===5)return {x:58,y:2,z:-29,angle:PI/2+r,slope:tilt,fov}
-  if(mode===2)return {x:53,y:3.6,z:-16,angle:.70,slope:.27}
+  if(mode===3&&tackle.data)return tackle.camera()
   let a=r
   if(mode===1){
    const s=voyage(t),az=s.r+orbit
@@ -447,16 +431,10 @@ export function harbor(){
   for(let j=0;j<6;j++)add(104,1+j*2,-28,5-j*.37,2,5-j*.37,j%2?white:'#d9493a')
   add(104,12.5,-28,4,1,4,night?'#fff9af':blue)
   if(night)for(let j=1;j<10;j++)add(104+sin(t)*j*2,12.5,-28+cos(t)*j*2,.24,.24,1.98,'#ffe884',t)
-  if(mode===2){
-   let f=phase==='Casting'?clamp(age/.7,0,1):phase==='Reeling'?1-take:1
-   let h=phase==='Bite'?.22*sin(25*t):.07*sin(3*t)
-   add(59.05,1.62,-24,2.5,.064,.064,blue,0,0,.51)
-   for(let j=0;j<=22;j++)add(60.1+6*f*j/22,2.23+(h-2.1)*j/22,-24,.115,.045,.045,white)
-   add(60.1+6*f,.16+h,-24,.24,.31,.24,'#ff4924')
-  }
+
  }
  function actor(add,q,m){
-  if(m===3||m===4){craft(add,m,q.x,q.y,q.z,q.r,t);q.e='sit';q.seat=true}
+  if(m===3||m===4){craft(add,m,q.x,q.y,q.z,q.r,t);q.e='sit';q.seat=true;if(m===3&&tackle.data&&Math.hypot(q.x-x,q.z-z)<.01)q.rod=tackle.data.power}
   if(m===1){
    const event=accident(t)
    if(event&&event.age>=8.6){
@@ -468,8 +446,8 @@ export function harbor(){
   if(m!==5)figure(add,q,t)
  }
  return {get closed(){return accident(t)?.remaining||0},look,toggleView,get hideSelf(){return mode===1&&hidden},deckZoom(v){range=clamp(range+v,2,6)},start,stop,tick,camera,scenery,actor,sell,value,labels,stations,
-  get phase(){return phase},get mode(){return mode},get night(){return night},
+  anchor,drive,get mode(){return mode},get night(){return night},
   get money(){return money},get fish(){return fish},get walk(){return walking},
-  get r(){return mode===1?r+voyage(t).r:mode===2?PI/2:r},
-  hold:v=>held=v,zoom:v=>fov=clamp(fov-v,8,50)}
+  get r(){return mode===1?r+voyage(t).r:r},
+  hold:v=>{held=v;if(v)pulse=true},zoom:v=>fov=clamp(fov-v,8,50)}
 }
