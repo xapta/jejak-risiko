@@ -1,26 +1,12 @@
 import * as T from '../../../three.module.min.js'
 import {traveller,motion} from '../../../cakrawala.js'
 import {MiniGame,button,mesh,box} from '../../core/GameManager.js'
-import {paintball,covers} from './rules.js'
-const ink=[0x10f7ce,0xff526a],gold=0xffc34b,navy=0x10263d,altitude=39
+import {paintball} from './rules.js'
+const ink=[0x10f7ce,0xff526a],gold=0xffc34b,navy=0x10263d,altitude=.17
 const ring=(g,c,x,y,z,r)=>{const o=mesh(g,new T.TorusGeometry(r,.058,6,40),c,x,y,z);o.rotation.x=Math.PI/2;return o}
 function field(game){
  const g=game.root;g.position.y=altitude
- box(g,navy,0,-.3,0,19,.56,17)
- for(let i=0;i<2;i++){
-  const side=i?1:-1
-  box(g,i?0x563148:0x135564,4.5*side,-.05,0,9,.1,16)
-  box(g,ink[i],9.16*side,.15,0,.25,.46,16.6)
-  for(let j=-1;j<=1;j+=2)box(g,ink[i],4.5*side,.15,j*8.15,9,.45,.24)
-  ring(g,ink[i],7*side,.035,0,1.32)
- }
- for(let j=-7;j<=7;j++)box(g,0xbde9e3,0,.012,j,.055,.02,.55)
- for(const [x,z,w,d] of covers){
-  box(g,navy,x,.75,z,w,1.5,d)
-  box(g,ink[+(x>0)],x,1.46,z,w+.02,.12,d+.02)
-  box(g,0x49708a,x,1.56,z,w-.15,.1,d-.15)
-  box(g,0xffcf81,x,.35,z,w+.02,.11,d+.02)
- }
+ for(const side of [-1,1])ring(g,ink[+(side>0)],7*side,.035,0,1.32)
  ring(g,gold,0,.04,0,1.1)
  game.pickup=mesh(g,new T.OctahedronGeometry(.63),gold,0,1,0)
  game.pickup.material.emissive.set(0xae6100)
