@@ -150,3 +150,8 @@ body:has(#shopHUD:not([hidden])) .dock{max-height:44vh}
 #marketHUD button{position:static;flex:1;min-height:44px;border-radius:12px;padding:9px 12px;background:#203d52;color:white;font:700 14px system-ui}
 #marketHUD #marketOK{background:#80edd3;color:#092439;flex:2}
 @media(max-height:540px) and (orientation:landscape){#marketHUD{max-height:85dvh;left:8px;transform:none;width:35vw;padding:10px;font-size:13px}}
+body.fittingVest>:not(#world):not(#vestFilm){visibility:hidden!important;pointer-events:none!important}
+#vestFilm[hidden]{display:none}
+#vestFilm{position:fixed;inset:0;z-index:1000;background:linear-gradient(#061321 0 6%,transparent 6% 90%,#061321 90%);box-shadow:inset 0 0 70px #07182666;pointer-events:auto}
+#vestSkip{position:absolute;top:8%;right:4%;padding:10px 18px;min-height:44px;border-radius:30px;color:white;background:#071b2ec9;border:1px solid #fff8}
+#vestCaption{position:absolute;bottom:5%;left:0;right:0;transform:translateY(50%);text-align:center;color:#ffdf99;font:700 clamp(12px,2.2vh,19px) system-ui;letter-spacing:.08em}
