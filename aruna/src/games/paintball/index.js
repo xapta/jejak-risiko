@@ -17,6 +17,41 @@ function clearance(x,z,dx,dz,max,pad){
  }
  return max
 }
+// Bagian atas lantai kontainer berada di y = -0.28 + 0.82 / 2.
+const deckY=.13-altitude
+const soleMatrix=new T.Matrix4()
+function plantFeet(unit,forward,side,pace,mix){
+ const {body,legs}=unit.rig
+ const standing=1-mix
+ let lowest=Infinity
+ body.updateMatrix()
+ for(const {leg,knee,s} of legs){
+  // Setiap setengah siklus, satu sepatu bertumpu dan yang lain melangkah.
+  const u=(unit.phase/Math.PI+(s<0?1:0))%2
+  const swing=Math.max(0,u-1)
+  const reach=(u<1?.5-u:swing*swing*(3-2*swing)-.5)*pace*unit.step
+  const lift=.19*pace*Math.sin(Math.PI*swing)**2
+  const z=reach*forward,h=.79-.029*pace-.098*reach*reach-lift
+  const x=reach*side
+  const vertical=Math.hypot(h,x)
+  const bend=Math.acos(T.MathUtils.clamp((vertical*vertical+z*z-.385**2-.405**2)/(2*.385*.405),-1,1))
+  const hip=-Math.atan2(z,vertical)-Math.atan2(.405*Math.sin(bend),.385+.405*Math.cos(bend))
+  leg.rotation.order='ZXY'
+  leg.rotation.x=hip*standing+leg.rotation.x*mix
+  leg.rotation.z+=Math.atan2(x,h)*standing
+  knee.rotation.x=bend*standing+knee.rotation.x*mix
+  leg.updateMatrix();knee.updateMatrix()
+  const shoe=knee.children[0]
+  shoe.updateMatrix()
+  soleMatrix.copy(body.matrix).multiply(leg.matrix).multiply(knee.matrix).multiply(shoe.matrix)
+  const e=soleMatrix.elements,v=shoe.geometry.attributes.position.array
+  for(let k=0;k<v.length;k+=3)lowest=Math.min(lowest,e[1]*v[k]+e[5]*v[k+1]+e[9]*v[k+2]+e[13])
+ }
+ // Sesuaikan dengan sol terendah pada pose saat ini, tanpa menggeser titik simulasi.
+ const correction=(.002-lowest)*(1-unit.crawl)
+ body.position.y+=correction
+ return correction
+}
 function field(game){
  const g=game.root;g.position.y=altitude
  for(const side of [-1,1])ring(g,ink[+(side>0)],7*side,.035,0,1.32)
@@ -32,7 +67,7 @@ function field(game){
   box(tool,ink[i],-.17,1.29,1.06,.25,.27,.16)
   mesh(tool,new T.SphereGeometry(.19,10,8),ink[i],-.17,1.5,.55)
   const hp=[-1,0,1].map(j=>box(g,ink[i],0,2.45,0,.37,.15,.24))
-  return {rig,hoop,halo,hp,tool,low:0,crawl:0,phase:0,height:1.25}
+  return {rig,hoop,halo,hp,tool,low:0,crawl:0,phase:0,height:1.25,step:.93,pace:0,forward:1,side:0}
  })
  game.pool=Array.from({length:28},()=>mesh(g,new T.SphereGeometry(.07,8,6),gold,0,0,0))
  game.stains=Array.from({length:32},()=>mesh(g,new T.CircleGeometry(1,9),gold,0,0,0))
@@ -181,17 +216,28 @@ export default class Paint extends MiniGame{
   this.pickup.position.y=1+.23*Math.sin(t*4);this.pickup.rotation.y=t*3
   s.p.forEach((a,j)=>{
    const {rig,hoop,halo,hp,tool}=this.units[j]
-   const blend=rig.root.position.distanceToSquared(new T.Vector3(a.x,0,a.z))>5?1:1-Math.exp(-dt*24)
-   const x=T.MathUtils.lerp(rig.root.position.x,a.x,blend),z=T.MathUtils.lerp(rig.root.position.z,a.z,blend)
-   motion(rig,{x,z,r:a.angle,m:a.dx||a.dz?2:0,scale:1.15},t)
-   for(const {arm,elbow} of rig.arms){arm.rotation.x=-1.1;elbow.rotation.x=-.51}
    const unit=this.units[j],pose=j===i?this.pose:a.pose
+   const prev=rig.root.position
+   const snap=Math.hypot(a.x-prev.x,a.z-prev.z)>2.23
+   const blend=snap?1:1-Math.exp(-dt*24)
+   const x=T.MathUtils.lerp(prev.x,a.x,blend),z=T.MathUtils.lerp(prev.z,a.z,blend)
+   const dx=x-prev.x,dz=z-prev.z,distance=snap?0:Math.hypot(dx,dz)
+   const speed=distance/Math.max(.001,dt),smooth=1-Math.exp(-dt*24)
+   unit.pace+=((Math.min(1,speed/(pose===2?1.55:pose===1?3:3.7)))-unit.pace)*smooth
+   if(distance>.0001){
+    const c=Math.cos(a.angle),f=Math.sin(a.angle)
+    unit.forward+=((dx*f+dz*c)/distance-unit.forward)*smooth
+    unit.side+=((dx*c-dz*f)/distance-unit.side)*smooth
+   }
+   const pace=unit.pace
+   unit.step=pose===2?.65:pose===1?.76:.93
+   unit.phase=(unit.phase+Math.PI*distance/(1.15*unit.step))%(Math.PI*2)
+   motion(rig,{x,z,y:deckY,r:a.angle,m:0,scale:1.15},t)
+   for(const {arm,elbow} of rig.arms){arm.rotation.x=-1.1;elbow.rotation.x=-.51}
    const ease=1-Math.exp(-dt*17)
    unit.low+=((pose===1?1:0)-unit.low)*ease
    unit.crawl+=((pose===2?1:0)-unit.crawl)*ease
    const {low,crawl}=unit,mix=low+crawl
-   const pace=Math.min(1,Math.hypot(a.dx,a.dz))
-   unit.phase+=dt*pace*(pose===2?6:10)
    const stride=Math.sin(unit.phase)*pace
    const {body,head,legs,arms}=rig
    body.rotation.x=body.rotation.x*(1-mix)+.32*low+1.32*crawl
@@ -207,10 +253,11 @@ export default class Paint extends MiniGame{
     arm.rotation.x-=.32*low+crawl*(1.14+s*stride*.43)
     elbow.rotation.x-=crawl*(.55-s*stride*.24)
    }
+   const correction=plantFeet(unit,unit.forward,unit.side,pace,mix)
    unit.height=1.25-.31*low-.81*crawl
-   tool.position.y=-.47*low-1.04*crawl
+   tool.position.y=correction-.47*low-1.04*crawl
    tool.position.z=.12*low+.29*crawl-(now<a.next-210?.16:0)
-   hoop.position.set(x,.06,z);halo.position.set(x,.08,z);hoop.visible=j!==i;halo.visible=j!==i&&now<a.shield
+   hoop.position.set(x,deckY+.01,z);halo.position.set(x,deckY+.015,z);hoop.visible=j!==i;halo.visible=j!==i&&now<a.shield
    halo.material.color.set(now<a.shield?gold:0xffffff)
    hp.forEach((bar,n)=>{bar.visible=j!==i;bar.position.set(x-(n-1)*.32*Math.cos(this.yaw),2.25-.55*low-1.28*crawl,z+(n-1)*.32*Math.sin(this.yaw));bar.rotation.y=this.yaw;bar.scale.set(.72,.66,.32);bar.material.color.set(n<a.hp?ink[j]:navy)})
   })
