@@ -62,7 +62,34 @@ function segment(o,a,b,width){
  o.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize())
 }
 export function rig(scene){
- let root,fish,buoy,rod,line,foam,hook,reel
+ let root,fish,buoy,rod,line,foam,hook,reel,bucket,catchModels
+ function buildBucket(){
+  bucket=new T.Group();scene.add(bucket)
+  const rim=mesh(bucket,new T.TorusGeometry(.39,.026,8,36),0xffe29c)
+  rim.rotation.x=PI/2;rim.position.y=.65
+  const drum=mesh(bucket,new T.CylinderGeometry(.39,.315,.65,32,1,true),0xf38021)
+  drum.position.y=.325
+  mesh(bucket,new T.CylinderGeometry(.364,.364,.04,32),0x127185).position.y=.50
+  mesh(bucket,new T.CylinderGeometry(.348,.345,.075,32),0xffefba).position.y=.27
+  const handle=mesh(bucket,new T.TorusGeometry(.4,.015,6,30,PI),0x99b6c1)
+  handle.position.y=.57;handle.rotation.x=-1.32
+  catchModels=species.map((v,i)=>model(bucket,v,i))
+ }
+ function displayBucket(b){
+  if(!b){if(bucket)bucket.visible=false;return}
+  if(!bucket)buildBucket()
+  bucket.visible=true;bucket.rotation.set(b.pitch,b.r,b.roll,'YXZ')
+  bucket.position.copy(b.pos)
+  catchModels.forEach(({g,tail},i)=>{
+   const j=b.types.indexOf(i)
+   g.visible=j>=0
+   if(j<0)return
+   g.position.set(.23,.61-j*.023,(j-1)*.136)
+   g.scale.setScalar(.39)
+   g.rotation.set(.08,PI/2,.3,'YXZ')
+   tail.rotation.y=.21*sin(b.time*9+i)
+  })
+ }
  function build(){
   root=new T.Group();scene.add(root)
   fish=species.map((s,i)=>model(root,s,i))
@@ -77,7 +104,8 @@ export function rig(scene){
   hook=mesh(root,new T.TorusGeometry(.055,.012,6,16,PI*1.5),0xabbcc4)
   foam=Array.from({length:17},()=>globe(root,0xc4fcff,0,0,0,.045))
  }
- return data=>{
+ return (data,b)=>{
+  displayBucket(b)
   if(!data){if(root)root.visible=false;return}
   if(!root)build()
   root.visible=true
@@ -91,15 +119,22 @@ export function rig(scene){
   const middle=tip.clone().lerp(point,.5);middle.y-=hooked?.045:.27
   const thread=new T.QuadraticBezierCurve3(tip,middle,point)
   line.forEach((o,j)=>segment(o,thread.getPoint(j/18),thread.getPoint((j+1)/18),.008))
-  hook.position.copy(point);hook.visible=hooked
+  hook.position.copy(point);hook.visible=hooked&&phase!=='Caught'
   buoy.position.copy(hooked?thread.getPoint(.67):point);buoy.visible=!raised
   fish.forEach(({g,tail},i)=>{
-   g.visible=hooked&&i===index
+   g.visible=hooked&&i===index&&(phase!=='Caught'||age<1.9)
    if(!g.visible)return
    g.position.copy(point)
    g.scale.setScalar(.61+.33*Math.sqrt(kg))
    const w=phase==='Caught'?.35:1
    g.rotation.set(raised?-1.33+.12*sin(clock*5):-.2-.26*sin(clock*6),r+PI+.41*w*sin(clock*6),.17*sin(clock*4),'YXZ')
+   if(phase==='Caught'&&b){
+    const u=smooth((age-.72)/1.18)
+    g.position.lerp(b.pos.clone().add(V(0,.61,0)),u)
+    g.position.y+=.5*sin(u*PI)
+    g.scale.lerp(V(.39,.39,.39),u)
+    g.rotation.x*=1-u
+   }
    tail.rotation.y=w*.83*sin(clock*18)
   })
   foam.forEach((o,i)=>{
@@ -158,7 +193,7 @@ export function simulator(saveCatch){
    const s=species[index]
    saveCatch({name:s.name,rarity:s.grade,kg,value:Math.round(kg*s.rate)})
    beep(1060);change('Caught')
-  }else if((phase==='Lost'||phase==='Caught')&&age>.55&&tap){
+  }else if((phase==='Lost'||phase==='Caught')&&age>(phase==='Caught'?1.9:.55)&&tap){
    ready();down=true
   }
   const s=species[index],fight=phase==='Reeling',bite=phase==='Bite',win=phase==='Caught'
@@ -183,6 +218,11 @@ export function simulator(saveCatch){
   if(phase==='Casting'){target=point.clone();camera=at(5,point.y+3.6,dist-6)}
   if(phase==='Lift'||win){target=point.clone();target.y-=.55;camera=at(3.55,point.y+.32,3.65)}
   if(phase==='Lost'){target=tip.clone();camera=at(4.8,p.y+3.4,-3)}
+  if(win){
+   const u=smooth((age-.62)/1.45)
+   target.lerp(at(.64,p.y+.44,-1.4),u)
+   camera.lerp(at(2.05,p.y+2.13,-2.9),u)
+  }
   const ease=1-Math.exp(-dt*7)
   eye=eye?eye.lerp(camera,ease):camera;aim=aim?aim.lerp(target,ease):target
   eye.y=Math.max(eye.y,wave(eye.x,eye.z,t)+1.35)
@@ -191,7 +231,7 @@ export function simulator(saveCatch){
   const label={Ready:'Lempar',Casting:'Melempar…',Waiting:'Tunggu',Bite:'Sentak!',Reeling:'Gulung',Lift:'Mengangkat…',Caught:'Pancing lagi',Lost:'Coba lagi'}
   $('reel').textContent=label[phase]+' · E'
   if(fight)return (stress>.75?'Kendurkan':stress<.32?'Gulung sekarang':'Jaga di hijau')+' · '+Math.round(stress*100)+'% · '+((1-progress)*length).toFixed(1)+' m'
-  if(win)return s.name+' · '+s.grade+' · '+kg+' kg · '+Math.round(kg*s.rate)+' koin · Tersimpan'
+  if(win)return s.name+' · '+s.grade+' · '+kg+' kg · '+Math.round(kg*s.rate)+' koin · Masuk ember'
   return {Ready:'Pilih umpan dan jarak lempar',Casting:'Melempar umpan…',Waiting:'Perhatikan pelampung · '+length+' m',Bite:'Ikan menyambar! Sentak sekarang!',Lost:reason,Lift:'Angkat perlahan…'}[phase]
  }
  return {ready,reset,tick,get data(){return data},get active(){return !!phase},
