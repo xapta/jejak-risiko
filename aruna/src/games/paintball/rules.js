@@ -1,5 +1,5 @@
 // Simulasi bersama. Hanya arah dan tombol yang diterima dari klien.
-export const covers=[[-4,0,1.1,3],[4,0,1.1,3],[-5,-5,3,1],[5,5,3,1],[-1,4,2.7,1],[1,-4,2.7,1],[-7,3,1,2],[7,-3,1,2]]
+export const covers=[[-4,0,1.6,4],[4,0,1.6,4],[-5,-5,4,1.6],[5,5,4,1.6],[-1,4,3.5,1.6],[1,-4,3.5,1.6],[-7,3,1.5,2.9],[7,-3,1.5,2.9]]
 const wall=(x,z,r)=>Math.abs(x)>9-r||Math.abs(z)>8-r||covers.some(([a,b,w,h])=>Math.abs(x-a)<w/2+r&&Math.abs(z-b)<h/2+r)
 function spawnPaint(i,t){
  return {x:i?7:-7,z:0,hp:3,ammo:9,reload:0,shield:t+1500,next:0,boost:0,dash:0,dx:0,dz:0,until:0,fire:false,angle:i?-1.57:1.57}
