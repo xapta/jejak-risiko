@@ -1,6 +1,6 @@
 # Paintball dan wahana Jejak Risiko Aruna
 
-Buka [Jejak Risiko](https://jejak-risiko-aruna.vercel.app/) dan pilih salah satu bab. Tekan **Tantangan → Arena Paintball**, lalu **E** atau **Mainkan Paintball**. Anda juga bisa mendekati papan arena di peta.
+Buka [Jejak Risiko](https://jejak-risiko-aruna.vercel.app/) dan pilih **Bab VI · Pelabuhan Niaga**. Ketuk **Paintball · Dermaga Timur** atau berjalan ke gerbang di sisi tenggara pelabuhan dan tekan **E**. Pilih lawan NPC atau duel daring. Delapan kontainer di dermaga menghalangi gerak dan peluru cat.
 
 - **Solo** menghadapi Bima yang membidik, bergerak menyamping, dan mengejar bonus.
 - **Daring** mempertemukan dua profil berbeda di ruang dan bab yang sama. Pilih Daring di pos yang sama dalam 45 detik.
@@ -18,7 +18,7 @@ Buka [Jejak Risiko](https://jejak-risiko-aruna.vercel.app/) dan pilih salah satu
 
 ## Implementasi
 
-[GameManager](src/core/GameManager.js) memuat [arena 3D](src/games/paintball/index.js) sesuai kebutuhan. [Aturan](src/games/paintball/rules.js) dipakai oleh simulator NPC dan Worker. [Pengelola pertandingan](src/network/arena.js) membatasi satu duel per ruang per bab dan memeriksa posisi saat bergabung. Server menerima arah gerak, sudut bidik opsional dan tombol. Server menghitung pergerakan, peluru, tabrakan, pengisian, bonus dan hasil. Pertandingan berakhir jika pemain pergi atau terputus. Deployment web memakai root aruna, npm run build dan direktori dist. Worker memakai binding WORLD dari wrangler.jsonc.
+[GameManager](src/core/GameManager.js) memuat [arena 3D](src/games/paintball/index.js) sesuai kebutuhan. [Aturan](src/games/paintball/rules.js) dipakai oleh simulator NPC dan Worker. [Pengelola pertandingan](src/network/arena.js) membatasi satu duel per ruang di Pelabuhan Niaga dan memeriksa posisi saat bergabung. Server menerima arah gerak, sudut bidik opsional dan tombol. Server menghitung pergerakan, peluru, tabrakan, pengisian, bonus dan hasil. Pertandingan berakhir jika pemain pergi atau terputus. Deployment web memakai root aruna, npm run build dan direktori dist. Worker memakai binding WORLD dari wrangler.jsonc.
 
 ## Wahana Aruna
 
