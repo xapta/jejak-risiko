@@ -31,6 +31,7 @@
 <section id=seatMenu hidden aria-label="Saat duduk"><button id=meal>Makan / Minum</button><button id=rise>Berdiri</button></section>
 <div id=mask hidden></div><div id=seaFade></div>
 <section id=marketHUD hidden aria-label="Kios Pak Bahari"></section>
+<div id=vestFilm hidden><button id=vestSkip>Lewati ›</button><span id=vestCaption></span></div>
 <div id=seaHUD hidden><div id=seaTitle></div><div id=bucketCount hidden style="font-size:13px;color:#ffdf93;margin:5px 0">Ember</div><div id=gauge hidden><i></i></div>
 <div hidden id=gear style="margin:7px 0 12px"><select id=lure aria-label="Umpan" style="background:#124558;color:white;padding:8px;border-radius:8px"><option value="0">Udang · cepat</option><option value="1">Cumi · kakap</option><option value="2">Jig · tuna</option></select> <select id=castLength aria-label="Jarak lempar" style="background:#124558;color:white;padding:8px;border-radius:8px"><option value="6">6 m</option><option value="10">10 m</option><option value="14">14 m</option></select></div>
 <button id=fishBoat hidden>Memancing</button><button id=drive hidden>Kemudi</button>
@@ -610,7 +611,22 @@ function portMenu(){
  grid(port.labels.map((name,i)=>[name,()=>portStart(i)]).filter((_,i)=>i!==1))
  btn('Kembali',closePanel)
 }
+function lifeRental(error=''){
+ const price=port.rentPrice
+ panel('DERMAGA TIMUR　 /　 SEWA ROMPI','Baju pelampung',
+  '<p>Jika speedboat terbalik, rompi membuatmu tetap mengapung sampai tim SAR tiba.</p><article>'+
+  (port.rented?'Sewa masih aktif':price?'Tarif 5 koin pelabuhan':'Sewa pertama gratis · Berikutnya 5 koin')+
+  ' · Saldo '+port.money+' koin</article><p>Berlaku untuk satu perjalanan. Rompi dikembalikan otomatis saat turun di dermaga atau selesai dievakuasi.</p>'+
+  (error?'<p>'+error+'</p>':price>port.money?'<p>Saldo belum cukup. Kamu bisa menjual ikan di kios Pak Bahari.</p>':''))
+ if(price<=port.money)btn(port.rented?'Kenakan lagi dan berangkat':price?'Sewa 5 koin dan berangkat':'Pakai gratis dan berangkat',()=>{
+  if(!port.rent())return lifeRental('Sewa gagal disimpan. Saldo tidak dipotong.')
+  closePanel();p.set(50,0,23.3);port.start(6)
+ },true)
+ btn(port.rented?'Naik speedboat dengan rompi':'Naik tanpa menyewa',()=>portStart(2))
+ btn('Kembali',closePanel)
+}
 function portStart(i){
+ if(i===6)return lifeRental()
  if(i===1)i=2
  if(i===0&&port.closed){
   panel('PELABUHAN NIAGA','Pelayaran dihentikan sementara','<p>Kapal pengganti bersandar dalam '+port.closed+' detik. Aktivitas lain tetap tersedia.</p>')
@@ -970,7 +986,9 @@ function nearbyAction(){
  if(zone===7&&Math.hypot(p.x+14,p.z)<4.2){el.hidden=false;el.textContent=interactLabel()+'Flying fox · Naik ke puncak';el.onclick=startZip;return}
  if(zone===1&&Math.hypot(p.x+12,p.z+31.23)<4.1){el.hidden=false;el.textContent=interactLabel()+'Sekolah Merdeka · Pintu utama';el.onclick=startClass;return}
  if(zone===8&&Math.hypot(p.x,p.z+34)<4.6){el.hidden=false;el.textContent=interactLabel()+'Gokart · 2 km';el.onclick=startKart;return}
- if(zone===5)for(let [i,z] of port.stations.entries())if(i!==1&&Math.hypot(p.x-(i===5?55:56),p.z-z)<2.9){
+ if(zone===5&&Math.hypot(p.x-50,p.z-22.8)<2.85){
+  el.hidden=false;el.textContent=interactLabel()+port.labels[6];el.onclick=()=>portStart(6);return}
+ if(zone===5)for(let [i,z] of port.stations.entries())if(i!==1&&i!==6&&Math.hypot(p.x-(i===5?55:56),p.z-z)<2.9){
  el.hidden=false;el.textContent=interactLabel()+port.labels[i];el.onclick=()=>portStart(i);return}
  let closest=Infinity,choice
  for(let q of seats){
@@ -1312,6 +1330,9 @@ let special=jumpView?jumpView:indoors?shopView(step):zip?glide(step):null
 let clock=window.aruna?.clock
 if(zone===5&&!indoors){
  const seaStatus=port.tick(clock??time,window.aruna?.block?0:dt,p,{f:(keys.w||0)-(keys.s||0)||forward||(held.size?1:0),d:(keys.d||0)-(keys.a||0)||turn,...(port.mode===1?axes():{}),e:keys.e,zoom:(keys.q||0)-(keys.z||0)},beep)
+ if(seaStatus==='vestReady'){
+  portStart(2);$('seaFade').animate?.([{opacity:1},{opacity:0}],{duration:500})
+ }
  if(seaStatus==='rescued'||seaStatus==='boatRescued'){
   quitPort();zoneGather()
   $('seaFade').animate?.([{opacity:1},{opacity:0}],{duration:850})
@@ -1335,7 +1356,7 @@ if(watch&&(watch.x!==p.x||watch.z!==p.z||watch.yaw!==yaw||focus>=0))watch=null
 let angle=yaw+($('card').className==='cinema'&&!$('veil').hidden?.18*sin(time*.32):0)
 let offset=focus<0&&target&&clearPath(p.x+.68*cos(yaw),p.z+.68*sin(yaw))?.68:0
 let portraitFrame=focus<0?null:speakerFrame(innerWidth,innerHeight,$('card').getBoundingClientRect?.()??{left:0,top:innerHeight*.37})
-draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,watch,store:indoors,port:zone===5||zone===7||indoors,seat:special|| (port.mode?port.camera(p):ride?rideCamera():actionCamera()),t:time,actors:window.festival?.active||watch||sceneMode()?[]:window.park?.active||ride||sitting||eating||port.mode?actors.slice(1):actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone===5?port.night:zone<0&&period()===3})
+draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,watch,store:indoors,port:zone===5||zone===7||indoors,seat:special|| (port.mode?port.camera(p):ride?rideCamera():actionCamera()),t:time,actors:window.festival?.active||watch||sceneMode()||port.mode===7?[]:window.park?.active||ride||sitting||eating||port.mode?actors.slice(1):actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone===5?port.night:zone<0&&period()===3})
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></html>
