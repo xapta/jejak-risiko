@@ -35,3 +35,5 @@ body.inPlaza #parkHud,body:has(#veil:not([hidden])) #parkHud,body:has(#sheet:not
 #festival .pbRow .pbFire:active{background:white}
 @media(max-width:560px){.festBottom{padding:8px;font-size:13px}.festHead strong{max-width:68%}#festival .pbRow button{font-size:12px;padding:6px}}
 @media(max-height:510px){.pbPad{width:54px;height:54px}#festival .pbRow .pbFire{min-height:40px}.festBottom:has(.pbRow){background:transparent;border:0;box-shadow:none;width:97vw;bottom:0}.festBottom:has(.pbRow) .festStatus{background:#102737ea;padding:3px;border-radius:10px}.pbRow .pbPad{margin-right:auto}}
+#festival #festPlay.pbTravel{bottom:auto;top:35%;right:12px;left:auto;transform:none;padding:8px 15px;font-size:13px;min-height:40px;background:#102b40ef;border-left:4px solid #ffbb56}
+@media(max-height:500px){#festival #festPlay.pbTravel{top:42%;right:6px;padding:5px 10px;font-size:12px}}
