@@ -21,3 +21,18 @@ body.festivalOn #social *,body.festivalOn #pad *{pointer-events:none!important;v
 @media(max-width:560px){.festBottom{padding:10px 7px;font-size:13px}.festHoles{gap:3px}#festival .festHoles button{font-size:12px;line-height:1.1}.festHead strong{max-width:66%}}
 @media(max-height:490px){.festBottom,.festHead{padding:4px 7px;font-size:12px}.festHead{top:3px}.festBottom{bottom:3px}.festControls{margin-top:3px;gap:3px}#festival button,#festival .festEnergy~button{min-height:34px;padding:5px 10px}}
 body.inPlaza #festPlay,body:has(#veil:not([hidden])) #festPlay,body:has(#sheet:not([hidden])) #festPlay{display:none!important}
+#parkHud{position:fixed;inset:0;pointer-events:none;z-index:22;color:#fff6da;font:600 15px/1.35 system-ui;text-align:center}
+#parkHud [hidden]{display:none!important}
+#parkHud button{pointer-events:auto;touch-action:none;border:1px solid #e9c784;background:#102c41ef;color:#ffdfa0;padding:12px 17px;border-radius:25px;font:700 14px system-ui}
+#parkHud button:hover,#parkHud button:active{color:#123047;background:#ffdd8d}
+#parkHud>button{position:absolute;bottom:34%;left:50%;transform:translateX(-50%);white-space:nowrap}
+#parkHud>div{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(94vw,428px);background:linear-gradient(125deg,#0b2036ed,#13454ced);padding:13px;border:1px solid #ffdfa076;border-radius:24px}
+#parkHud strong{font:22px Georgia,serif}
+#parkHud small{display:block;color:#9dffe4;margin:4px 0 10px}
+#parkHud nav button{width:46%;margin:0 3px 8px;background:#8af1d6;color:#112838}
+body.parkOn>:not(#world):not(#parkHud),body.parkOn #social *,body.parkOn #pad *{visibility:hidden!important;pointer-events:none!important}
+body.inPlaza #parkHud,body:has(#veil:not([hidden])) #parkHud,body:has(#sheet:not([hidden])) #parkHud,body.festivalOn #parkHud{display:none}
+@media(max-height:480px){#parkHud>div{left:8px;transform:none;width:245px;padding:7px}#parkHud button{padding:8px}#parkHud strong{font-size:16px}}
+.festTrack{flex:0 0 94%;position:relative;height:12px;border-radius:10px;background:#527788;margin:6px auto 10px}
+.festTrack i,.festTrack b{position:absolute;transform:translateX(-50%);top:0;height:100%;background:#ffbd50;border-radius:8px;width:13%}
+.festTrack b{height:22px;top:-5px;background:#fff;width:5px;box-shadow:0 1px 6px #163449}
