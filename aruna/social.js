@@ -413,7 +413,7 @@ if(!hub){
  const port=p===my?api.port.mode:p.port
  if(port&&p.zone===5){
  if(p===my&&api.port.hideSelf)continue
- const q=p===my?{...p,x:api.p.x,y:api.p.y,z:api.p.z,r:api.port.r,m:port===1?api.port.walk:0}:{...p}
+ const q=p===my?{...p,x:api.p.x,y:api.p.y,z:api.p.z,r:api.port.r,m:port===1||port===3?api.port.walk:0}:{...p}
  api.port.actor(add,q,port);labels.push([q.x,q.y+2.28,q.z,p.o.name,p]);continue}
  const a=p===my?api.action():p.seat>=0||p.food>=0?p:null
  if(p===my&&a?.seat>=0)continue
