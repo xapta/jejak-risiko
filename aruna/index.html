@@ -31,7 +31,7 @@
 <div id=mask hidden></div><div id=seaFade></div>
 <div id=seaHUD hidden><div id=seaTitle></div><div id=gauge hidden><i></i></div>
 <button id=reel>Tarik · E</button><span id=optics><button id=far>−</button><button id=closer>+</button></span>
-<button id=ashore>Ke dermaga</button></div>
+<button id=deckView hidden>POV mata</button> <button id=ashore>Ke dermaga</button></div>
 <section hidden id=shopHUD><strong>KKMP • Toko Koperasi</strong><button id=browse>Belanja</button> <button id=exitStore>Keluar</button></section>
 <section hidden id=zipHUD><strong id=zipText></strong><button id=zipHit></button> <button id=zipExit>Ke jembatan</button></section>
 <button id=bag hidden>Tas</button><section id=ticket hidden><div hidden id=flight><div id=flightInfo></div><select id=destination aria-label="Terbang menuju peta"></select></div><small>PENUMPANG</small><strong id=rideName></strong><button id=cameraRide></button> <button id=leaveRide>Turun</button></section>
@@ -456,7 +456,7 @@ const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowRight:'d',ArrowLeft:'a'}[e.key]||e
 onkeydown=e=>{if(!$('veil').hidden)return;keys[key(e)]=1
 if(sceneMode()&&e.key==='Escape'){endSpecial();return}
 if(sceneMode()&&key(e)==='e'){if(!e.repeat){if(zip)hitZip();else shopPanel()}return}
-if(key(e)==='r')reset();if(port.mode&&e.key==='Escape')quitPort();else if(key(e)==='e'&&!port.mode){if((zone===5||$('extra').textContent?.includes('KKMP')||$('extra').textContent?.includes('Flying fox'))&&!$('extra').hidden)$('extra').onclick();else greet()};if(key(e)==='m')menu();if(key(e)===' ')e.preventDefault()}
+if(port.mode===1&&key(e)==='c'&&!e.repeat)port.toggleView();if(key(e)==='r'&&!port.mode)reset();if(port.mode&&e.key==='Escape')quitPort();else if(key(e)==='e'&&!port.mode){if((zone===5||$('extra').textContent?.includes('KKMP')||$('extra').textContent?.includes('Flying fox'))&&!$('extra').hidden)$('extra').onclick();else greet()};if(key(e)==='m')menu();if(key(e)===' ')e.preventDefault()}
 const pad=$('stick'),nub=$('nub'),held=new Map()
 let stickId=null,forward=0,turn=0,drag=null
 function centerStick(){
@@ -492,7 +492,7 @@ $('pad').oncontextmenu=e=>e.preventDefault()
 onkeyup=e=>keys[key(e)]=0;onblur=releaseControls
 document.addEventListener('visibilitychange',releaseControls)
 $('world').onpointerdown=e=>{if(window.festival?.active||window.park?.active)return;if(!drag){drag={id:e.pointerId,x:e.clientX,y:e.clientY};$('world').setPointerCapture(e.pointerId)}}
-$('world').onpointermove=e=>{if(drag?.id===e.pointerId){if(sitting){sitting.orbit+=(e.clientX-drag.x)*.009;sitting.pitch=Math.max(-.56,Math.min(.68,sitting.pitch+(e.clientY-drag.y)*.006))}
+$('world').onpointermove=e=>{if(drag?.id===e.pointerId){if(port.mode===1)port.look(e.clientX-drag.x,e.clientY-drag.y);else if(sitting){sitting.orbit+=(e.clientX-drag.x)*.009;sitting.pitch=Math.max(-.56,Math.min(.68,sitting.pitch+(e.clientY-drag.y)*.006))}
 else yaw+=(drag.x-e.clientX)*.005;drag.x=e.clientX;drag.y=e.clientY}}
 $('world').onpointerup=$('world').onpointercancel=$('world').onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
 // Arah pandang kamera terpisah dari arah langkah Ahmad.
@@ -579,7 +579,7 @@ function paintDock(post){
  p.set(post.x-1.7,0,post.z);yaw=pi/2;closePanel();zoneGather()
 }
 function portMenu(){
- panel('BAB VI   /   DERMAGA TIMUR','Pelabuhan Niaga','<p>Laut 2 km² · Kapal pesiar berkeliling selama 4 menit 20 detik. Kemudikan jet ski ke arah laut lepas dan lewati puncak ombak untuk mencetak rekor waktu melayang. Pelampung kuning menandai batas laut. Tekan Esc atau Ke dermaga untuk kembali.</p><article>'+port.fish.length+' ikan · '+port.money+' koin pelabuhan</article>')
+ panel('BAB VI   /   DERMAGA TIMUR','Pelabuhan Niaga','<p>Laut 500.000 m² · Kapal pesiar berkeliling selama 2 menit 10 detik. Gunakan WASD atau stik untuk berjalan di dek. Geser layar untuk melihat sekeliling atau pilih POV mata. Kemudikan jet ski ke arah laut lepas dan lewati puncak ombak untuk mencetak rekor waktu melayang. Pelampung kuning menandai batas laut. Tekan Esc atau Ke dermaga untuk kembali.</p><article>'+port.fish.length+' ikan · '+port.money+' koin pelabuhan</article>')
  if(window.festival?.post)btn('Paintball · Dermaga kontainer',()=>{paintDock(window.festival.post);window.festival.open()},true)
  grid(port.labels.map((name,i)=>[name,()=>portStart(i)]))
  btn('Kembali',closePanel)
@@ -597,7 +597,7 @@ $('ashore').onclick=quitPort
 $('reel').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);port.hold(true)}
 $('reel').onpointerup=$('reel').onpointercancel=$('reel').onlostpointercapture=()=>port.hold(false)
 $('closer').onclick=()=>port.zoom(4);$('far').onclick=()=>port.zoom(-4)
-$('world').onwheel=e=>{if(port.mode===5)port.zoom(-Math.sign(e.deltaY)*3)}
+$('world').onwheel=e=>{if(port.mode===1)port.deckZoom(Math.sign(e.deltaY)*.4);if(port.mode===5)port.zoom(-Math.sign(e.deltaY)*3)}
 import {openDeck,drawRightHand} from './figures.js'
 import {prices,purse,tradeFood} from './rules.js'
 let ride=null,rideView=1,vehicles=[],localFood=purse(),shopId=0
@@ -1197,7 +1197,7 @@ const step=$('veil').hidden&&!window.aruna?.block?dt:0
 let special=indoors?shopView(step):zip?glide(step):null
 let clock=window.aruna?.clock
 if(zone===5&&!indoors){
- port.tick(clock??time,window.aruna?.block?0:dt,p,{f:(keys.w||0)-(keys.s||0)||forward||(held.size?1:0),d:(keys.d||0)-(keys.a||0)||turn,e:keys.e,zoom:(keys.q||0)-(keys.z||0)},beep)
+ port.tick(clock??time,window.aruna?.block?0:dt,p,{f:(keys.w||0)-(keys.s||0)||forward||(held.size?1:0),d:(keys.d||0)-(keys.a||0)||turn,...(port.mode===1?axes():{}),e:keys.e,zoom:(keys.q||0)-(keys.z||0)},beep)
  $('world').style.filter=port.night?'brightness(.71) saturate(.9) hue-rotate(9deg)':''
 }else $('world').style.filter='' 
 if(zone===9){if(clock!=null)for(let a of site.rail)a.clock=0;timetable(site.rail,clock??dt)}
