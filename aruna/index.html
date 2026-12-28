@@ -30,6 +30,7 @@
 <section hidden id=dropHUD><strong id=dropStatus></strong><button hidden id=fireCall>Panggil Damkar · E</button></section>
 <section id=seatMenu hidden aria-label="Saat duduk"><button id=meal>Makan / Minum</button><button id=rise>Berdiri</button></section>
 <div id=mask hidden></div><div id=seaFade></div>
+<section id=marketHUD hidden aria-label="Kios Pak Bahari"></section>
 <div id=seaHUD hidden><div id=seaTitle></div><div id=bucketCount hidden style="font-size:13px;color:#ffdf93;margin:5px 0">Ember</div><div id=gauge hidden><i></i></div>
 <div hidden id=gear style="margin:7px 0 12px"><select id=lure aria-label="Umpan" style="background:#124558;color:white;padding:8px;border-radius:8px"><option value="0">Udang · cepat</option><option value="1">Cumi · kakap</option><option value="2">Jig · tuna</option></select> <select id=castLength aria-label="Jarak lempar" style="background:#124558;color:white;padding:8px;border-radius:8px"><option value="6">6 m</option><option value="10">10 m</option><option value="14">14 m</option></select></div>
 <button id=fishBoat hidden>Memancing</button><button id=drive hidden>Kemudi</button>
@@ -577,7 +578,7 @@ const port=harbor()
 function quitPort(){
  if(!port.mode)return
  const z=port.stations[port.mode-1];port.stop();releaseControls()
- p.set(54,0,z);yaw=pi/2
+ p.set(z===-19?50:54,0,z);yaw=pi/2
 }
 function paintDock(post){
  endSpecial();quitPort();exitRide();stand();eating=null;watch=null;releaseControls()
@@ -596,11 +597,7 @@ function portStart(i){
   btn('Aktivitas pelabuhan',portMenu,true);btn('Kembali',closePanel);return
  }
  stand();eating=null;watch=null;releaseControls();closePanel()
- p.set(56,0,port.stations[i]);yaw=pi/2
- if(i===5){
-  panel('KIOS IKAN & SUVENIR','Pak Bahari','<p>'+(port.fish.length?'Saya tawar '+port.value()+' koin untuk seluruh tangkapanmu. Sepakat?':'Belum ada ikan di darat. Bawa ember dengan speedboat dan pilih Turun di dermaga.')+'</p>'+port.fish.map(a=>'<article>'+a.name+' · '+a.rarity+' · '+a.kg+' kg · '+a.value+' koin</article>').join(''))
-  if(port.fish.length)btn('Jual semua ikan',()=>{let paid=port.sell();panel('TRANSAKSI SELESAI','+'+paid+' koin','<p>Saldo pelabuhan '+port.money+' koin.</p>');btn('Kembali',closePanel)},true)
-  btn('Kembali',closePanel);return}
+ p.set(i===5?50:56,0,port.stations[i]);yaw=pi/2
  port.start(i)
 }
 function leaveBoat(){
