@@ -403,7 +403,7 @@ figure(add,q,t,i===0&&!!R.champ);labels.push([q.x,q.y+2.45,-5,'#'+(i+1)+' '+p.o.
 portals.forEach((x,i)=>labels.push([x,3.45,-11,games[i+1],null,()=>start(i+1)]))
 }}
 for(let p of Object.values(peers)){
-if((p===my?window.park?.active:p.park)||p.zone!==currentZone||hub&&p.play!==my.play||p===my&&skip&&!api.action()&&!api.sceneMode()||!hub&&p!==my&&!(p.ride>=0)&&Math.hypot(p.x-api.p.x,p.z-api.p.z)>35)continue
+if((p===my?window.park?.active:p.park)||p.zone!==currentZone||hub&&p.play!==my.play||p===my&&skip&&!api.action()&&!api.sceneMode()||!hub&&p!==my&&!(p.ride>=0)&&Math.hypot(p.x-api.p.x,p.z-api.p.z)>(p.zone===5&&p.port?165:35))continue
 if(!hub){
  if(specialActor(p,p===my,t))continue
  const id=p===my?api.ride():p.ride,b=api.vehicle(id)
