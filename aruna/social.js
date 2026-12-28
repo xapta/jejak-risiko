@@ -261,7 +261,7 @@ ws.onclose=e=>{disconnect();if(hub)back();toast(e.reason||'Ruang tidak tersambun
 ws.onmessage=e=>{
 let m=JSON.parse(e.data)
 if(m.type==='duo'){
- if(window.festival?.active&&m.stage==='ask'){send({type:'duo',op:'stop',id:m.id});return}
+ if((window.park?.active||window.festival?.active)&&m.stage==='ask'){send({type:'duo',op:'stop',id:m.id});return}
  receivePair(m);return
 }
 if(m.type==='locked'&&duo?.id===m.id&&duo.round===m.round&&duo.stage==='play'){
@@ -285,10 +285,10 @@ if(m.type==='receipt'){
 if(m.type==='state'){
 if(m.now){let diff=m.now-performance.now()-offsetMs;offsetMs+=Math.abs(diff)>500?diff:diff*.05}
 let change=R.g!==m.round.g;R=m.round
-for(let [id,zone,x,y,z,r,speed,score,falls,step,play,end,air,drop,ride=-1,seat=-1,food=-1,depart=0,port=0,scene=0] of m.rows){
+for(let [id,zone,x,y,z,r,speed,score,falls,step,play,end,air,drop,ride=-1,seat=-1,food=-1,depart=0,port=0,scene=0,park=null] of m.rows){
 let p=peers[id];if(!p)continue
 if(change||p.zone!==zone||dist(p,x,z)>5||p.falls!==falls)Object.assign(p,{x,y,z,r})
-Object.assign(p,{zone,ride,seat,food,depart,port,scene,X:x,Y:y,Z:z,R:r,m:speed,score,falls,step,play,end,air,drop})}
+Object.assign(p,{zone,park,ride,seat,food,depart,port,scene,X:x,Y:y,Z:z,R:r,m:speed,score,falls,step,play,end,air,drop})}
 if(change){look=0;tools()}
 if(!rank.hidden&&Date.now()-ts>700){ts=Date.now();board()}
 }}
@@ -325,7 +325,7 @@ btn(dock,'Duo · '+Object.keys(peers).length,people,'duoEntry').title='Daftar pe
 btn(dock,'Skor',()=>{close();logbox.hidden=true;rank.hidden=!rank.hidden;if(!rank.hidden)board()})
 btn(dock,'Emote',gestures)}
 tools()
-setInterval(()=>{if(online&&document.hidden)send({type:'input',scene:api.sceneMode(),port:api.port.mode,ride:api.ride(),seat:api.action()?.seat??-1,dx:0,dz:0,r:my?.r||0,x:api.p.x,z:api.p.z})},10000)
+setInterval(()=>{if(online&&document.hidden)send({type:'input',scene:api.sceneMode(),park:window.park?.packet,port:api.port.mode,ride:api.ride(),seat:api.action()?.seat??-1,dx:0,dz:0,r:my?.r||0,x:api.p.x,z:api.p.z})},10000)
 function hideTags(){for(let tag of tags)tag.hidden=true}
 function label(project,x,y,z,text,p,click){
 let [u,v,d]=project(x,y,z)
@@ -403,7 +403,7 @@ figure(add,q,t,i===0&&!!R.champ);labels.push([q.x,q.y+2.45,-5,'#'+(i+1)+' '+p.o.
 portals.forEach((x,i)=>labels.push([x,3.45,-11,games[i+1],null,()=>start(i+1)]))
 }}
 for(let p of Object.values(peers)){
-if(p.zone!==currentZone||hub&&p.play!==my.play||p===my&&skip&&!api.action()&&!api.sceneMode()||!hub&&p!==my&&!(p.ride>=0)&&Math.hypot(p.x-api.p.x,p.z-api.p.z)>35)continue
+if((p===my?window.park?.active:p.park)||p.zone!==currentZone||hub&&p.play!==my.play||p===my&&skip&&!api.action()&&!api.sceneMode()||!hub&&p!==my&&!(p.ride>=0)&&Math.hypot(p.x-api.p.x,p.z-api.p.z)>35)continue
 if(!hub){
  if(specialActor(p,p===my,t))continue
  const id=p===my?api.ride():p.ride,b=api.vehicle(id)
@@ -450,14 +450,14 @@ if(e.code==='Space'&&!e.repeat)leap()
 if(hub&&['e','m','r'].includes(e.key.toLowerCase())){e.stopImmediatePropagation();if(e.key.toLowerCase()==='m')back();else if(e.key.toLowerCase()==='e')events()}
 },true)
 for(let c of [canvas,$('world')]){
-c.addEventListener('pointerdown',e=>{if(!online||window.festival?.active)return;drag=[e.clientX,e.clientY,look,pitch];c.setPointerCapture(e.pointerId)})
+c.addEventListener('pointerdown',e=>{if(!online||window.festival?.active||window.park?.active)return;drag=[e.clientX,e.clientY,look,pitch];c.setPointerCapture(e.pointerId)})
 c.addEventListener('pointermove',e=>{if(hub&&drag){look=drag[2]+(drag[0]-e.clientX)*.006;pitch=clamp(drag[3]+(e.clientY-drag[1])*.005,.14,1.22)}})
 c.addEventListener('pointerup',e=>{
 if(drag&&Math.hypot(drag[0]-e.clientX,drag[1]-e.clientY)<7){
 let hit=hits.sort((a,b)=>a.d-b.d).find(a=>Math.abs(e.clientX-a.x)<Math.max(15,(a.y-a.top)*.3)&&e.clientY>=a.top&&e.clientY<=a.y)
 if(hit)person(hit.p)}
 drag=null})
-c.addEventListener('wheel',e=>{if(!online||window.festival?.active)return;if(hub)zoom=clamp(zoom+Math.sign(e.deltaY),4,15);else api.zoom=clamp((api.zoom||4.65)+Math.sign(e.deltaY)*.5,2.4,8)})}
+c.addEventListener('wheel',e=>{if(!online||window.festival?.active||window.park?.active)return;if(hub)zoom=clamp(zoom+Math.sign(e.deltaY),4,15);else api.zoom=clamp((api.zoom||4.65)+Math.sign(e.deltaY)*.5,2.4,8)})}
 let lastTick=performance.now(),hudTime=0
 function tick(now){
 let dt=Math.min(.1,(now-lastTick)/1000);lastTick=now
@@ -480,7 +480,7 @@ if(!active||!sheet.hidden||document.activeElement.tagName==='INPUT')f=d=0
 if(!hub){vy-=20*dt;up=Math.max(0,up+vy*dt);if(!up)vy=0}
 if(now-last>60||jump){
 let dx=d*Math.cos(look)+f*Math.sin(look),dz=d*Math.sin(look)-f*Math.cos(look)
-send(hub?{type:'input',scene:api.sceneMode(),dx,dz,r:f||d?Math.atan2(dx,dz):my?.R||0,j:jump,run}:{type:'input',scene:api.sceneMode(),port:api.port.mode,ride:api.ride(),seat:api.action()?.seat??-1,x:api.p.x,y:api.sceneMode()===2||api.port.mode?api.p.y:up,z:api.p.z,r:api.port.mode?api.port.r:api.action()?.r??api.walkingPose().r,m:api.port.mode?Math.abs(api.port.walk):api.walkingPose().m})
+send(hub?{type:'input',scene:api.sceneMode(),dx,dz,r:f||d?Math.atan2(dx,dz):my?.R||0,j:jump,run}:{type:'input',scene:api.sceneMode(),park:window.park?.packet,port:api.port.mode,ride:api.ride(),seat:api.action()?.seat??-1,x:api.p.x,y:api.sceneMode()===2||api.port.mode?api.p.y:up,z:api.p.z,r:api.port.mode?api.port.r:api.action()?.r??api.walkingPose().r,m:api.port.mode?Math.abs(api.port.walk):api.walkingPose().m})
 jump=false;last=now}
 if(hub&&my){
 view??=viewport(canvas);collect(now*.001)
@@ -488,7 +488,9 @@ let g=my.play?R.g:0,high=g===3||g===4
 let project=view(boxes,my.x,1.06+my.y*.55,my.z,look,high?zoom+2:zoom,high?Math.min(1.34,pitch+.47):pitch,!my.play)
 if(project)mark(project)
 if(now-hudTime>140){hudTime=now;hud()}}}
-const apiView={prepare,
+const apiView={prepare,notify:toast,
+ parkPeers(){return online?Object.values(peers).filter(p=>p!==my&&p.zone===currentZone&&p.park).map(p=>[p.id,p]):[]},
+
  get roomName(){return room},
  get arenaReady(){return !!(online&&my&&arenaVersion===1&&!duo&&!hub)},
  arenaSend(m){
