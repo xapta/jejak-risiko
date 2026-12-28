@@ -1,3 +1,4 @@
+import {entrance} from './src/games/school/index.js'
 import {openSea} from './harbor.js'
 import {posts} from './src/core/catalog.js'
 import {covers as dockCovers} from './src/games/paintball/rules.js'
@@ -66,6 +67,7 @@ if(parent){parent.add(o);o.castShadow=o.receiveShadow=true}
 else{let key=shape.id+'-'+m.id;if(!batches.has(key))batches.set(key,[shape,m,[]]);o.updateMatrix();batches.get(key)[2].push(o.matrix)}
 return o}
 const box=(...args)=>piece(cube,...args),orb=(...args)=>piece(ball,...args),tube=(...args)=>piece(can,...args)
+if(site?.i===1)entrance(scene,-12,-31.23,'SEKOLAH MERDEKA')
 if(site?.i===8){
  const poster=document.createElement('canvas');poster.width=1024;poster.height=160
  const pen=poster.getContext('2d');pen.fillStyle='#13253d';pen.fillRect(0,0,1024,160)
