@@ -142,7 +142,7 @@ export class GameManager{
   this.clearMatch()
   this.ui.title.textContent='Dermaga Timur  ·  '+this.post.title
   const online=window.aruna.arenaReady
-  const tip='3 kena = 1 poin. Raih 5 poin atau unggul dalam 90 detik. Rebut kristal emas untuk tembakan tiga arah. WASD/panah untuk bergerak, tahan Spasi untuk bidik otomatis atau klik sasaran. Shift untuk mengelak, R isi ulang.'
+  const tip='3 kena = 1 poin. Raih 5 poin atau unggul dalam 90 detik. Rebut kristal emas untuk tembakan tiga arah. Gerakkan stik atau WASD untuk mencari celah di balik kontainer. Geser layar ke kiri atau kanan untuk membidik manual. Ketuk Kunci lawan atau tekan F untuk kembali otomatis. Tahan Tembak, klik kiri atau Spasi untuk menembak. Shift untuk mengelak, R isi ulang.'
   this.ui.status.textContent=note||tip+' '+(online?'Pos daring • ruang '+window.aruna.roomName:'Untuk bermain daring, masuk ke ruang yang sama dengan teman.')
   const row=this.ui.controls
   row.replaceChildren()
@@ -226,7 +226,7 @@ export class GameManager{
    const [eye,aim]=this.view.map(a=>new T.Vector3(...a).add(this.anchor.position))
    const rot=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(eye,aim,new T.Vector3(0,1,0)))
    camera.position.lerp(eye,this.mix);camera.quaternion.slerp(rot,this.mix)
-   camera.fov+=(46-camera.fov)*this.mix;camera.updateProjectionMatrix();camera.updateMatrixWorld()
+   camera.fov+=((g?.fov??46)-camera.fov)*this.mix;camera.updateProjectionMatrix();camera.updateMatrixWorld()
   }
  }
  clearMatch(){
