@@ -4,7 +4,7 @@ let distress=null,market=null,tackle=null,bucketView=null
 import {figure} from './figures.js'
 const {sin,cos,PI}=Math,clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const labels=['Kapal pesiar','','Speedboat · Memancing','Jet ski','Teropong','Kios Pak Bahari · Timbang ikan']
-const stations=[0,-24,24,28,-29,-19]
+const stations=[0,-24,24,28,18,-19]
 const suit={skin:'#b87948',shirt:'#ee9227',hair:1,face:0,pants:'#173455',shoes:'#273246'}
 const blue='#113a58',white='#fff6de',teal='#18a297',amber='#ffae36'
 import * as T from './three.module.min.js'
@@ -535,7 +535,7 @@ export function harbor(){
  function camera(p){
   if(!mode)return null
   if(mode===6)return market.camera()
-  if(mode===5)return {x:58,y:2,z:-29,angle:PI/2+r,slope:tilt,fov}
+  if(mode===5)return {x:58,y:2,z:stations[4],angle:PI/2+r,slope:tilt,fov}
   if(mode===3&&distress)return fishingRescueCamera(p)
   if(mode===3&&tackle.data)return tackle.camera()
   let a=r
@@ -584,7 +584,7 @@ export function harbor(){
    if(mode!==3+i)craft(add,3+i,65,.78+.08*sin(t*3),24+i*4,0)
   }
   figure(add,{x:57.6,y:.18,z:-19.82,r:-PI/2,o:{...suit,shirt:teal}},t)
-  add(57,1,-29,.19,2,.19,blue);add(57,2,-29,1.2,.4,.42,blue)
+  add(57,1,stations[4],.19,2,.19,blue);add(57,2,stations[4],1.2,.4,.42,blue)
   for(let j=0;j<5;j++){
    const h=fright?sin(PI*fright/5):0,X=56+h*10,Z=-24+j*.56,Y=.12+h*6
    add(X,Y,Z,.52,.23,.21,white)
