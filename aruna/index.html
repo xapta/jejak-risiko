@@ -326,6 +326,26 @@ const locals='Rini Joko Wati Dian Tini Budi Udin Asep Ayu Inah Intan Galih Rudi 
 const actors=Array.from({length:65},(_,j)=>({i:j-1,x:0,z:0,rot:0,stride:0}))
 const actorName=i=>i<12?people[i][0]:locals[i-12],jobTitle=i=>zone===3&&site.carts[i-30]?'Penjual '+site.carts[i-30].name:i<12?people[i][1]:['Pedagang pasar','Staf logistik','Anggota koperasi','Pemilik kios','Pengrajin','Petugas angkut','Pemilik warung','Warga kota'][i%8]
 const focusOn=(i,s)=>{focus=i;voiceEnd=time+Math.min(5,.055*s.length);$('card').classList.add('chat')}
+// Fase langkah mengikuti perpindahan nyata, termasuk di dekat pemain.
+function npcStep(a,x,z,rot,walking){
+ const dt=time-a.lastWalk,dx=x-a.x,dz=z-a.z,d=Math.hypot(dx,dz)
+ const continuous=walking&&a.walkMap===zone&&dt>=0&&dt<.25&&d<.8
+ a.lastWalk=time;a.walkMap=zone
+ if(!continuous){
+  a.phase=0;a.blend=0;a.facing=rot
+ }else if(dt>0){
+  const speed=d/dt
+  a.blend+=(Math.min(1,speed/.85)-a.blend)*(1-Math.exp(-dt*20))
+  a.phase=(a.phase+pi*d/(.47+.29*a.blend))%(2*pi)
+  if(speed>.025){
+   const turn=Math.atan2(dx,dz)-a.facing
+   a.facing+=Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-dt*17))
+  }
+ }
+ const look=Math.atan2(p.x-x,p.z-z)-a.facing
+ a.glance=walking&&Math.hypot(p.x-x,p.z-z)<4?Math.max(-.58,Math.min(.58,Math.atan2(sin(look),cos(look)))):0
+ return {rot:walking?a.facing:rot,stride:cos(a.phase)*a.blend*.75}
+}
 function gather(){
 let min=4.2;near=-1
 for(let o of actors){
@@ -336,7 +356,7 @@ let x=site[0]+(lead?0:(i%2?1:-1)*(i<12?3.68:3.36)),z=site[1]+(lead?0:i<12?(i%6-2
 let dist=Math.hypot(p.x-x,p.z-z)
 if(dist<min||lead&&dist<4.2){near=i;min=lead?0:dist}
 let pose=lead?['sit','read','sell','wave'][(i+ch())%4]:i<12&&i%2?'read':''
-Object.assign(o,{x,z,pin:lead?2:0,pose,rot:pose==='sit'||pose==='sell'?0:dist<5||i<12?Math.atan2(p.x-x,p.z-z):cos(time*.19+i*13)>0?0:pi,stride:i<12||dist<4?0:sin(time*5+i)})}
+Object.assign(o,{x,z,pin:lead?2:0,pose,...npcStep(o,x,z,pose==='sit'||pose==='sell'?0:i<12?Math.atan2(p.x-x,p.z-z):cos(time*.19+i*13)>0?0:pi,i>=12&&!pose)})}
 $('talk').hidden=near<0
 if(near>=0)$('talk').textContent=interactLabel()+'Sapa '+actorName(near)
 }
@@ -1205,7 +1225,14 @@ let z=stop?stop.z:friend?friend.z+.36:24*(Math.floor(i/5)%5-2)+sin(time*.17+i*13
 let cart=zone===3?site.carts[i-30]:null
 if(cart){x=cart.x+cart.nz*2.15+cart.nx*1.2;z=cart.z-cart.nx*2.15+cart.nz*1.2}
 else if(zone===5&&!stop&&!friend&&x>44&&z>36)x=43
-else if(zone===3&&!stop&&!friend&&!clearPath(x,z)){x=12*(i%4)-18;z=8+Math.sin(i+time*.12)*3}
+else if(zone===3&&!stop&&!friend){
+ // Gunakan satu jalur sepanjang patroli, tanpa berpindah tiba-tiba di dekat pagar.
+ if(a.plazaBlocked===undefined){
+  const base=24*(Math.floor(i/5)%5-2)
+  a.plazaBlocked=Array.from({length:37},(_,k)=>base-9+k*.5).some(v=>!clearPath(x,v))
+ }
+ if(a.plazaBlocked){x=12*(i%4)-18;z=8+Math.sin(i+time*.12)*3}
+}
 if(zone===4&&!stop&&!friend)z=24*(Math.floor(i/5)%5-2)+sin(time*.17+i*13)*4
 let dist=Math.hypot(p.x-x,p.z-z),priority=i===who?3:stop?2:cart?1.5:1
 if(dist<4.2&&(priority>rank||priority===rank&&dist<min)){near=i;min=dist;rank=priority}
@@ -1213,7 +1240,7 @@ let pose=stop?.pose||(friend?'chat':''),rot=dist<4?Math.atan2(p.x-x,p.z-z):cos(t
 if(cart){pose='wave';rot=Math.atan2(cart.nx,cart.nz)}
 if(stop)rot=pose==='chat'&&dist>3?stop.side*1.31:['sit','sell'].includes(pose)?0:dist<4?rot:stop.side*.54
 if(friend)rot=-friend.side*1.83
-Object.assign(a,{x,z,pose,rot,stride:pose||dist<4?0:sin(time*5+i),pin:stop?(i===who?2:1):0})}
+Object.assign(a,{x,z,pose,...npcStep(a,x,z,pose?rot:cos(time*.17+i*13)>0?0:pi,!pose&&!stop&&!friend&&!cart),pin:stop?(i===who?2:1):0})}
 $('talk').hidden=!portal&&near<0
 if(portal)$('talk').textContent=interactLabel()+'Ke '+regions[(zone+portal+10)%10][3]
 else if(near>=0)$('talk').textContent=interactLabel()+(near===who?stopName(goal):'Sapa '+actorName(near))
