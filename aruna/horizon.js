@@ -69,7 +69,7 @@ export function landscape(scene,site,city,block,orb,tube){
  let mountains=[],canopy=[],blossom=[],grass=[],shrubs=[],towers=[]
  // Relief en anneaux hors des chemins de jeu.
  for(let k=0;k<76;k++){
-  const a=k*2.39996,r=111+random()*62,x=cos(a)*r,z=sin(a)*r
+  const a=k*2.39996,r=(i===8?305:111)+random()*62,x=cos(a)*r,z=sin(a)*r
   let h=(urban?11:25)+random()*(i===7?56:35)
   if(i===5&&x>42)h*=.3
   mountains.push([x,-4,z,18+random()*23,h,22+random()*16,['#457b86','#538c83','#4f7593','#546d82'][k%4],a,random()*.39-.19])
