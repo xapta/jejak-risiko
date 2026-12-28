@@ -1,10 +1,6 @@
 import * as T from '../../three.module.min.js'
 import {posts} from './catalog.js'
 
-const modules={
- congklak:()=>import('../games/congklak/index.js'),
- tambang:()=>import('../games/tambang/index.js')
-}
 export function mesh(root,geo,color,x,y,z){
  const obj=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.76}))
  obj.position.set(x,y,z);obj.castShadow=obj.receiveShadow=true;root.add(obj);return obj
@@ -25,34 +21,19 @@ function marker(post){
  const ctx=c.getContext('2d')
  ctx.fillStyle='#123443';ctx.fillRect(0,0,768,184)
  ctx.strokeStyle='#ecc78b';ctx.lineWidth=6;ctx.strokeRect(8,8,752,168)
- ctx.textAlign='center';ctx.fillStyle='#85f4d6';ctx.font='bold 30px sans-serif';ctx.fillText('✦   FESTIVAL NUSANTARA   ✦',384,60)
+ ctx.textAlign='center';ctx.fillStyle='#85f4d6';ctx.font='bold 30px sans-serif';ctx.fillText('✦   ARENA   •   1 V 1   ✦',384,60)
  ctx.fillStyle='#fff1bd';ctx.font='bold 73px Georgia';ctx.fillText(post.title,384,141)
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
  const flag=new T.Sprite(new T.SpriteMaterial({map}));flag.scale.set(3.8,.91,1);flag.position.y=2.64;g.add(flag)
- if(post.key==='congklak'){
-  box(g,0x146665,0,.06,0,3.7,.085,1.85)
-  box(g,0xad6432,0,.2,0,3.21,.23,1.15)
-  for(let i=-3;i<=3;i++)for(let j of [-1,1])
-   mesh(g,new T.CylinderGeometry(.145,.14,.042,12),j>0?0x6bf2d5:0xffcc77,i*.37,.326,.26*j)
- }else if(post.key!=='tambang'){
-  const c={duel:0xc95139,beat:0x168a85,aim:0x405ba5,dam:0x984a37,memory:0x793787,balance:0x08694c}[post.family]
-  mesh(g,new T.CylinderGeometry(1.3,1.42,.13,12),c,0,.09,0)
-  mesh(g,new T.CylinderGeometry(.56,.71,.8,10),0x844232,0,.48,0)
-  mesh(g,new T.CylinderGeometry(.75,.66,.13,12),0xffc35c,0,.92,0)
-  const symbol=mesh(g,new T.OctahedronGeometry(.45),c,0,1.52,0)
-  symbol.rotation.z=.3
-  mesh(g,new T.TorusGeometry(.57,.036,5,24),0xfed578,0,1.52,0)
- }else{
-  for(let i of [-1,1]){
-   box(g,0x874c28,i*2,.67,0,.13,1.34,.13)
-   box(g,i<0?0x008d88:0xdf5733,i*2,1.21,0,.46,.32,.12)
-  }
-  box(g,0xe5b779,0,.98,0,4,.084,.084);box(g,0xe44839,0,.81,0,.19,.4,.11)
+ box(g,0x133548,0,.14,0,3.2,.27,2)
+ for(const d of [-1,1]){
+  const c=d<0?0x14e4d2:0xff6062
+  box(g,c,d*1.1,.8,0,.48,1.36,1.55)
+  mesh(g,new T.SphereGeometry(.23,14,10),c,d*.46,.8,0)
  }
+ mesh(g,new T.TorusGeometry(.81,.09,8,40),0xffd075,0,1.04,0)
  return g
 }
-
-// Kelas dasar. satu siklus hidup yang sama untuk CPU, NPC dan jaringan.
 export class MiniGame{
  constructor(engine){this.engine=engine}
  init(manager){
@@ -60,23 +41,13 @@ export class MiniGame{
   this.ui=manager.ui;this.events=new AbortController()
  }
  start(state,seat,players){
-  this.seat=seat;this.players=players;this.state=state;this.botAt=this.manager.now()+950
+  this.seat=seat;this.players=players;this.state=state;
   this.ui.title.textContent=this.manager.post.title+'   ·   '+(this.manager.network?'Daring':'Lawan NPC')
   this.ui.controls.replaceChildren()
  }
  handleInput(data){this.manager.input(data)}
  syncState(state){this.state=state}
- update(delta){
-  if(this.manager.network||this.state.winner!==null)return
-  const now=this.manager.now(),s=this.state
-  this.engine.update(s,now)
-  if(s.winner===null&&now>=this.botAt&&this.botReady(now)){
-   this.engine.input(s,1,this.engine.bot(s,1),now)
-   this.botAt=now+this.botDelay()
-  }
- }
- botReady(){return this.state.turn===1}
- botDelay(){return 1050}
+ update(delta){}
  cleanup(){this.events.abort();dispose(this.root)}
 }
 
@@ -120,9 +91,9 @@ export class GameManager{
  }
  choose(note=''){
   this.clearMatch()
-  this.ui.title.textContent='Festival Nusantara  ·  '+this.post.title
+  this.ui.title.textContent='Arena 3D  ·  '+this.post.title
   const online=window.aruna.arenaReady
-  const tip=({beat:'Satu aksi per ketukan. Ikuti petunjuk dan tekan saat penanda masuk area emas.',duel:'Pilih strategi serentak. Pilihan lawan dibuka setelah keduanya memilih.',memory:'Hafalkan urutan lalu ulangi setelah isyarat selesai.',aim:'Kunci arah lalu tenaga saat penunjuk melintasi sasaran emas.',balance:'Koreksi kemiringan dengan tombol kiri dan kanan. Jaga keseimbangan selama 24 detik.',dam:'Pilih bidak lalu tujuan. Wajib melompati lawan jika tersedia.'})[this.post.family]??(this.post.key==='congklak'?'Pilih satu dari tujuh lubang bawah. Kumpulkan biji terbanyak di lumbung kanan. Biji terakhir di lumbung memberi satu giliran lagi.':'Tekan kiri dan kanan bergantian setiap setengah detik. Tarik pita merah hingga melewati garis emas di sisi Anda.')
+  const tip='3 kena = 1 poin. Raih 5 poin atau unggul dalam 90 detik. Rebut kristal emas untuk tembakan tiga arah. WASD/panah untuk bergerak, tahan Spasi untuk bidik otomatis atau klik sasaran. Shift untuk mengelak, R isi ulang.'
   this.ui.status.textContent=note||tip+' '+(online?'Pos daring • ruang '+window.aruna.roomName:'Untuk bermain daring, masuk ke ruang yang sama dengan teman.')
   const row=this.ui.controls
   row.replaceChildren()
@@ -134,8 +105,7 @@ export class GameManager{
   const token=++this.token
   this.ui.controls.replaceChildren();this.ui.status.textContent='Menyiapkan arena…'
   try{
-   const Plugin=modules[this.post.key]?(await modules[this.post.key]()).default:
-    (await import('../games/nusantara/index.js')).pluginFor(this.post)
+   const Plugin=(await import('../games/paintball/index.js')).default
    if(token!==this.token)return
    this.network=network;this.seq=0;this.offset=0
    this.game=new Plugin();this.game.init(this)
@@ -155,7 +125,7 @@ export class GameManager{
   const game=this.game
   if(!game?.state||game.state.winner!==null)return
   if(this.network)window.aruna.arenaSend({...data,op:'input',id:this.id,seq:++this.seq})
-  else if(game.engine.input(game.state,0,data,this.now()))game.botAt=this.now()+850
+  else game.engine.input(game.state,0,data,this.now())
  }
  syncState(m){
   if(!this.active||!this.network||!this.game){
