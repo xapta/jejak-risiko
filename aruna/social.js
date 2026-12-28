@@ -390,7 +390,7 @@ if(!hub){
  boxes.push(...passengers);labels.push(...passengerTags)
  const a=api.action()
  if(api.sceneMode()&&(!online||!my))specialActor({o:outfit},true,t)
- if(api.port.mode&&(!online||!my))api.port.actor(add,{o:outfit,x:api.p.x,y:api.p.y,z:api.p.z,r:api.port.r,m:api.port.walk},api.port.mode)
+ if(api.port.mode&&!api.port.hideSelf&&(!online||!my))api.port.actor(add,{o:outfit,x:api.p.x,y:api.p.y,z:api.p.z,r:api.port.r,m:api.port.walk},api.port.mode)
  if(a&&a.seat<0&&(!online||!my))actFigure({o:outfit,x:api.p.x,z:api.p.z},a,t)
 }
 if(!online||!my)return
@@ -410,6 +410,7 @@ if(!hub){
  if(b)continue
  const port=p===my?api.port.mode:p.port
  if(port&&p.zone===5){
+ if(p===my&&api.port.hideSelf)continue
  const q=p===my?{...p,x:api.p.x,y:api.p.y,z:api.p.z,r:api.port.r,m:port===1?api.port.walk:0}:{...p}
  api.port.actor(add,q,port);labels.push([q.x,q.y+2.28,q.z,p.o.name,p]);continue}
  const a=p===my?api.action():p.seat>=0||p.food>=0?p:null
