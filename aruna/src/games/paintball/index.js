@@ -34,7 +34,7 @@ function field(game){
   const hp=[-1,0,1].map(j=>box(g,ink[i],0,2.45,0,.37,.15,.24))
   return {rig,hoop,halo,hp,tool}
  })
- game.pool=Array.from({length:28},()=>mesh(g,new T.SphereGeometry(.19,8,6),gold,0,0,0))
+ game.pool=Array.from({length:28},()=>mesh(g,new T.SphereGeometry(.07,8,6),gold,0,0,0))
  game.stains=Array.from({length:32},()=>mesh(g,new T.CircleGeometry(1,9),gold,0,0,0))
  for(const o of game.stains)o.rotation.x=-Math.PI/2
 }
