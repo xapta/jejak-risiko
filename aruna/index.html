@@ -27,6 +27,7 @@
 </div></div>
 <button id=extra hidden></button>
 <canvas id=povHand hidden aria-hidden=true></canvas>
+<section hidden id=dropHUD><strong id=dropStatus></strong><button hidden id=fireCall>Panggil Damkar · E</button></section>
 <section id=seatMenu hidden aria-label="Saat duduk"><button id=meal>Makan / Minum</button><button id=rise>Berdiri</button></section>
 <div id=mask hidden></div><div id=seaFade></div>
 <div id=seaHUD hidden><div id=seaTitle></div><div id=bucketCount hidden style="font-size:13px;color:#ffdf93;margin:5px 0">Ember</div><div id=gauge hidden><i></i></div>
@@ -36,7 +37,7 @@
 <button id=deckView hidden>POV mata</button> <button id=ashore>Ke dermaga</button></div>
 <section hidden id=shopHUD><strong>KKMP • Toko Koperasi</strong><button id=browse>Belanja</button> <button id=exitStore>Keluar</button></section>
 <section hidden id=zipHUD><strong id=zipText></strong><button id=zipHit></button> <button id=zipExit>Ke jembatan</button></section>
-<button id=bag hidden>Tas</button><section id=ticket hidden><div hidden id=flight><div id=flightInfo></div><select id=destination aria-label="Terbang menuju peta"></select></div><small>PENUMPANG</small><strong id=rideName></strong><button id=cameraRide></button> <button id=leaveRide>Turun</button></section>
+<button id=bag hidden>Tas</button><section id=ticket hidden><div hidden id=flight><div id=flightInfo></div><select id=destination aria-label="Terbang menuju peta"></select></div><small>PENUMPANG</small><strong id=rideName></strong><button id=cameraRide></button> <button hidden id=jumpAir>Terjun payung</button> <button id=leaveRide>Turun</button></section>
 <div id=veil hidden><div role=dialog aria-modal=true id=card></div></div>
 <script type=module>
 import {Park,rides as parkList} from './src/core/Park.js'
@@ -456,6 +457,8 @@ document.addEventListener('visibilitychange',save)
 $('map').onclick=$('menu').onclick=menu;$('reset').onclick=reset
 const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowRight:'d',ArrowLeft:'a'}[e.key]||e.key.toLowerCase())
 onkeydown=e=>{if(!$('veil').hidden)return;keys[key(e)]=1
+if(ride?.b.span&&key(e)==='p'&&!e.repeat){jumpAir();return}
+if(drop){if(!e.repeat&&key(e)==='e')drop.call();return}
 if(sceneMode()&&e.key==='Escape'){endSpecial();return}
 if(sceneMode()&&key(e)==='e'){if(!e.repeat){if(zip)hitZip();else shopPanel()}return}
 if(port.mode===1&&key(e)==='c'&&!e.repeat)port.toggleView();if(key(e)==='r'&&!port.mode)reset();if(port.mode&&e.key==='Escape'&&!e.repeat)leaveBoat();else if(key(e)==='e'&&!port.mode){if((zone===5||$('extra').textContent?.includes('KKMP')||$('extra').textContent?.includes('Flying fox'))&&!$('extra').hidden)$('extra').onclick();else greet()};if(key(e)==='m')menu();if(key(e)===' ')e.preventDefault()}
@@ -619,9 +622,31 @@ try{let w=JSON.parse(localStorage.getItem('aruna.food1'));if(w?.bag?.length===20
 let sitting=null,eating=null,seats=[]
 import {goods,stock,checkout} from './rules.js'
 import {gates,cable} from './figures.js'
+import {Drop} from './src/core/Drop.js'
+let drop=null
+function jumpAir(){
+ if(!ride?.b.span||drop)return
+ const b=ride.b
+ p.set(b.x,Math.max(1.6,b.y),b.z)
+ b.cabin=false;b.occupied=false;ride=null
+ $('ticket').hidden=true;releaseControls();watch=null;v=0
+ drop=new Drop(p,site,clearPath);yaw=drop.heading
+}
+function returnToGround(){
+ const d=drop
+ if(!d)return
+ const safe=d.landing||d.findGround(p)
+ d.close();drop=null;releaseControls()
+ if(safe)p.set(safe.x,0,safe.z)
+ else placeStart()
+ zoneGather()
+ if(d.done)window.aruna.notify(d.rescue?'Damkar berhasil mengevakuasi Anda':'Mendarat dengan aman')
+}
+$('jumpAir').onclick=jumpAir
 let indoors=false,zip=null,basket=[],shopDialog=false,shopBusy=false
-const sceneMode=()=>indoors?1:zip?2:0
+const sceneMode=()=>drop?3:indoors?1:zip?2:0
 function endSpecial(){
+ if(drop)return returnToGround()
  if(!sceneMode())return
  const wasShop=indoors
  indoors=false;zip=null;shopDialog=false;shopBusy=false;shopId++
@@ -845,7 +870,7 @@ function vehicleName(b){
  return b.label+(b.span?'':' · '+(vehicles.filter(q=>q.label===b.label).indexOf(b)+1))
 }
 function flightMenu(){
- panel('LINTAS BAB','Terbang keliling Aruna','<p>Setiap 30 detik, kendaraan melanjutkan perjalanan ke peta berikutnya. Pilih tujuan langsung atau turun kapan saja.</p>')
+ panel('LINTAS BAB','Terbang keliling Aruna','<p>Setiap 30 detik, kendaraan melanjutkan perjalanan ke peta berikutnya. Pilih tujuan langsung atau pilih Terjun payung (P). Arahkan ke tempat terbuka dengan tombol arah atau stik.</p>')
  grid(site.skyFleet.map(b=>[b.label,()=>boardRide(b)]))
  btn('Kembali',board)}
 function ridesMenu(){
@@ -858,6 +883,7 @@ function boardRide(b){
  stand();eating=null
  releaseControls();closePanel();watch=null;v=0;rideView=1
  ride={b,id:b.span&&zone!==0?20+site.skyFleet.indexOf(b):vehicles.indexOf(b),until:time+30}
+ $('jumpAir').hidden=!b.span
  $('flight').hidden=!b.span
  if(b.span){b.occupied=true;overTown(site,window.aruna?.clock??time);flightInfo()}
  $('rideName').textContent=vehicleName(b)
@@ -1195,7 +1221,7 @@ window.festival=new GameManager({p,visitDock:paintDock,release:releaseControls,
  free:()=>$('veil').hidden&&!window.park?.active&&!window.aruna?.block&&!window.aruna?.hub&&!sceneMode()&&!ride&&!watch&&!sitting&&!eating&&!port.mode&&zone>=0})
 
 const {social}=await import('./social.js')
-window.aruna=social({p,sceneMode,endSpecial,zip:()=>zip,port,quitPort,action,stand,exitRide,seatAt:id=>seats[id],ride:()=>ride?.id??-1,vehicle:id=>id>=20?site?.skyFleet[id-20]:vehicles[id],yaw:()=>yaw,zone:()=>zone,atlas:()=>$('card').className==='atlas',release:releaseControls,close:closePanel,maps:atlas,free:()=>$('veil').hidden,
+window.aruna=social({p,drop:()=>drop,sceneMode,endSpecial,zip:()=>zip,port,quitPort,action,stand,exitRide,seatAt:id=>seats[id],ride:()=>ride?.id??-1,vehicle:id=>id>=20?site?.skyFleet[id-20]:vehicles[id],yaw:()=>yaw,zone:()=>zone,atlas:()=>$('card').className==='atlas',release:releaseControls,close:closePanel,maps:atlas,free:()=>$('veil').hidden,
 controls:axes,walkingPose})}
 atlas()
 function frame(t){let dt=Math.min(.09,(t-prev)/1000);prev=t;time+=dt
@@ -1208,7 +1234,14 @@ if(sitting){
  if(!sceneMode()&&!ride&&!sitting&&!eating&&!port.mode)movePlayer(dt)
 if(zone<0)tick(dt)}
 const step=$('veil').hidden&&!window.aruna?.block?dt:0
-let special=indoors?shopView(step):zip?glide(step):null
+let jumpView=null
+if(drop){
+ const delta=window.aruna?.block?0:step
+ yaw+=((keys.z||0)-(keys.q||0))*delta*1.9
+ jumpView=drop.update(delta,axes(),yaw)
+ if(drop.done){returnToGround();jumpView=null}
+}
+let special=jumpView?jumpView:indoors?shopView(step):zip?glide(step):null
 let clock=window.aruna?.clock
 if(zone===5&&!indoors){
  const seaStatus=port.tick(clock??time,window.aruna?.block?0:dt,p,{f:(keys.w||0)-(keys.s||0)||forward||(held.size?1:0),d:(keys.d||0)-(keys.a||0)||turn,...(port.mode===1?axes():{}),e:keys.e,zoom:(keys.q||0)-(keys.z||0)},beep)
