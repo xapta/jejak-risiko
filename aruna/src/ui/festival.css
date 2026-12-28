@@ -37,3 +37,31 @@ body.inPlaza #parkHud,body:has(#veil:not([hidden])) #parkHud,body:has(#sheet:not
 @media(max-height:510px){.pbPad{width:54px;height:54px}#festival .pbRow .pbFire{min-height:40px}.festBottom:has(.pbRow){background:transparent;border:0;box-shadow:none;width:97vw;bottom:0}.festBottom:has(.pbRow) .festStatus{background:#102737ea;padding:3px;border-radius:10px}.pbRow .pbPad{margin-right:auto}}
 #festival #festPlay.pbTravel{bottom:auto;top:35%;right:12px;left:auto;transform:none;padding:8px 15px;font-size:13px;min-height:40px;background:#102b40ef;border-left:4px solid #ffbb56}
 @media(max-height:500px){#festival #festPlay.pbTravel{top:42%;right:6px;padding:5px 10px;font-size:12px}}
+
+/* Kamera bahu di Dermaga Timur */
+.pbLive .pbLens{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 51%,#00132345 100%),linear-gradient(#08162455,transparent 23%,transparent 76%,#08162455);z-index:-1}
+#festHUD.pbLive{position:absolute;inset:0;isolation:isolate;text-shadow:0 1px 4px #00101d}
+.pbLive .festHead,.pbLive .festBottom{width:100%;max-width:none;border:0;background:none;box-shadow:none;padding:0 14px;pointer-events:none}
+.pbLive .festHead strong,.pbLive .festStatus,.pbLive .pbLife{color:#fff;font:700 13px/1.4 system-ui;background:#071f30ce;border:1px solid #ffffff32;padding:7px 11px;border-radius:12px;backdrop-filter:blur(5px);white-space:nowrap}
+.pbLive .festHead strong{overflow:hidden;text-overflow:ellipsis;max-width:60vw}
+.pbLive .festBottom{position:static;transform:none}
+.pbLive .festStatus{position:absolute;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.pbLive .pbLife{position:absolute;left:15px;bottom:calc(122px + env(safe-area-inset-bottom));color:#91ffdd}
+#festival .pbLive .pbRow{position:absolute;bottom:max(17px,env(safe-area-inset-bottom));left:0;right:0;padding:0 14px;gap:7px;justify-content:flex-end}
+#festival .pbLive .pbPad{margin-right:auto;pointer-events:auto;background:#102b4566;box-shadow:inset 0 0 18px #0e3449;width:clamp(70px,22vw,96px);height:clamp(70px,22vw,96px)}
+#festival .pbLive .pbRow button,#festival .pbLive .pbLock,#festival .pbLive .festHead button{border-radius:28px;background:#09263bd4;border:1px solid #c6fffca6;color:#fff;min-height:44px;padding:8px 12px;font-size:13px}
+#festival .pbLive .pbLock{position:absolute;bottom:calc(122px + env(safe-area-inset-bottom));right:15px}
+#festival .pbLive .pbRow .pbFire{min-height:74px;width:74px;border-radius:50%;background:#ffd078;color:#132638;box-shadow:0 0 0 4px #ffdd8c4a;padding:0}
+#festival .pbLive .pbRow button:active{background:white;color:#11283c}
+.pbSight{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:25px;height:25px;border:2px solid white;border-radius:50%;filter:drop-shadow(0 1px 2px #061021)}
+.pbSight:after{content:'';position:absolute;inset:8px;background:white;border-radius:50%}
+.blocked .pbSight{border-color:#ffcf74}
+.blocked .pbSight:before{content:'Terhalang';position:absolute;top:30px;left:50%;transform:translateX(-50%);font:700 12px system-ui;color:#ffe6ac;background:#101d2acf;padding:4px 10px;border-radius:12px}
+@media(max-height:510px){
+ .pbLive .festStatus{top:16px}
+ .pbLive .festHead strong{display:none}
+ .pbLive .festHead{justify-content:flex-end}
+ #festival .pbLive .pbPad{width:68px;height:68px}
+ .pbLive .pbLife,#festival .pbLive .pbLock{bottom:100px}
+}
+@media(max-width:355px){#festival .pbLive .pbRow button{padding:5px 7px;font-size:12px}.pbLive .festStatus{font-size:11px}}
