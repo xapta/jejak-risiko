@@ -1,5 +1,5 @@
 import * as T from '../../three.module.min.js'
-import {findPost} from './catalog.js'
+import {posts} from './catalog.js'
 
 const modules={
  congklak:()=>import('../games/congklak/index.js'),
@@ -34,6 +34,14 @@ function marker(post){
   box(g,0xad6432,0,.2,0,3.21,.23,1.15)
   for(let i=-3;i<=3;i++)for(let j of [-1,1])
    mesh(g,new T.CylinderGeometry(.145,.14,.042,12),j>0?0x6bf2d5:0xffcc77,i*.37,.326,.26*j)
+ }else if(post.key!=='tambang'){
+  const c={duel:0xc95139,beat:0x168a85,aim:0x405ba5,dam:0x984a37,memory:0x793787,balance:0x08694c}[post.family]
+  mesh(g,new T.CylinderGeometry(1.3,1.42,.13,12),c,0,.09,0)
+  mesh(g,new T.CylinderGeometry(.56,.71,.8,10),0x844232,0,.48,0)
+  mesh(g,new T.CylinderGeometry(.75,.66,.13,12),0xffc35c,0,.92,0)
+  const symbol=mesh(g,new T.OctahedronGeometry(.45),c,0,1.52,0)
+  symbol.rotation.z=.3
+  mesh(g,new T.TorusGeometry(.57,.036,5,24),0xfed578,0,1.52,0)
  }else{
   for(let i of [-1,1]){
    box(g,0x874c28,i*2,.67,0,.13,1.34,.13)
@@ -94,11 +102,13 @@ export class GameManager{
   },true)
  }
  attach(scene,index){
-  this.cleanup();this.marker=null;this.view=null;this.mix=0;this.last=performance.now();this.post=findPost(index)
-  if(!this.post){this.anchor=null;return}
-  const {x,z}=this.post
-  this.anchor=new T.Group();this.anchor.position.set(x,0,z);scene.add(this.anchor)
-  this.marker=marker(this.post);this.anchor.add(this.marker)
+  this.cleanup();this.marker=null;this.view=null;this.mix=0;this.last=performance.now();this.entries=posts.filter(p=>p.zone===index).map(post=>{
+   const anchor=new T.Group();anchor.position.set(post.x,0,post.z);scene.add(anchor)
+   const sign=marker(post);anchor.add(sign);return {post,anchor,marker:sign}
+  })
+  this.post=null;this.anchor=null;this.ui.prompt.hidden=true
+  if(this.entries.length)Object.assign(this,this.entries[0])
+
  }
  now(){return this.network?performance.now()+this.offset:performance.now()}
  distance(){return Math.hypot(this.api.p.x-this.post.x,this.api.p.z-this.post.z)}
@@ -112,7 +122,7 @@ export class GameManager{
   this.clearMatch()
   this.ui.title.textContent='Festival Nusantara  ·  '+this.post.title
   const online=window.aruna.arenaReady
-  const tip=this.post.key==='congklak'?'Pilih satu dari tujuh lubang bawah. Kumpulkan biji terbanyak di lumbung kanan. Biji terakhir di lumbung memberi satu giliran lagi.':'Tekan kiri dan kanan bergantian setiap setengah detik. Tarik pita merah hingga melewati garis emas di sisi Anda.'
+  const tip=({beat:'Satu aksi per ketukan. Ikuti petunjuk dan tekan saat penanda masuk area emas.',duel:'Pilih strategi serentak. Pilihan lawan dibuka setelah keduanya memilih.',memory:'Hafalkan urutan lalu ulangi setelah isyarat selesai.',aim:'Kunci arah lalu tenaga saat penunjuk melintasi sasaran emas.',balance:'Koreksi kemiringan dengan tombol kiri dan kanan. Jaga keseimbangan selama 24 detik.',dam:'Pilih bidak lalu tujuan. Wajib melompati lawan jika tersedia.'})[this.post.family]??(this.post.key==='congklak'?'Pilih satu dari tujuh lubang bawah. Kumpulkan biji terbanyak di lumbung kanan. Biji terakhir di lumbung memberi satu giliran lagi.':'Tekan kiri dan kanan bergantian setiap setengah detik. Tarik pita merah hingga melewati garis emas di sisi Anda.')
   this.ui.status.textContent=note||tip+' '+(online?'Pos daring • ruang '+window.aruna.roomName:'Untuk bermain daring, masuk ke ruang yang sama dengan teman.')
   const row=this.ui.controls
   row.replaceChildren()
@@ -124,7 +134,8 @@ export class GameManager{
   const token=++this.token
   this.ui.controls.replaceChildren();this.ui.status.textContent='Menyiapkan arena…'
   try{
-   const {default:Plugin}=await modules[this.post.key]()
+   const Plugin=modules[this.post.key]?(await modules[this.post.key]()).default:
+    (await import('../games/nusantara/index.js')).pluginFor(this.post)
    if(token!==this.token)return
    this.network=network;this.seq=0;this.offset=0
    this.game=new Plugin();this.game.init(this)
@@ -168,6 +179,13 @@ export class GameManager{
  update(camera){
   this.camera=camera; if(!this.anchor)return
   const now=performance.now(),dt=Math.min(.1,(now-this.last)/1000);this.last=now
+  if(!this.active&&this.mix<.001){
+   let best=this.distance()
+   for(const rec of this.entries){
+    const d=Math.hypot(this.api.p.x-rec.post.x,this.api.p.z-rec.post.z)
+    if(d<best){Object.assign(this,rec);best=d}
+   }
+  }
   const show=!this.active&&this.api.free()&&this.distance()<4
   this.ui.prompt.hidden=!show
   if(show)this.ui.prompt.textContent='[E] Mainkan '+this.post.title
