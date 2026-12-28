@@ -187,13 +187,13 @@ const seat=a.zone>=0&&a.ride<0&&Number.isInteger(m.seat)&&m.seat>=0&&m.seat<128?
 a.seat=seat
 if(seat>=0&&[...r.users].some(q=>q!==a&&q.zone===a.zone&&q.seat===seat)){a.seat=-1;send(a.s,{type:'busy',seat})}
 a.port=a.zone===5&&Number.isInteger(m.port)&&m.port>0&&m.port<=5?m.port:0
-a.scene=a.ride<0&&!a.port&&a.zone>=0?(m.scene===1?1:m.scene===2&&a.zone===7?2:0):0
+a.scene=a.ride<0&&!a.port&&a.zone>=0?(m.scene===3?3:m.scene===1?1:m.scene===2&&a.zone===7?2:0):0
 const duration=({3:60,7:36,8:180})[a.zone]
 a.park=duration&&!a.scene&&!a.port&&a.ride<0&&a.seat<0&&m.park&&
  number(m.park.start)>=now/1000-duration-2&&number(m.park.start)<=now/1000+2?
  {start:number(m.park.start),offset:clamp(number(m.park.offset),-4,4)}:null
 const sailing=a.port===1||a.port===3||a.port===4
-a.x=clamp(number(m.x),-59,sailing?1066:a.port?120:59);a.z=clamp(number(m.z),sailing?-250:a.port?-62:-59,sailing?250:a.port?62:59);a.y=clamp(number(m.y),sailing?-5:0,a.scene===2?27:sailing?14:a.port?3:2);a.m=clamp(number(m.m),0,2)
+a.x=clamp(number(m.x),a.scene===3?-110:-59,a.scene===3?110:sailing?1066:a.port?120:59);a.z=clamp(number(m.z),a.scene===3?-90:sailing?-250:a.port?-62:-59,a.scene===3?90:sailing?250:a.port?62:59);a.y=clamp(number(m.y),sailing?-5:0,a.scene===3?42:a.scene===2?27:sailing?14:a.port?3:2);a.m=clamp(number(m.m),0,2)
 }else{
 let x=number(m.dx),z=number(m.dz),len=Math.max(1,Math.hypot(x,z))
 a.dx=x/len;a.dz=z/len;a.run=!!m.run;if(m.j)a.j=true
