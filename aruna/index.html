@@ -462,7 +462,7 @@ if(ride?.b.span&&key(e)==='p'&&!e.repeat){jumpAir();return}
 if(drop){if(!e.repeat&&key(e)==='e')drop.call();return}
 if(sceneMode()&&e.key==='Escape'){endSpecial();return}
 if(sceneMode()&&key(e)==='e'){if(!e.repeat){if(zip)hitZip();else shopPanel()}return}
-if(port.mode===1&&key(e)==='c'&&!e.repeat)port.toggleView();if(key(e)==='r'&&!port.mode)reset();if(port.mode&&e.key==='Escape'&&!e.repeat)leaveBoat();else if(key(e)==='e'&&!port.mode){if((zone===5||$('extra').textContent?.includes('KKMP')||$('extra').textContent?.includes('Flying fox')||$('extra').textContent?.includes('Gokart'))&&!$('extra').hidden)$('extra').onclick();else greet()};if(key(e)==='m')menu();if(key(e)===' ')e.preventDefault()}
+if(port.mode===1&&key(e)==='c'&&!e.repeat)port.toggleView();if(key(e)==='r'&&!port.mode)reset();if(port.mode&&e.key==='Escape'&&!e.repeat)leaveBoat();else if(key(e)==='e'&&!port.mode){if((zone===5||$('extra').textContent?.includes('KKMP')||$('extra').textContent?.includes('Flying fox')||$('extra').textContent?.includes('Gokart')||$('extra').textContent?.includes('Sekolah Merdeka'))&&!$('extra').hidden)$('extra').onclick();else greet()};if(key(e)==='m')menu();if(key(e)===' ')e.preventDefault()}
 const pad=$('stick'),nub=$('nub'),held=new Map()
 let stickId=null,forward=0,turn=0,drag=null
 function centerStick(){
@@ -948,6 +948,7 @@ function nearbyAction(){
  if(ride||watch||zone<0||port.mode)return
  if(Math.hypot(p.x-site.kkmp.x,p.z-site.kkmp.front)<4.5){el.hidden=false;el.textContent=interactLabel()+'Masuk toko KKMP';el.onclick=enterShop;return}
  if(zone===7&&Math.hypot(p.x+14,p.z)<4.2){el.hidden=false;el.textContent=interactLabel()+'Flying fox · Naik ke puncak';el.onclick=startZip;return}
+ if(zone===1&&Math.hypot(p.x+12,p.z+31.23)<4.1){el.hidden=false;el.textContent=interactLabel()+'Sekolah Merdeka · Pintu utama';el.onclick=startClass;return}
  if(zone===8&&Math.hypot(p.x,p.z+34)<4.6){el.hidden=false;el.textContent=interactLabel()+'Gokart · 2 km';el.onclick=startKart;return}
  if(zone===5)for(let [i,z] of port.stations.entries())if(i!==1&&Math.hypot(p.x-(i===5?55:56),p.z-z)<2.9){
  el.hidden=false;el.textContent=interactLabel()+port.labels[i];el.onclick=()=>portStart(i);return}
@@ -1046,6 +1047,23 @@ panel('BAB I　 /　 BANDARA ARUNA','Pantau Penerbangan','<p>Pilih wahana untuk 
 grid(site.flights.map(air=>[air.label,()=>{
 releaseControls();closePanel();v=0;watch={air,x:p.x,z:p.z,yaw};zoneGather()}]))
 btn('Kembali ke tantangan',board)}
+let schoolClass=null
+async function startClass(){
+ if(zone!==1||schoolClass)return
+ stand();eating=null;watch=null;releaseControls()
+ panel('BAB II','Sekolah Merdeka','<p>Menyiapkan ruang kuliah…</p>')
+ try{
+  if(!draw?.race)throw Error('WebGL 2')
+  const {classroom}=await import('./src/games/school/index.js')
+  if(zone!==1||$('veil').hidden)return
+  p.set(-12,0,-28.8);yaw=0
+  schoolClass=classroom(()=>{schoolClass=null;releaseControls();closePanel();zoneGather()})
+ }catch(err){
+  console.error(err)
+  panel('BAB II','Kelas belum terbuka','<p>Periksa dukungan WebGL 2 pada perangkat.</p>')
+  btn('Kembali',closePanel)
+ }
+}
 let kartRace=null
 async function startKart(){
  if(zone!==8||kartRace)return
@@ -1066,6 +1084,11 @@ function board(){
 stand();eating=null
 let [roman,page,title,district]=regions[zone]
 panel('BAB '+roman+'　 /　 '+district+'　 /　 HLM. '+page,title,'<p>Enam diskusi dari Buku Ajar, satu praktik dan satu uji kasus. Jawab kedua pertanyaan dengan benar untuk menuntaskan setiap diskusi.</p><small>'+score(zone)+'/8 SELESAI　·　PILIH UNTUK LANGSUNG KE LOKASI</small>')
+if(zone===1){
+ let done=false
+ try{done=localStorage.getItem('aruna.school.v1')==='done'}catch{}
+ btn((done?'✓ Ulangi':'Masuk sekolah')+' · Kuliah dan presentasi risiko',startClass,true)
+}
 if(zone===8)btn('Balapan Gokart 3D · Sakura Kart GP · 2 km',startKart,true)
 const attraction=parkList[zone]
 if(attraction&&window.park?.info)btn('Naik '+attraction.name+' · '+attraction.detail,()=>{
@@ -1241,6 +1264,7 @@ controls:axes,walkingPose})}
 atlas()
 function frame(t){let dt=Math.min(.09,(t-prev)/1000);prev=t;time+=dt
 window.aruna?.tick(t)
+if(schoolClass){draw.race(schoolClass,dt);return requestAnimationFrame(frame)}
 if(kartRace){draw.race(kartRace,dt);return requestAnimationFrame(frame)}
 if(window.aruna?.hub||!draw||$("card").className==="atlas")return requestAnimationFrame(frame)
 if($('veil').hidden&&!window.aruna?.block&&!window.festival?.active&&!window.park?.active){
