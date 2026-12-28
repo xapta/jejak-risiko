@@ -132,6 +132,30 @@ export function footwork(r,phase,blend,run){
   knee.rotation.x=angle
  }
 }
+// Jejak kaki warga dan pekerja. Satu telapak menopang tubuh selama kaki lain berayun.
+const soleTransform=new T.Matrix4()
+export function npcFeet(r,phase,blend){
+ const {body,legs}=r
+ body.position.y=0
+ body.rotation.x=.055*blend
+ body.rotation.y=.047*Math.sin(phase)*blend
+ body.updateMatrix()
+ let floor=Infinity
+ for(const {leg,knee,s} of legs){
+  const u=(phase/PI+(s<0?1:0))%2,t=Math.max(0,u-1)
+  const reach=blend*(.47+.29*blend)*(u<1?.5-u:t*t*(3-2*t)-.5)
+  const h=.789-blend*(.036+.13*sin(PI*t)**2)-.17*reach*reach
+  const bend=Math.acos(Math.max(-1,Math.min(1,(reach*reach+h*h-.385**2-.405**2)/(2*.385*.405))))
+  leg.rotation.x=-Math.atan2(reach,h)-Math.atan2(.405*sin(bend),.385+.405*cos(bend))-body.rotation.x
+  knee.rotation.x=bend
+  const shoe=knee.children[0]
+  leg.updateMatrix();knee.updateMatrix();shoe.updateMatrix()
+  soleTransform.copy(body.matrix).multiply(leg.matrix).multiply(knee.matrix).multiply(shoe.matrix)
+  const e=soleTransform.elements,v=shoe.geometry.attributes.position.array
+  for(let j=0;j<v.length;j+=3)floor=Math.min(floor,e[1]*v[j]+e[5]*v[j+1]+e[9]*v[j+2]+e[13])
+ }
+ body.position.y=.002-floor
+}
 export function motion(r,p,t){
  const {root,body,head,arms,legs,cape,mouth,shadow,o}=r
  if(p.duet)t=p.beat
@@ -182,7 +206,8 @@ export function motion(r,p,t){
   body.rotation.z=.13*sin(t*6);head.rotation.y=-.29*sin(t*6)
   for(const {s,leg,knee} of legs){leg.rotation.x=-.56*Math.max(0,s*sin(t*6));knee.rotation.x=-leg.rotation.x*1.8}
  }else body.rotation.z=0
- if(!sit&&!air&&!dance)footwork(r,phase,blend,p.m===2)
+ if(p.dockWalker)npcFeet(r,phase,blend)
+ else if(!sit&&!air&&!dance)footwork(r,phase,blend,p.m===2)
 }
 const crowds=new WeakMap()
 export function cast(scene,entries){
