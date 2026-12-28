@@ -1013,7 +1013,7 @@ if(attraction&&window.park?.info)btn('Naik '+attraction.name+' · '+attraction.d
  p.set(attraction.x,0,attraction.z+2.3);yaw=0;closePanel();zoneGather();window.park.start()
 },true)
 for(const {post} of window.festival?.entries||[])
-if(post&&post.zone===zone)btn('Festival Nusantara · '+post.title+' →',()=>{
+if(post&&post.zone===zone)btn('Arena '+post.title+' →',()=>{
  endSpecial();quitPort();exitRide();stand();eating=null;watch=null;releaseControls()
  p.set(post.x,0,post.z+2.6);yaw=0;closePanel();zoneGather()
 },true)
