@@ -10,9 +10,9 @@ Buka **Tantangan** di bab terkait dan pilih **Naik**, atau dekati papan wahana d
 |---|---|---|
 | IV · Alun-Alun Aruna | Bianglala 30 m | Satu putaran dalam 60 detik. Kabin tetap tegak saat roda berputar. |
 | VIII · Lembah Aruna | Paralayang | Terbang selama 36 detik. Tahan A/D, tombol panah atau tombol layar untuk melewati enam cincin. |
-| IX · Taman Sakura | Roller coaster 5 km | Kelilingi taman selama 180 detik. Lihat jarak tempuh dari kursi atau ikuti tiga gerbong dari luar. |
+| IX · Taman Sakura | Roller coaster 2 km | Dalam 78 detik, tekan spasi atau ketuk tombol saat berubah emas. Sepuluh gerbang memberi 50 atau 100 poin sesuai ketepatan dan bonus 10 poin per keberhasilan beruntun setelah yang pertama. Skor lokal direset setiap perjalanan. |
 
-[Park.js](src/core/Park.js) mengatur posisi penumpang, kendali, dan kamera. [track.js](src/core/track.js) menjumlahkan panjang 5.000 segmen tiga dimensi lalu menormalkan lintasan tertutup menjadi 5.000 unit dengan skala satu meter per unit. Pemain lain di bab dan ruang yang sama menerima waktu mulai serta simpangan kemudi. Klien menghitung ulang posisi dari lintasan bersama.
+[Park.js](src/core/Park.js) mengatur posisi penumpang, kendali, dan kamera. [track.js](src/core/track.js) menjumlahkan panjang 3.000 segmen tiga dimensi lalu menormalkan lintasan tertutup menjadi 2.000 unit dengan skala satu meter per unit. Pemain lain di bab dan ruang yang sama menerima waktu mulai serta simpangan kemudi. Klien menghitung ulang posisi dari lintasan bersama.
 
 ## Masuk ke arena
 
