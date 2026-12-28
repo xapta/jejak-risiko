@@ -579,7 +579,7 @@ function paintDock(post){
  p.set(post.x-1.7,0,post.z);yaw=pi/2;closePanel();zoneGather()
 }
 function portMenu(){
- panel('BAB VI   /   DERMAGA TIMUR','Pelabuhan Niaga','<p>Gunakan arah untuk berjalan di dek, mengemudi, atau mengarahkan teropong. Tekan Esc atau Ke dermaga untuk kembali.</p><article>'+port.fish.length+' ikan · '+port.money+' koin pelabuhan</article>')
+ panel('BAB VI   /   DERMAGA TIMUR','Pelabuhan Niaga','<p>Laut 2 km² · Kapal pesiar berkeliling selama 4 menit 20 detik. Kemudikan jet ski ke arah laut lepas dan lewati puncak ombak untuk mencetak rekor waktu melayang. Pelampung kuning menandai batas laut. Tekan Esc atau Ke dermaga untuk kembali.</p><article>'+port.fish.length+' ikan · '+port.money+' koin pelabuhan</article>')
  if(window.festival?.post)btn('Paintball · Dermaga kontainer',()=>{paintDock(window.festival.post);window.festival.open()},true)
  grid(port.labels.map((name,i)=>[name,()=>portStart(i)]))
  btn('Kembali',closePanel)
