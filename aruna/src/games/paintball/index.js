@@ -32,7 +32,7 @@ function field(game){
   box(tool,ink[i],-.17,1.29,1.06,.25,.27,.16)
   mesh(tool,new T.SphereGeometry(.19,10,8),ink[i],-.17,1.5,.55)
   const hp=[-1,0,1].map(j=>box(g,ink[i],0,2.45,0,.37,.15,.24))
-  return {rig,hoop,halo,hp,tool}
+  return {rig,hoop,halo,hp,tool,low:0,crawl:0,phase:0,height:1.25}
  })
  game.pool=Array.from({length:28},()=>mesh(g,new T.SphereGeometry(.07,8,6),gold,0,0,0))
  game.stains=Array.from({length:32},()=>mesh(g,new T.CircleGeometry(1,9),gold,0,0,0))
@@ -72,6 +72,13 @@ export default class Paint extends MiniGame{
   overlay.className='pbLens'
   overlay.innerHTML='<div class="pbSight"></div><div class="pbLife"></div>'
   this.ui.hud.append(overlay)
+  this.pose=0
+  const poses=document.createElement('div');poses.className='pbPoses';overlay.append(poses)
+  this.stances=['Jongkok','Merangkak'].map((text,j)=>{
+   const b=button(poses,text,()=>this.stance(j+1))
+   b.setAttribute('aria-pressed','false');b.title=text+' · '+(j?'Z':'C')+' · Tekan lagi untuk berdiri'
+   return b
+  })
   this.lock=button(overlay,'Bidik otomatis',()=>this.toggleAim())
   this.lock.className='pbLock'
   this.ui.title.textContent=(i?'Merah':'Toska')+'  /  '+players[1-i].o.name
@@ -91,6 +98,14 @@ export default class Paint extends MiniGame{
   },{signal})
   window.addEventListener('blur',()=>{this.click=false;this.pointer=null},{signal})
  }
+ stance(id){
+  this.pose=this.pose===id?0:id
+  this.dash=false
+  this.stances.forEach((b,i)=>{
+   b.setAttribute('aria-pressed',String(this.pose===i+1))
+   b.textContent=this.pose===i+1?'Berdiri':i?'Merangkak':'Jongkok'
+  })
+ }
  toggleAim(){
   this.manual=!this.manual
   this.lock.textContent=this.manual?'Manual · Kunci lawan':'Bidik otomatis'
@@ -102,7 +117,8 @@ export default class Paint extends MiniGame{
  key(k){
   this.keys.add(k)
   if(k==='f')this.toggleAim()
-  if(k==='shift')this.dash=true
+  if(k==='c'||k==='z')this.stance(k==='c'?1:2)
+  if(k==='shift'&&!this.pose)this.dash=true
   if(k==='r')this.reload=true
   if(k===' ')this.pulse=true
  }
@@ -122,8 +138,10 @@ export default class Paint extends MiniGame{
   this.overlay.classList.toggle('blocked',!this.manual&&reach<dist-.1)
   const bounce=this.reduced?0:this.kick*.045
   this.fov=(aspect<.85?69:56)-this.zoom*6+(this.reduced?0:this.kick*1.4)
-  return [[p.x+dx*f,altitude+1.58+.68*f+bounce,p.z+dz*f],
-   [p.x+fx*reach,altitude+1.25,p.z+fz*reach]]
+  const y=self.height,other=this.units[1-this.seat].height
+  const aimY=y+(other-y)*Math.min(1,reach/dist)
+  return [[p.x+dx*f,altitude+y+.33+.68*f+bounce,p.z+dz*f],
+   [p.x+fx*reach,altitude+aimY,p.z+fz*reach]]
  }
  control(now,p){
   const pressed=(a,b)=>+(this.keys.has(a)||this.keys.has(b))
@@ -132,7 +150,7 @@ export default class Paint extends MiniGame{
   const fx=Math.sin(this.yaw),fz=Math.cos(this.yaw)
   const dx=forward*fx-right*fz,dz=forward*fz+right*fx
   const angle=this.manual?Math.atan2(fx,fz):null
-  this.handleInput({dx,dz,angle,fire:!!(this.trigger||this.pulse||this.click||this.keys.has(' ')),dash:this.dash,reload:this.reload})
+  this.handleInput({dx,dz,angle,pose:this.pose,fire:!!(this.trigger||this.pulse||this.click||this.keys.has(' ')),dash:this.dash,reload:this.reload})
   this.dash=this.reload=this.pulse=false
   this.last=now
  }
@@ -167,14 +185,38 @@ export default class Paint extends MiniGame{
    const x=T.MathUtils.lerp(rig.root.position.x,a.x,blend),z=T.MathUtils.lerp(rig.root.position.z,a.z,blend)
    motion(rig,{x,z,r:a.angle,m:a.dx||a.dz?2:0,scale:1.15},t)
    for(const {arm,elbow} of rig.arms){arm.rotation.x=-1.1;elbow.rotation.x=-.51}
-   tool.position.z=now<a.next-210?-.16:0
+   const unit=this.units[j],pose=j===i?this.pose:a.pose
+   const ease=1-Math.exp(-dt*17)
+   unit.low+=((pose===1?1:0)-unit.low)*ease
+   unit.crawl+=((pose===2?1:0)-unit.crawl)*ease
+   const {low,crawl}=unit,mix=low+crawl
+   const pace=Math.min(1,Math.hypot(a.dx,a.dz))
+   unit.phase+=dt*pace*(pose===2?6:10)
+   const stride=Math.sin(unit.phase)*pace
+   const {body,head,legs,arms}=rig
+   body.rotation.x=body.rotation.x*(1-mix)+.32*low+1.32*crawl
+   body.position.y=body.position.y*(1-mix)+.53*low+.27*crawl-.87*mix*Math.cos(body.rotation.x)+.026*mix*Math.abs(stride)
+   body.position.z=-.87*Math.sin(body.rotation.x)-.16*low-.34*crawl
+   head.rotation.x-=.22*low+1.04*crawl
+   for(const {leg,knee,s} of legs){
+    leg.rotation.x=leg.rotation.x*(1-mix)+low*(-1.57+s*stride*.27)+crawl*(.08-s*stride*.16)
+    knee.rotation.x=knee.rotation.x*(1-mix)+low*(1.77-s*stride*.28)+crawl*(.32+Math.max(0,s*stride)*.32)
+    leg.rotation.z=s*(.13*low+.16*crawl)
+   }
+   for(const {arm,elbow,s} of arms){
+    arm.rotation.x-=.32*low+crawl*(1.14+s*stride*.43)
+    elbow.rotation.x-=crawl*(.55-s*stride*.24)
+   }
+   unit.height=1.25-.31*low-.81*crawl
+   tool.position.y=-.47*low-1.04*crawl
+   tool.position.z=.12*low+.29*crawl-(now<a.next-210?.16:0)
    hoop.position.set(x,.06,z);halo.position.set(x,.08,z);hoop.visible=j!==i;halo.visible=j!==i&&now<a.shield
    halo.material.color.set(now<a.shield?gold:0xffffff)
-   hp.forEach((bar,n)=>{bar.visible=j!==i;bar.position.set(x-(n-1)*.32*Math.cos(this.yaw),2.25,z+(n-1)*.32*Math.sin(this.yaw));bar.rotation.y=this.yaw;bar.scale.set(.72,.66,.32);bar.material.color.set(n<a.hp?ink[j]:navy)})
+   hp.forEach((bar,n)=>{bar.visible=j!==i;bar.position.set(x-(n-1)*.32*Math.cos(this.yaw),2.25-.55*low-1.28*crawl,z+(n-1)*.32*Math.sin(this.yaw));bar.rotation.y=this.yaw;bar.scale.set(.72,.66,.32);bar.material.color.set(n<a.hp?ink[j]:navy)})
   })
   this.pool.forEach((o,j)=>{
    const b=s.balls[j];o.visible=!!b;if(!b)return
-   o.position.set(b.x,1.25,b.z);o.material.color.set(ink[b.i]);o.material.emissive.set(ink[b.i])
+   o.position.set(b.x,b.y??1.25,b.z);o.material.color.set(ink[b.i]);o.material.emissive.set(ink[b.i])
   })
   this.stains.forEach((o,j)=>{
    const a=s.marks[j];o.visible=!!a;if(!a)return
@@ -183,10 +225,10 @@ export default class Paint extends MiniGame{
    o.scale.setScalar((a.hit?.66:.34)*(1+pop));o.material.color.set(ink[a.i])
   })
   const status=s.winner!==null?(s.winner<0?'Seri':s.winner===i?'Anda menang!':'Lawan menang')+' · '+s.score[i]+' – '+s.score[1-i]:
-   now<s.at?'Bersiap · '+Math.ceil((s.at-now)/1000)+' · Geser untuk membidik':
+   now<s.at?'Bersiap · '+Math.ceil((s.at-now)/1000)+' · C jongkok / Z merangkak':
    'Anda '+s.score[i]+' – '+s.score[1-i]+' lawan  •  '+Math.ceil(Math.max(0,s.end-now)/1000)+' dtk  •  '+(p.boost>now?'3 arah '+Math.ceil((p.boost-now)/1000)+' dtk':p.shield>now?'Perisai':this.pickup.visible?'Rebut emas!':'Cat '+p.ammo+'/9')
   if(this.ui.status.textContent!==status)this.ui.status.textContent=status
-  this.dodge.disabled=p.dash>now
+  this.dodge.disabled=!!this.pose||p.dash>now
   this.clip.textContent=p.reload?'Mengisi…':'Isi · '+p.ammo
   if(s.winner!==null)this.clearLens()
  }
