@@ -119,7 +119,7 @@ export class GameManager{
  attach(scene,index){
   this.cleanup();this.marker=null;this.view=null;this.mix=0;this.last=performance.now();this.entries=posts.filter(p=>p.zone===index).map(post=>{
    const anchor=new T.Group();anchor.position.set(post.cx,0,post.cz);scene.add(anchor);cargoYard(anchor)
-   const sign=marker(post);sign.position.x=post.x-post.cx;anchor.add(sign);return {post,anchor,marker:sign}
+   const sign=marker(post);sign.position.set(post.x-post.cx,0,post.z-post.cz);anchor.add(sign);return {post,anchor,marker:sign}
   })
   this.post=null;this.anchor=null;this.ui.prompt.hidden=true
   if(this.entries.length)Object.assign(this,this.entries[0])
