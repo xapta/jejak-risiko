@@ -1,4 +1,5 @@
 import * as T from '../../three.module.min.js'
+import {covers} from '../games/paintball/rules.js'
 import {posts} from './catalog.js'
 
 export function mesh(root,geo,color,x,y,z){
@@ -15,6 +16,49 @@ function dispose(group){
  group.traverse(o=>{for(const item of [o.geometry,o.material?.map,o.material,o.isInstancedMesh?o:null])
   if(item&&!used.has(item)){used.add(item);item.dispose()}})
 }
+// Gunakan tapak yang sama dengan simulasi di server. Semua rusuk digambar dalam satu panggilan.
+function cargoYard(parent){
+ const bars=[],temp=new T.Object3D()
+ function part(x,y,z,w,h,d,c){
+  temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.updateMatrix()
+  bars.push([temp.matrix.clone(),c])
+ }
+ const steel=0x273b50,cream=0xffdc8a
+ part(0,-.28,0,19,.82,17,0x636d74)
+ for(const s of [-1,1]){
+  part(0,.14,8.18*s,18.6,.02,.12,cream)
+  part(9.15*s,.14,0,.12,.02,16,cream)
+  for(let j=-8;j<=8;j+=2){
+   part(j,.145,s*7.93,1,.025,.17,0x17273a)
+   part(j+1,.145,s*7.93,1,.025,.17,0xffb71e)
+  }
+ }
+ for(let j=-7;j<=7;j++)part(0,.145,j,.055,.02,.55,0xfff1ba)
+ covers.forEach(([x,z,w,d],i)=>{
+  const along=w>d,L=Math.max(w,d),W=Math.min(w,d),H=1.94
+  const color=[0xc64b2a,0x187fa1,0x218d89,0xde9228,0x3461ad,0xb84136,0xd49328,0x22776b][i]
+  const add=(a,y,b,l,h,breadth,c)=>along?part(x+a,y+.14,z+b,l,h,breadth,c):part(x+b,y+.14,z+a,breadth,h,l,c)
+  add(0,H/2,0,L-.08,H,W-.08,color)
+  for(let a=-L/2+.14;a<L/2-.06;a+=.22){
+   for(const s of [-1,1])add(a,H/2,s*(W/2-.036),.075,H-.13,.068,color)
+   add(a,H,0,.084,.04,W-.14,color)
+  }
+  for(const s of [-1,1]){
+   for(const y of [.06,H-.06])add(0,y,s*(W/2-.04),L,.105,.08,steel)
+   add(s*(L/2-.035),H/2,0,.07,H,.036,steel)
+   for(const side of [-1,1]){
+    add(s*(L/2-.046),H/2,side*(W/2-.048),.09,H,.09,steel)
+    add(s*(L/2-.022),H/2,side*W*.26,.045,H-.15,.046,0xe2e5ce)
+    add(s*(L/2-.05),H,side*(W/2-.07),.12,.08,.13,cream)
+   }
+   add(-L*.29,1.51,s*W/2,.64,.24,.02,0xfff1ca)
+   for(let j=0;j<4;j++)add(-L*.29-.21+j*.13,1.51,s*(W/2+.015),.066,.13,.02,steel)
+  }
+ })
+ const batch=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.73}),bars.length)
+ bars.forEach(([m,c],i)=>{batch.setMatrixAt(i,m);batch.setColorAt(i,new T.Color(c))})
+ batch.castShadow=batch.receiveShadow=true;parent.add(batch)
+}
 function marker(post){
  const g=new T.Group()
  const c=document.createElement('canvas');c.width=768;c.height=184
@@ -25,7 +69,7 @@ function marker(post){
  ctx.fillStyle='#fff1bd';ctx.font='bold 73px Georgia';ctx.fillText(post.title,384,141)
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
  const flag=new T.Sprite(new T.SpriteMaterial({map}));flag.scale.set(3.8,.91,1);flag.position.y=2.64;g.add(flag)
- box(g,0x133548,0,.14,0,3.2,.27,2)
+ box(g,0x133548,0,.06,0,3.2,.12,2)
  for(const d of [-1,1]){
   const c=d<0?0x14e4d2:0xff6062
   box(g,c,d*1.1,.8,0,.48,1.36,1.55)
@@ -60,22 +104,22 @@ export class GameManager{
   const q=selector=>panel.querySelector(selector)
   this.ui={panel,hud:q('#festHUD'),title:q('strong'),prompt:q('#festPlay'),status:q('.festStatus'),controls:q('.festControls')}
   q('.festHead button').onclick=()=>this.cleanup()
-  this.ui.prompt.onclick=()=>this.open()
+  this.ui.prompt.onclick=()=>this.travel()
   window.addEventListener('keydown',e=>{
    if(this.active){
     if(e.key==='Escape')this.cleanup()
     else if(!e.repeat&&this.game?.state)this.game.key?.(e.key.toLowerCase())
     if(e.key!=='Tab'&&e.key!=='Enter')e.preventDefault()
     e.stopImmediatePropagation()
-   }else if(!e.repeat&&e.key.toLowerCase()==='e'&&!this.ui.prompt.hidden&&this.api.free()){
+   }else if(!e.repeat&&e.key.toLowerCase()==='e'&&!this.ui.prompt.hidden&&this.distance()<4&&this.api.free()){
     e.preventDefault();e.stopImmediatePropagation();this.open()
    }
   },true)
  }
  attach(scene,index){
   this.cleanup();this.marker=null;this.view=null;this.mix=0;this.last=performance.now();this.entries=posts.filter(p=>p.zone===index).map(post=>{
-   const anchor=new T.Group();anchor.position.set(post.x,0,post.z);scene.add(anchor)
-   const sign=marker(post);anchor.add(sign);return {post,anchor,marker:sign}
+   const anchor=new T.Group();anchor.position.set(post.cx,0,post.cz);scene.add(anchor);cargoYard(anchor)
+   const sign=marker(post);sign.position.x=post.x-post.cx;anchor.add(sign);return {post,anchor,marker:sign}
   })
   this.post=null;this.anchor=null;this.ui.prompt.hidden=true
   if(this.entries.length)Object.assign(this,this.entries[0])
@@ -83,6 +127,11 @@ export class GameManager{
  }
  now(){return this.network?performance.now()+this.offset:performance.now()}
  distance(){return Math.hypot(this.api.p.x-this.post.x,this.api.p.z-this.post.z)}
+ travel(){
+  if(!this.post||this.active||!this.api.free())return
+  if(this.distance()>=4)this.api.visitDock(this.post)
+  this.open()
+ }
  open(){
   if(this.active||!this.post||this.distance()>4||!this.api.free())return
   this.api.release();this.active=true;this.ui.prompt.hidden=true;this.ui.hud.hidden=false
@@ -91,7 +140,7 @@ export class GameManager{
  }
  choose(note=''){
   this.clearMatch()
-  this.ui.title.textContent='Arena 3D  ·  '+this.post.title
+  this.ui.title.textContent='Dermaga Timur  ·  '+this.post.title
   const online=window.aruna.arenaReady
   const tip='3 kena = 1 poin. Raih 5 poin atau unggul dalam 90 detik. Rebut kristal emas untuk tembakan tiga arah. WASD/panah untuk bergerak, tahan Spasi untuk bidik otomatis atau klik sasaran. Shift untuk mengelak, R isi ulang.'
   this.ui.status.textContent=note||tip+' '+(online?'Pos daring • ruang '+window.aruna.roomName:'Untuk bermain daring, masuk ke ruang yang sama dengan teman.')
@@ -147,7 +196,7 @@ export class GameManager{
   else if(m.state.rev>this.game.state.rev)this.game.syncState(m.state)
  }
  update(camera){
-  this.camera=camera; if(!this.anchor)return
+  this.camera=camera; if(!this.anchor){this.ui.prompt.hidden=true;return}
   const now=performance.now(),dt=Math.min(.1,(now-this.last)/1000);this.last=now
   if(!this.active&&this.mix<.001){
    let best=this.distance()
@@ -156,9 +205,9 @@ export class GameManager{
     if(d<best){Object.assign(this,rec);best=d}
    }
   }
-  const show=!this.active&&this.api.free()&&this.distance()<4
+  const show=!this.active&&this.api.free()
   this.ui.prompt.hidden=!show
-  if(show)this.ui.prompt.textContent='[E] Mainkan '+this.post.title
+  if(show){const close=this.distance()<4;this.ui.prompt.classList.toggle('pbTravel',!close);this.ui.prompt.textContent=close?'[E] Mainkan Paintball':'Paintball · Dermaga Timur →'}
   if(this.network&&(!window.aruna.enabled||this.timeout&&now>this.timeout))this.choose('Koneksi pertandingan terputus.')
   if(this.wait)this.ui.status.textContent='Menunggu lawan di ruang '+window.aruna.roomName+' · '+Math.max(0,Math.ceil((this.wait-this.now())/1000))+' dtk'
   const g=this.game
