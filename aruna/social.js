@@ -492,7 +492,7 @@ const apiView={prepare,notify:toast,
  parkPeers(){return online?Object.values(peers).filter(p=>p!==my&&p.zone===currentZone&&p.park).map(p=>[p.id,p]):[]},
 
  get roomName(){return room},
- get arenaReady(){return !!(online&&my&&arenaVersion===1&&!duo&&!hub)},
+ get arenaReady(){return !!(online&&my&&arenaVersion===2&&!duo&&!hub)},
  arenaSend(m){
   if(m.op==='join'){
    send({type:'zone',z:api.zone()})
