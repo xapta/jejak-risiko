@@ -1,12 +1,12 @@
 import * as T from '../../three.module.min.js'
 import {traveller,motion} from '../../cakrawala.js'
-import {trackData} from './track.js'
+import {trackData,LENGTH,SECONDS,gates} from './track.js'
 const V=(...v)=>new T.Vector3(...v),{sin,cos,PI}=Math,tau=PI*2
 const gold=0xffc657,blue=0x174868,ivory=0xffefcc,mint=0x20c6b0,red=0xe04b39
 export const rides={
  3:{name:'Bianglala',detail:'30 m',x:-17,z:-18,duration:60},
  7:{name:'Paralayang',detail:'6 cincin',x:-7,z:-31,duration:36},
- 8:{name:'Roller Coaster',detail:'5 km',x:49,z:0,duration:180}
+ 8:{name:'Roller Coaster',detail:'2 km · 10 gerbang',x:49,z:0,duration:SECONDS}
 }
 function group(parent,x=0,y=0,z=0){
  const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g
@@ -80,10 +80,12 @@ function wheel(root){
  }}
 }
 function coaster(root){
- const {P,D,sample}=trackData(),at=d=>V(...sample(d)),axis=V(0,1,0)
+ const {P,D,sample,distanceAt,cues}=trackData(),at=d=>V(...sample(d)),axis=V(0,1,0)
  function frame(d){
   const center=at(d),forward=at(d+.65).sub(at(d-.65)).normalize()
-  const right=axis.clone().cross(forward).normalize().applyAxisAngle(forward,.26*sin(d*.019)+.12*sin(d*.051))
+  const right=axis.clone().cross(forward).normalize()
+  const bend=at(d+10).add(at(d-10)).addScaledVector(center,-2).dot(right)
+  right.applyAxisAngle(forward,-.83*Math.tanh(bend*.65))
   const up=forward.clone().cross(right)
   return {center,forward,right,up,rot:new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right,up,forward))}
  }
@@ -101,12 +103,21 @@ function coaster(root){
     for(let sign of [-1,1])piers.add(floor.clone().addScaledVector(right,sign*3),center.clone().addScaledVector(axis,-6),.21,0x427890)
    }
   }
-  if(j%200===0){
-   const arch=hoop(root,j%400?mint:gold,center.x,center.y+1.6,center.z,2.6,.09)
-   arch.quaternion.copy(frame(D[j]).rot)
-  }
-  previous=ends
  }
+ const portals=gates.map(d=>{
+  const f=frame(d),pos=f.center.clone().addScaledVector(f.up,1.46)
+  const ring=hoop(root,gold,pos.x,pos.y,pos.z,2.74,.17)
+  ring.quaternion.copy(f.rot)
+  for(let j=1;j<=5;j++){
+   const t=frame(d-j*4)
+   for(let side of [-1,1]){
+    const a=t.center.clone().addScaledVector(t.right,side*1.15)
+    rails.add(a,a.clone().addScaledVector(t.up,.62),.21,j%2?gold:mint)
+   }
+  }
+  return ring
+ })
+ Object.assign(frame,{distanceAt,cues,portals})
  rails.build();piers.build()
  const pos=at(0)
  box(root,blue,pos.x+3,pos.y-1,0,4,1.65,18)
@@ -120,7 +131,7 @@ function coaster(root){
  const temp=new T.Object3D()
  for(let j=0;j<340;j++){
   const a=j*2.4,r=115+j*37%180
-  temp.position.set(cos(a)*r,-2,sin(a)*r);temp.scale.set(8+j%15,4+j%13,6+j%19)
+  temp.position.set(cos(a)*r,-2,sin(a)*r);temp.scale.set(8+j%15,4+j%9,6+j%19)
   temp.updateMatrix();islands.setMatrixAt(j,temp.matrix);islands.setColorAt(j,new T.Color([0x4b9464,0x93b65e,0x468675,0x76ac62][j%4]))
  }
  root.add(islands)
@@ -177,6 +188,10 @@ export class Park{
   const [play,left,right,cam,exit]=ui.querySelectorAll('button')
   this.play=play;this.panel=ui.querySelector('div');this.nav=ui.querySelector('nav')
   this.title=ui.querySelector('strong');this.status=ui.querySelector('small')
+  this.tap=document.createElement('button')
+  this.tap.hidden=true;this.tap.onclick=()=>this.strike()
+  this.nav.before(this.tap)
+  this.tap.style.cssText='display:block;width:100%;margin:0 auto 9px;font-weight:bold'
   play.onclick=()=>this.start()
   exit.onclick=()=>this.stop()
   cam.onclick=()=>this.pov=!this.pov
@@ -192,6 +207,7 @@ export class Park{
    e.stopImmediatePropagation()
    if(e.key==='Escape')this.stop()
    else if(e.key.toLowerCase()==='c'&&!e.repeat)cam.click()
+   else if(e.code==='Space'){e.preventDefault();if(!e.repeat)this.strike()}
    else this.keys.add(e.key.toLowerCase())
   },true)
   addEventListener('keyup',e=>this.keys.delete(e.key.toLowerCase()))
@@ -213,11 +229,40 @@ export class Park{
   if(!this.info||this.active)return
   this.api.release()
   this.active=true;this.play.hidden=true;this.panel.hidden=false;this.pov=false
+  this.tap.hidden=this.zone!==8
+  if(this.zone===8){
+   this.next=0;this.combo=0;this.points=0;this.feedbackUntil=0
+   this.frame.portals.forEach(o=>o.material.color.set(gold))
+  }
   this.nav.hidden=this.zone!==7;this.hit=0
   this.title.textContent=this.info.name+' · '+this.info.detail
   this.packet={start:rideTime(),offset:0}
   document.body.classList.add('parkOn')
   if(this.zone===7)for(const r of this.rings){r.done=false;r.ring.material.color.set(gold)}
+ }
+ // Skor lokal opsional. Waktu kereta tetap sama untuk semua penonton.
+ strike(){
+  if(!this.active||this.zone!==8||this.next>=gates.length)return
+  const t=rideTime()-this.packet.start,gap=this.frame.cues[this.next]-t
+  if(gap>1.6||gap<-.18)return
+  this.grade(t,gap>.46?0:Math.abs(gap)<=.15?2:1)
+ }
+ grade(t,rank){
+  this.combo=rank?this.combo+1:0
+  const pts=rank?rank*50+10*(this.combo-1):0
+  this.points+=pts
+  if(rank)this.hit++
+  this.frame.portals[this.next++].material.color.set(rank?mint:red)
+  this.feedback=rank?(rank===2?'Sempurna':'Tepat')+' +'+pts+' · Kombo '+this.combo:'Terlewat · Kombo putus'
+  this.feedbackUntil=t+1.5
+ }
+ prompt(t){
+  if(this.next<gates.length&&t>this.frame.cues[this.next]+.18)this.grade(t,0)
+  const left=this.frame.cues[this.next]-t,ready=left<=.46
+  this.tap.style.background=ready?'#ffcf69':'#102c41'
+  this.tap.style.color=ready?'#112839':'#ffdfa0'
+  this.tap.textContent=t<this.feedbackUntil?this.feedback:this.next===gates.length?'Finis · '+this.hit+'/10 gerbang':
+   ready?'TEKAN SEKARANG · Spasi':'Gerbang '+(this.next+1)+' · '+left.toFixed(1)+' dtk · Tunggu emas'
  }
  stop(done=false){
   if(!this.active)return
@@ -226,6 +271,11 @@ export class Park{
   if(this.zone===7){
    for(const r of this.rings)r.ring.material.color.set(gold)
    if(done)this.api.land(-4.5,44)
+  }
+  if(this.zone===8){
+   this.frame.portals.forEach(o=>o.material.color.set(gold))
+   if(done)this.api.result('Finis 2 km · '+this.hit+'/10 gerbang · '+this.points+' poin')
+   return
   }
   if(done)this.api.result(this.zone===7?'Mendarat · '+this.hit+' dari 6 cincin':this.info.name+' · Satu putaran selesai')
  }
@@ -298,13 +348,14 @@ export class Park{
     aim=g.position.clone().add(this.pov?V(0,-2,10):V(0,1.6,1))
     txt='Cincin '+this.hit+'/6 · A/D atau panah'
    }else{
-    const d=5000*(u-sin(tau*u)/tau*.53+sin(20*PI*u)*.003)
+    const d=this.frame.distanceAt(u)
+    if(local)this.prompt(t)
     const f=this.frame(d)
     g.position.copy(f.center);g.quaternion.copy(f.rot)
     g.userData.trail.forEach((car,j)=>{const b=this.frame(d-(j+1)*2.34);car.position.copy(b.center);car.quaternion.copy(b.rot)})
-    eye=f.center.clone().addScaledVector(f.up,this.pov?1.91:3.98).addScaledVector(f.forward,this.pov?.16:-8.5)
+    eye=this.frame(d-(this.pov?0:9)).center.addScaledVector(f.up,this.pov?1.91:3.66)
     aim=this.frame(d+(this.pov?9:2)).center.addScaledVector(f.up,1.34)
-    txt=Math.floor(d).toLocaleString('id-ID')+' / 5.000 m'
+    txt=Math.floor(d).toLocaleString('id-ID')+' / '+LENGTH.toLocaleString('id-ID')+' m · '+this.points+' poin'
    }
    if(local){
     cam.position.copy(eye);cam.lookAt(aim);cam.fov=this.pov?76:cam.aspect<.8?68:55
