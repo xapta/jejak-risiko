@@ -157,7 +157,7 @@ if(z===-12||Math.abs(z)===60){
 if(n%3){terrace(x,z,15,9,5.6,cream);box(x,3.4,z+5,15,.42,2.5,teal)}
 else{tree(x-3,z,7);tree(x+3,z,6)}}
 break
-case 5:if(x===60)break;if(n%5)dock(x,z,n);else terrace(x,z,15,11,5,red);break
+case 5:if(x===60)break;if(n%5)dock(x===36&&z===36?32:x,z,n);else terrace(x,z,15,11,5,red);break
 case 6:for(let s of signs)stall(x,z+s*4,n+(s+1)/2);break
 case 7:
 if(a!==-1){
