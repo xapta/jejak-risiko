@@ -1,8 +1,9 @@
 // Simulasi bersama. Hanya arah dan tombol yang diterima dari klien.
 export const covers=[[-4,0,1.6,4],[4,0,1.6,4],[-5,-5,4,1.6],[5,5,4,1.6],[-1,4,3.5,1.6],[1,-4,3.5,1.6],[-7,3,1.5,2.9],[7,-3,1.5,2.9]]
 const wall=(x,z,r)=>Math.abs(x)>9-r||Math.abs(z)>8-r||covers.some(([a,b,w,h])=>Math.abs(x-a)<w/2+r&&Math.abs(z-b)<h/2+r)
+const paintHeight=p=>p.pose===2?.44:p.pose===1?.94:1.25
 function spawnPaint(i,t){
- return {x:i?7:-7,z:0,hp:3,ammo:9,reload:0,shield:t+1500,next:0,boost:0,dash:0,dx:0,dz:0,until:0,fire:false,angle:i?-1.57:1.57}
+ return {x:i?7:-7,z:0,pose:0,hp:3,ammo:9,reload:0,shield:t+1500,next:0,boost:0,dash:0,dx:0,dz:0,until:0,fire:false,angle:i?-1.57:1.57}
 }
 function splash(s,x,z,i,hit){
  s.marks.push({id:++s.serial,x,z,i,hit,t:s.t})
@@ -11,7 +12,7 @@ function splash(s,x,z,i,hit){
 function simulate(s,dt){
  const t=s.t
  s.p.forEach((p,i)=>{
-  const q=s.p[1-i],speed=dt*(p.dash>t+2850?14:5.4)
+  const q=s.p[1-i],speed=dt*(p.pose===2?1.55:p.pose===1?3:p.dash>t+2850?14:5.4)
   if(t>p.until){p.fire=false;p.dx=p.dz=0}
   const x=p.x+speed*p.dx,z=p.z+speed*p.dz
   if(!wall(x,p.z,.38)&&Math.hypot(x-q.x,p.z-q.z)>.84)p.x=x
@@ -23,16 +24,17 @@ function simulate(s,dt){
   p.angle=p.manual??Math.atan2(q.x-p.x,q.z-p.z)
   if(p.fire&&t>=p.next&&!p.reload){
    p.shield=0;p.next=t+310
+   const y=paintHeight(p),vy=(paintHeight(q)-y)*22/Math.max(.84,Math.hypot(q.x-p.x,q.z-p.z))
    for(const a of (p.boost>t?[-.17,0,.17]:[0]))
-    s.balls.push({id:++s.serial,x:p.x,z:p.z,i,vx:Math.sin(p.angle)*22,vz:Math.cos(p.angle)*22})
+    s.balls.push({id:++s.serial,x:p.x,z:p.z,y,vy,i,vx:Math.sin(p.angle)*22,vz:Math.cos(p.angle)*22})
    if(!--p.ammo)p.reload=t+1450
   }
  })
  s.balls=s.balls.filter(b=>{
-  b.x+=dt*b.vx;b.z+=dt*b.vz
+  b.x+=dt*b.vx;b.z+=dt*b.vz;b.y+=dt*b.vy
   const {x,z,i}=b,q=s.p[1-i]
-  if(wall(x,z,.09)){splash(s,x,z,i,false);return false}
-  if(Math.hypot(x-q.x,z-q.z)>.58)return true
+  if(b.y<.07||wall(x,z,.09)){splash(s,x,z,i,false);return false}
+  if(b.y>(q.pose===2?.8:q.pose===1?1.48:2.1)||Math.hypot(x-q.x,z-q.z)>.58)return true
   if(t>=q.shield&&s.winner===null){
    splash(s,x,z,i,true);q.shield=t+205
    if(--q.hp===0){
@@ -52,8 +54,9 @@ export const paintball={
   if(now<s.at||now>=s.end||s.winner!==null||![m.dx,m.dz].every(Number.isFinite))return false
   const p=s.p[i],n=Math.max(1,Math.hypot(m.dx,m.dz))
   p.dx=m.dx/n;p.dz=m.dz/n;p.fire=m.fire===true;p.until=now+350
+  p.pose=m.pose===1||m.pose===2?m.pose:0
   p.manual=Number.isFinite(m.angle)&&Math.abs(m.angle)<=Math.PI?m.angle:null
-  if(m.dash===true&&now>=p.dash&&(p.dx||p.dz))p.dash=now+3000
+  if(!p.pose&&m.dash===true&&now>=p.dash&&(p.dx||p.dz))p.dash=now+3000
   if(m.reload===true&&!p.reload&&p.ammo<9)p.reload=now+1450
   return true
  },
