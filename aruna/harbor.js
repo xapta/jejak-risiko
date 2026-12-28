@@ -5,16 +5,78 @@ const labels=['Kapal pesiar','Memancing','Speedboat','Jet ski','Teropong','Kios 
 const stations=[0,-24,24,28,-29,-19]
 const suit={skin:'#b87948',shirt:'#ee9227',hair:1,face:0,pants:'#173455',shoes:'#273246'}
 const blue='#113a58',white='#fff6de',teal='#18a297',amber='#ffae36'
-export function voyage(t){
- const phase=t%64,moored=phase<12
- const a=moored?0:(phase-12)*PI/26
- return {x:74-7*cos(a)+6*(1-cos(a)),z:29*sin(a),r:Math.atan2(13*sin(a),29*cos(a)),moored,seconds:Math.ceil((moored?12:64)-phase)}
+import * as T from './three.module.min.js'
+// Frekuensi kelipatan 0,05 agar fase GPU dan simulasi tetap sama meski jam server besar.
+const waveClock=t=>t%(40*PI)
+function wave(x,z,time){
+ const t=waveClock(time),k=clamp((x-80)/210,0,1)
+ return .055+(.045+.955*k*k*(3-2*k))*(2.4*sin(.114*x+.035*z+1.05*t)+1.04*sin(.068*x-.155*z+1.4*t)+.42*sin(.28*x+.19*z+1.95*t))
 }
-function local(add,x,y,z,r){
- return (u,v,w,l,h,d,c,b=0,pitch=0,roll=0)=>add(x+u*cos(r)+w*sin(r),y+v,z-u*sin(r)+w*cos(r),l,h,d,c,b+r,pitch,roll)
+export function openSea(scene){
+ const geo=new T.PlaneGeometry(2,2,192,192),p=geo.attributes.position
+ // Kisi rapat dekat kamera, jarang di cakrawala.
+ const stretch=a=>a*(72+360*a*a)
+ for(let j=0;j<p.count;j++)p.setXYZ(j,stretch(p.getX(j)),0,stretch(p.getY(j)))
+ const u={clock:{value:0},dark:{value:0},mist:{value:scene.fog.color}}
+ const water=new T.Mesh(geo,new T.ShaderMaterial({
+  uniforms:u,side:T.DoubleSide,
+  vertexShader:`uniform float clock;varying vec3 v,N;varying float crest;
+  void main(){
+   v=(modelMatrix*vec4(position,1.)).xyz;
+   float k=.045+.955*smoothstep(80.,290.,v.x);
+   vec3 phase=v.x*vec3(.114,.068,.28)+v.z*vec3(.035,-.155,.19)+clock*vec3(1.05,1.4,1.95);
+   vec3 amp=k*vec3(2.4,1.04,.42),c=amp*cos(phase);
+   v.y=.055+dot(amp,sin(phase));crest=v.y;
+   N=normalize(vec3(-dot(c,vec3(.114,.068,.28)),1.,-dot(c,vec3(.035,-.155,.19))));
+   gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
+  }`,
+  fragmentShader:`uniform float clock,dark;uniform vec3 mist;varying vec3 v,N;varying float crest;
+  void main(){
+   if(v.x<59.&&abs(v.z)<106.)discard;
+   vec3 eye=normalize(cameraPosition-v);
+   float d=distance(cameraPosition,v);
+   float rip=sin(v.x*2.1+v.z*.7+clock*3.)*sin(v.z*3.2-v.x+clock);
+   vec3 n=normalize(N+vec3(.055*rip,0.,.036*rip));
+   float edge=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+   vec3 sea=mix(vec3(.006,.103,.188),vec3(.01,.52,.54),clamp(.36+.135*crest+.47*n.x,0.,1.));
+   sea=mix(sea,vec3(.37,.71,.84),edge*.68);
+   float sun=pow(max(0.,dot(reflect(-eye,n),normalize(vec3(-.62,.68,.4)))),95.);
+   sea+=vec3(1.,.91,.68)*sun;
+   sea=mix(sea,vec3(.9,1.,1.),smoothstep(2.28,3.32,crest+.61*rip));
+   sea*=1.-dark*.72;
+   gl_FragColor=vec4(mix(sea,mist,smoothstep(132.,366.,d)),1.);
+   #include <colorspace_fragment>
+  }`
+ }))
+ water.frustumCulled=false;scene.add(water)
+ return (cam,time,night)=>{
+  water.position.set(Math.round(cam.position.x),0,Math.round(cam.position.z))
+  u.clock.value=waveClock(time);u.dark.value=night?1:0;u.mist.value=scene.fog.color
+ }
+}
+function attitude(x,z,r,t,span){
+ const X=sin(r)*span,Z=cos(r)*span
+ const pitch=Math.atan2(wave(x-X,z-Z,t)-wave(x+X,z+Z,t),2*span)
+ const roll=Math.atan2(wave(x+Z,z-X,t)-wave(x-Z,z+X,t),2*span)
+ return [pitch,roll]
+}
+export function voyage(t){
+ const phase=t%272,moored=phase<12,u=moored?0:(phase-12)/260
+ const a=2*PI*u,r=Math.atan2(982*sin(a),458*cos(a))
+ const x=1049-982*cos(a),z=458*sin(a)
+ const [pitch,roll]=attitude(x,z,r,t,10)
+ const tilt=new T.Euler(.65*pitch,r,.45*roll,'YXZ')
+ return {x,y:.85*wave(x,z,t),z,r,tilt,moored,seconds:Math.ceil((moored?12:272)-phase)}
+}
+function local(add,x,y,z,r,tilt=new T.Euler(0,r,0,'YXZ')){
+ const v=new T.Vector3()
+ return (u,h0,w,l,h,d,c,b=0,pitch=0,roll=0)=>{
+  v.set(u,h0,w).applyEuler(tilt)
+  add(x+v.x,y+v.y,z+v.z,l,h,d,c,b+r,pitch+tilt.x,roll+tilt.z)
+ }
 }
 function vessel(add,s,night){
- const box=local(add,s.x,0,s.z,s.r)
+ const box=local(add,s.x,s.y,s.z,s.r,s.tilt)
  box(0,1,0,10,2,25,blue);box(0,1.98,0,10.2,.18,25.2,'#ce7140')
  box(0,2.23,0,10.4,.38,25.3,white);box(0,2.46,0,9.9,.16,24.9,'#d3a775')
  for(let i=0;i<3;i++){
@@ -37,8 +99,9 @@ function vessel(add,s,night){
  box(0,3.45,12,.12+9.6,.12,.12,white)
  if(s.moored)add(60.5,1.33,4,7,.18,2.3,'#b78356',0,0,.32)
 }
-export function craft(add,m,x,y,z,r){
- const b=local(add,x,y,z,r),jet=m===4
+export function craft(add,m,x,y,z,r,t=0){
+ const [pitch,roll]=attitude(x,z,r,t,1.6)
+ const b=local(add,x,y,z,r,new T.Euler(pitch,r,roll*.65,"YXZ")),jet=m===4
  b(0,-.45,0,jet?1.2:2.25,.52,jet?3:5,jet?'#ed4355':white)
  b(0,-.23,0,jet?1:2,.19,jet?2.8:4.9,jet?amber:teal)
  b(0,-.06,-.36,.83,.3,1.58,blue)
@@ -47,6 +110,29 @@ export function craft(add,m,x,y,z,r){
 }
 export function harbor(){
  const $=id=>document.getElementById(id)
+ const map=document.createElement('canvas')
+ map.width=400;map.height=200;map.hidden=true
+ map.style.cssText='display:block;width:min(148px,38vw);height:auto;margin:0 auto 6px;border-radius:9px;border:1px solid #9eeada88'
+ map.setAttribute('aria-label','Peta laut 2 km². Kapal putih, posisi Anda kuning, dermaga di kiri.')
+ $('seaTitle').after(map)
+ const ctx=map.getContext('2d')
+ function chart(p,s,direction){
+  const c=ctx
+  c.fillStyle='#0e405b';c.fillRect(0,0,400,200)
+  c.fillStyle='#17647b';c.fillRect(0,0,46,200)
+  c.strokeStyle='#a1f9fd33';c.lineWidth=1
+  c.beginPath()
+  for(let i=0;i<=400;i+=50){c.moveTo(i,0);c.lineTo(i,200);c.moveTo(0,i);c.lineTo(400,i)}
+  c.stroke()
+  c.strokeStyle='#7adcca';c.lineWidth=2;c.beginPath();c.ellipse(197,100,191,88,0,0,PI*2);c.stroke()
+  c.fillStyle='#f3b772';c.fillRect(0,88,10,24)
+  c.fillStyle='#fff';c.font='bold 22px sans-serif';c.fillText('2 km²',314,28)
+  c.beginPath();c.arc(6+(s.x-66)*.194,100+s.z*.192,7,0,2*PI);c.fill()
+  c.save();c.translate(6+(p.x-66)*.194,100+p.z*.192);c.rotate(-direction)
+  c.fillStyle='#ffcf50';c.strokeStyle='#122a42';c.beginPath();c.moveTo(0,14);c.lineTo(-10,-10);c.lineTo(0,-6);c.lineTo(10,-10);c.closePath();c.fill();c.stroke();c.restore()
+ }
+
+ let heave=0,camY=0,air=0,best=0
  let mode=0,age=0,r=0,velocity=0,phase='',stress=0,take=0,held=false,wait=0,tilt=-.09,fov=30
  let x=0,z=0,y=0,t=0,night=false,walking=0,fish=[],money=0,fright=0
  try{let a=JSON.parse(localStorage.getItem('aruna.port'));if(Array.isArray(a?.fish)&&Number.isSafeInteger(a.money)){
@@ -62,10 +148,11 @@ export function harbor(){
   document.body.classList.remove('atSea','angler','scopeMode')
  }
  function start(n){
-  stop();mode=n+1;age=0;velocity=0;r=0;fov=30;tilt=-.09
+  stop();heave=camY=air=best=0;mode=n+1;age=0;velocity=0;r=0;fov=30;tilt=-.09
   lastDown=false;walking=0;x=n===0?0:n===1?58:72;z=n===0?6:stations[n];y=0
-  if(n===2||n===3){let s=voyage(t);if(Math.hypot(x-s.x,z-s.z)<17){x=90;z=48}}
+  if(n===2||n===3){r=PI/2;let s=voyage(t);if(Math.hypot(x-s.x,z-s.z)<17){x=90;z=48}}
   phase='Casting';wait=2+Math.random()*3;stress=.38;take=0
+  map.hidden=![1,3,4].includes(mode)
   $('seaHUD').hidden=false;$('mask').hidden=n!==4
   $('reel').hidden=n!==1;$('gauge').hidden=n!==1
   $('optics').hidden=n!==4
@@ -120,7 +207,7 @@ export function harbor(){
   if(mode===1){
    r+=d*dt*2
    x=clamp(x+sin(r)*f*dt*4,-4.35,4.35);z=clamp(z+cos(r)*f*dt*4,2.45,11.4)
-   p.set(s.x+x*cos(s.r)+z*sin(s.r),2.56,s.z-x*sin(s.r)+z*cos(s.r))
+   const deck=new T.Vector3(x,2.56,z).applyEuler(s.tilt);p.set(s.x+deck.x,s.y+deck.y,s.z+deck.z)
    walking=f
    msg=s.moored?'Bersandar · berangkat '+s.seconds+' dtk':'Berlayar · kembali '+s.seconds+' dtk'
   }else if(mode===2)msg=fishing(dt,held||!!e,beep)
@@ -129,12 +216,25 @@ export function harbor(){
    tilt=clamp(tilt-f*dt*.52,-.35,.45)
    fov=clamp(fov-zoom*dt*26,8,50);msg='Teropong · '+(60/fov).toFixed(1)+'×'
   }else{
-   velocity+=((mode===4?16:11)*f-velocity)*Math.min(1,dt*3)
-   r+=d*dt*(mode===4?2.15:1.4)
-   let X=clamp(x+sin(r)*velocity*dt,66,118),Z=clamp(z+cos(r)*velocity*dt,-62,62)
-   if(Math.hypot(X-s.x,Z-s.z)>15||Math.hypot(X-s.x,Z-s.z)>Math.hypot(x-s.x,z-s.z)){x=X;z=Z}else velocity*=-.45
-   y=.84+.11*sin(3*t+x*.25);p.set(x,y,z)
-   msg=labels[mode-1]+' · '+Math.round(Math.abs(velocity)*3.6)+' km/j'
+   velocity+=((mode===4?29:18)*f-velocity)*Math.min(1,dt*3)
+   r-=d*dt*(mode===4?1.95:1.35)
+   const X=clamp(x+sin(r)*velocity*dt,66,2066),Z=clamp(z+cos(r)*velocity*dt,-500,500)
+   if(Math.hypot(X-104,Z+28)<6||Math.hypot(X-s.x,Z-s.z)<15&&Math.hypot(X-s.x,Z-s.z)<=Math.hypot(x-s.x,z-s.z))velocity*=-.35
+   else{x=X;z=Z}
+   const surface=wave(x,z,t)+.84,old=y
+   y+=heave*dt-9*dt*dt;heave-=18*dt
+   if(y<=surface||mode===3||age<.15){
+    y=surface;heave=dt>0?clamp((y-old)/dt,-7,8):0
+    if(air>.32)best=Math.max(best,air)
+    air=0
+   }else air+=dt
+   p.set(x,y,z)
+   const edge=Math.min(2066-x,x-66,500-Math.abs(z))
+   msg=labels[mode-1]+' · '+Math.round(Math.abs(velocity)*3.6)+' km/j · '+(edge<5?'Batas laut · belok':air>.25?'Melayang '+air.toFixed(1)+' dtk':x<290?'Menuju ombak besar':best?'Rekor udara '+best.toFixed(1)+' dtk':'Ombak tinggi')
+  }
+  if([1,3,4].includes(mode)){
+   camY+=((p.y)-camY)*(1-Math.exp(-dt*4))
+   chart(p,s,mode===1?s.r:r)
   }
   $('seaTitle').textContent=msg
  }
@@ -143,12 +243,25 @@ export function harbor(){
   if(mode===5)return {x:58,y:2,z:-29,angle:PI/2+r,slope:tilt,fov}
   if(mode===2)return {x:53,y:3.6,z:-16,angle:.70,slope:.27}
   let a=mode===1?r+voyage(t).r:r
-  if(mode===1){let s=voyage(t);return {x:p.x+7*cos(s.r),y:7.35,z:p.z-7*sin(s.r),angle:s.r-PI/2,slope:.49}}
-  const range=7.8
-  return {x:p.x-range*sin(a),y:p.y+(mode===1?3.1:4.3),z:p.z-range*cos(a),angle:PI-a,slope:.33}
+  if(mode===1){let s=voyage(t);return {x:p.x+7*cos(s.r),y:Math.max(camY+5.4,p.y+4.4),z:p.z-7*sin(s.r),angle:s.r-PI/2,slope:.63}}
+  const range=8.4
+  return {x:p.x-range*sin(a),y:Math.max(camY+4.8,p.y+3.5,wave(p.x-range*sin(a),p.z-range*cos(a),t)+2.8),z:p.z-range*cos(a),angle:PI-a,slope:.33}
  }
  function scenery(add,p){
   vessel(add,voyage(t),night)
+  if(mode===3||mode===4||mode===1){
+   function buoy(X,Z){
+    if(Math.hypot(X-p.x,Z-p.z)>210)return
+    const Y=wave(X,Z,t)
+    add(X,Y+.48,Z,1.3,1.25,1.3,amber);add(X,Y+1.5,Z,.28,1.2,.28,white);add(X,Y+2.3,Z,.58,.48,.58,'#ff5738')
+   }
+   for(let j=0;j<=40;j++){buoy(66+50*j,-500);buoy(66+50*j,500)}
+   for(let j=-9;j<=9;j++){buoy(2066,j*50);if(Math.abs(j)>2)buoy(66,j*50)}
+   if(mode!==1&&Math.abs(velocity)>5)for(let i=0;i<14;i++)for(const side of [-1,1]){
+    const d=1.4+i*.55,b=side*(.55+.29*d),X=x-d*sin(r)+b*cos(r),Z=z-d*cos(r)-b*sin(r)
+    add(X,wave(X,Z,t)+.11,Z,.23,.16+.12*sin(i+t*10),.73,'#baf8f1',r-side*.25)
+   }
+  }
   for(let j=0;j<6;j++)add(57,.11,stations[j],5,.2,3.4,'#b08252')
   for(let i=0;i<2;i++){
    const walk=sin(t*.55+i*PI),z=-8+i*17+walk*5,rot=cos(t*.55+i*PI)>0?0:PI
@@ -175,7 +288,7 @@ export function harbor(){
   }
  }
  function actor(add,q,m){
-  if(m===3||m===4){craft(add,m,q.x,q.y,q.z,q.r);q.e='sit';q.seat=true}
+  if(m===3||m===4){craft(add,m,q.x,q.y,q.z,q.r,t);q.e='sit';q.seat=true}
   if(m!==5)figure(add,q,t)
  }
  return {start,stop,tick,camera,scenery,actor,sell,value,labels,stations,
