@@ -1,10 +1,11 @@
+import {kiosk,fittingCamera} from './src/games/fishing/vest.js'
 import {rig,simulator,marketStall,fishMarket} from './src/games/fishing/index.js'
 let distress=null,market=null,tackle=null,bucketView=null
 // Bab VI. Semua posisi dalam meter, +X mengarah ke laut.
 import {figure} from './figures.js'
 const {sin,cos,PI}=Math,clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
-const labels=['Kapal pesiar','','Speedboat · Memancing','Jet ski','Teropong','Kios Pak Bahari · Timbang ikan']
-const stations=[0,-24,24,28,18,-19]
+const labels=['Kapal pesiar','','Speedboat · Memancing','Jet ski','Teropong','Kios Pak Bahari · Timbang ikan','Kios sewa pelampung']
+const stations=[0,-24,24,28,18,-19,23.3]
 const suit={skin:'#b87948',shirt:'#ee9227',hair:1,face:0,pants:'#173455',shoes:'#273246'}
 const blue='#113a58',white='#fff6de',teal='#18a297',amber='#ffae36'
 import * as T from './three.module.min.js'
@@ -99,6 +100,7 @@ function wave(x,z,time){
  return squall(x,z)+surge(x,z,time)+.055+(.045+.955*k*k*(3-2*k))*(2.4*sin(.114*x+.035*z+1.05*t)+1.04*sin(.068*x-.155*z+1.4*t)+.42*sin(.28*x+.19*z+1.95*t))
 }
 export function openSea(scene){
+ kiosk(scene)
  const showGear=rig(scene),displayScale=marketStall(scene)
  const geo=new T.PlaneGeometry(2,2,192,192),p=geo.attributes.position
  // Kisi rapat dekat kamera, jarang di cakrawala.
@@ -268,14 +270,15 @@ export function harbor(){
  $('deckView').onclick=toggleView
  let heave=0,camY=0,air=0,best=0
  let mode=0,age=0,r=0,velocity=0,held=false,pulse=false,tilt=-.09,fov=30
+ let rented=false,usedTrial=false
  let bucket=[],home=false,resume=null
  let x=0,z=0,y=0,t=0,night=false,walking=0,fish=[],money=0,fright=0
  try{let a=JSON.parse(localStorage.getItem('aruna.port'));if(Array.isArray(a?.fish)&&Number.isSafeInteger(a.money)){
  const valid=v=>v&&['Kembung','Kakap','Tuna'].includes(v.name)&&['Biasa','Langka','Legendaris'].includes(v.rarity)&&Number.isFinite(v.kg)&&Number.isSafeInteger(v.value)
  fish=a.fish.filter(valid);bucket=Array.isArray(a.bucket)?a.bucket.filter(valid):[]
  if(bucket.length&&[a.resume?.x,a.resume?.z,a.resume?.r].every(Number.isFinite))resume=a.resume
- money=a.money}}catch{}
- const save=()=>{try{localStorage.setItem('aruna.port',JSON.stringify({fish,money,bucket,resume}));return true}catch{return false}}
+ rented=a.rented===true;usedTrial=a.usedTrial===true;money=a.money}}catch{}
+ const save=()=>{try{localStorage.setItem('aruna.port',JSON.stringify({fish,money,bucket,resume,rented,usedTrial}));return true}catch{return false}}
  market=fishMarket(()=>fish,()=>money,(original,total)=>{
   if(original!==fish||!fish.length||!Number.isSafeInteger(total)||total<=0)return false
   const previous=money
@@ -283,6 +286,15 @@ export function harbor(){
   if(!save()){money=previous;fish=original;return false}
   return true
  })
+ const rentPrice=()=>rented||!usedTrial?0:5
+ function rent(){
+  if(rented)return true
+  const fee=rentPrice(),trial=usedTrial
+  if(money<fee)return false
+  rented=usedTrial=true;money-=fee
+  if(save())return true
+  rented=false;usedTrial=trial;money+=fee;return false
+ }
  const distance=()=>Math.hypot(x-66,z-24)
  const moored=()=>distance()<3.4&&Math.abs(velocity)<2
  function showCount(){
@@ -297,12 +309,13 @@ export function harbor(){
   $('ashore').textContent=moored()?'Turun di dermaga':home?'Kemudi manual':'Pandu pulang'
  }
  function back(){
+  if(mode===7){age=7.2;return false}
   if(distress)return false
   if(mode!==3)return true
   if(tackle.active){drive();return false}
   if(!moored()){home=!home;boatButton();return false}
   const count=bucket.length
-  fish=fish.concat(bucket);bucket=[];resume=null;save()
+  fish=fish.concat(bucket);bucket=[];resume=null;rented=false;save()
   if(count)window.aruna.notify(count+' ikan dibawa ke darat · Jual di kios Pak Bahari')
   return true
  }
@@ -335,6 +348,7 @@ export function harbor(){
   if(!mode)return
   distress=null
   if(mode===3&&bucket.length){resume={x,z,r};save()}
+  if(mode===7){$('vestFilm').hidden=true;document.body.classList.remove('fittingVest')}
   if(mode===6){market.close();document.body.classList.remove("weighing")}
   bucketView=null;mode=0;drive();$('seaHUD').hidden=true;$('mask').hidden=true
   document.body.classList.remove('atSea','angler','scopeMode')
@@ -354,6 +368,11 @@ export function harbor(){
   $('optics').hidden=n!==4
   document.body.classList.add('atSea')
 
+  if(mode===7){
+   document.body.classList.add('fittingVest')
+   $('seaHUD').hidden=true;$('vestFilm').hidden=false
+   $('vestSkip').onclick=()=>{age=7.2}
+  }
   if(mode===6){$('seaHUD').hidden=true;market.open();document.body.classList.add('weighing')}
   if(n===4)document.body.classList.add('scopeMode')
   if(n===0)$('seaFade').animate?.([{opacity:1},{opacity:0}],{duration:600})
@@ -379,14 +398,14 @@ export function harbor(){
   d.boat=boat
   const seat=place({...boat,r:d.r},.34,-1.65)
   const water=wave(victim.x,victim.z,t)
-  const depth=1.14+.93*ease(4.4,6.3,a)-.96*ease(7.1,9.2,a)+.11*sin(a*5)
+  const depth=rented?.91+.055*sin(a*3):1.14+.93*ease(4.4,6.3,a)-.96*ease(7.1,9.2,a)+.11*sin(a*5)
   p.set(victim.x+(seat.x-victim.x)*lift,
    (water+.84-(depth+.84)*fall+1.35*sin(PI*fall))*(1-lift)+(boat.y+1)*lift+1.32*sin(PI*lift),
    victim.z+(seat.z-victim.z)*lift)
   if(a>=7&&a-dt<7)beep(760)
-  $('seaTitle').textContent=a<1.8?'Awas! Ombak besar dari samping':a<3.7?'Speedboat terbalik!':a<5.7?'Terjatuh ke laut!':a<8?'Tenggelam · Sinyal darurat terkirim':a<11?'Tim SAR mendekat':a<13.6?'Tim SAR menarik Anda ke kapal':'Selamat! Tim SAR membawa Anda ke dermaga'
+  $('seaTitle').textContent=a<1.8?'Awas! Ombak besar dari samping':a<3.7?'Speedboat terbalik!':a<5.7?'Terjatuh ke laut!':a<8?(rented?'Pelampung menahan Anda di permukaan':'Tenggelam · Sinyal darurat terkirim'):a<11?'Tim SAR mendekat':a<13.6?'Tim SAR menarik Anda ke kapal':'Selamat! Tim SAR membawa Anda ke dermaga'
   if(a>=17){
-   fish=fish.concat(bucket);bucket=[];resume=null;save()
+   fish=fish.concat(bucket);bucket=[];resume=null;rented=false;save()
    return 'boatRescued'
   }
  }
@@ -395,7 +414,7 @@ export function harbor(){
   craft(add,3,x,wave(x,z,t)+.84-.99*ease(1.7,3.3,a),z,r,t,d.flip)
   if(a>=5)sarBoat(add,d,boat,t,14+Math.min(9,a-5))
   const seated=a<1.85||a>=13.6
-  figure(add,{x:p.x,y:p.y,z:p.z,r:a<1.85?r:d.r+PI/2,o:window.aruna.appearance||suit,e:seated?'sit':'wave',seat:seated,air:!seated&&a<3.7},t)
+  figure(add,{vest:rented,x:p.x,y:p.y,z:p.z,r:a<1.85?r:d.r+PI/2,o:window.aruna.appearance||suit,e:seated?'sit':'wave',seat:seated,air:!seated&&a<3.7},t)
   if(a>2&&a<12){
    for(let j=0;j<18;j++){
     const u=(a*1.7+j*.37)%1,rad=.36+.62*u
@@ -458,6 +477,12 @@ export function harbor(){
   if(!mode)return
   if(mode===6){market.tick(dt,beep);return}
   age+=dt
+  if(mode===7){
+   if((age>=4.33&&age-dt<4.33)||(age>=5.11&&age-dt<5.11))beep(760)
+   $('vestCaption').textContent=age<1.8?'Mengangkat rompi':age<3.6?'Mengenakan pelampung':age<5.35?'Mengunci pengait':'Siap berlayar'
+   if(age>=7.2)return 'vestReady'
+   return
+  }
   const {f,d,e,zoom}=controls
   let msg='',s=voyage(t)
   if(mode===3&&distress)return evacuate(dt,p,beep)
@@ -530,10 +555,11 @@ export function harbor(){
    camY+=((p.y)-camY)*(1-Math.exp(-dt*4))
    chart(p,s,mode===1?s.r+orbit:r)
   }
-  $('seaTitle').textContent=msg
+  $('seaTitle').textContent=(mode===3&&rented?'Rompi aktif · ':'')+msg
  }
  function camera(p){
   if(!mode)return null
+  if(mode===7)return fittingCamera(age)
   if(mode===6)return market.camera()
   if(mode===5)return {x:58,y:2,z:stations[4],angle:PI/2+r,slope:tilt,fov}
   if(mode===3&&distress)return fishingRescueCamera(p)
@@ -557,6 +583,7 @@ export function harbor(){
   return {x:p.x-chase*sin(a),y:Math.max(camY+4.8,p.y+3.5,wave(p.x-chase*sin(a),p.z-chase*cos(a),t)+2.8),z:p.z-chase*cos(a),angle:PI-a,slope:.33}
  }
  function scenery(add,p){
+  if(mode===7)figure(add,{x:50,y:.01,z:23.3,r:0,vest:true,fitting:age,o:{...(window.aruna.appearance||suit),back:0}},t)
   const ship=voyage(t)
   if(ship.age===undefined||ship.age<19)vessel(add,ship,night)
   if(ship.age!==undefined)rescueScene(add,ship,t)
@@ -596,6 +623,8 @@ export function harbor(){
 
  }
  function actor(add,q,m){
+  // Penumpang speedboat selalu duduk. Nilai gerak 1 menandai rompi untuk rekan daring.
+  if(m===3){q.vest=q.m===1;q.m=0;if(q.vest)q.o={...q.o,back:0}}
   if(m===3||m===4){craft(add,m,q.x,q.y,q.z,q.r,t);q.e='sit';q.seat=true;if(m===3&&tackle.data&&Math.hypot(q.x-x,q.z-z)<.01)q.rod=tackle.data.power}
   if(m===1){
    const event=accident(t)
@@ -607,9 +636,10 @@ export function harbor(){
   }
   if(m!==5)figure(add,q,t)
  }
- return {get closed(){return accident(t)?.remaining||0},look,toggleView,get hideSelf(){return !!distress||mode===6||mode===1&&hidden},deckZoom(v){range=clamp(range+v,2,6)},start,stop,tick,camera,scenery,actor,labels,stations,
+ return {get closed(){return accident(t)?.remaining||0},look,toggleView,get hideSelf(){return mode===7||!!distress||mode===6||mode===1&&hidden},deckZoom(v){range=clamp(range+v,2,6)},start,stop,tick,camera,scenery,actor,labels,stations,
   anchor,drive,back,get mode(){return mode},get night(){return night},
-  get money(){return money},get fish(){return fish},get walk(){return walking},
+  rent,get rentPrice(){return rentPrice()},get rented(){return rented},
+  get money(){return money},get fish(){return fish},get walk(){return mode===3&&rented?1:walking},
   get r(){return mode===1?r+voyage(t).r:r},
   hold:v=>{held=v;if(v)pulse=true},zoom:v=>fov=clamp(fov-v,8,50)}
 }
