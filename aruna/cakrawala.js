@@ -1,3 +1,4 @@
+import {fitVest} from './src/games/fishing/vest.js'
 // Model Cakrawala III, diekspor dari mesh Unity ke koordinat lokal Three.
 import * as T from './three.module.min.js'
 import packed from './silk.js'
@@ -206,6 +207,7 @@ export function motion(r,p,t){
   body.rotation.z=.13*sin(t*6);head.rotation.y=-.29*sin(t*6)
   for(const {s,leg,knee} of legs){leg.rotation.x=-.56*Math.max(0,s*sin(t*6));knee.rotation.x=-leg.rotation.x*1.8}
  }else body.rotation.z=0
+ fitVest(r,p)
  if(p.dockWalker)npcFeet(r,phase,blend)
  else if(!sit&&!air&&!dance)footwork(r,phase,blend,p.m===2)
 }
