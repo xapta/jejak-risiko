@@ -1,3 +1,4 @@
+import {airborne,drawCanopies} from './src/core/Drop.js'
 import {shopInterior,zipCourse,glider,riders,figure,viewport,batch,stage,software} from './figures.js'
 import {names,titles,games,costs,clamp,portals,dist} from './rules.js'
 import * as T from './three.module.min.js'
@@ -336,7 +337,7 @@ tag.style.left=u+'px';tag.style.top=v+'px'
 tag.onclick=click||(()=>person(p))
 let bubble=p&&p.until>Date.now()?p.bubble:''
 if(tag.dataset.last!==text+'|'+bubble){tag.textContent=text;if(bubble)el('span',tag,bubble);tag.dataset.last=text+'|'+bubble}}
-let boxes=[],visible=[],labels=[],hits=[],passengers=[],passengerTags=[]
+let sails=[],boxes=[],visible=[],labels=[],hits=[],passengers=[],passengerTags=[]
 function prepare(t,view){
  passengers=[];passengerTags=[]
  let groups=new Map(),camera
@@ -373,7 +374,8 @@ function specialActor(p,self,t){
  if(!scene)return false
  const q={...p,x:self?api.p.x:p.x,y:scene===1?80:self?api.p.y:p.y,z:self?api.p.z:p.z,r:self?Math.PI-api.yaw():p.r}
  if(self&&scene===1)Object.assign(q,api.walkingPose())
- if(scene===2)glider(add,q,t)
+ if(scene===3)airborne(add,q,t,sails,self?api.drop():null)
+ else if(scene===2)glider(add,q,t)
  else figure(add,q,t)
  if(online&&!self)labels.push([q.x,q.y+2.34,q.z,q.o.name,p])
  return true
@@ -385,7 +387,7 @@ function actFigure(q,a,t){
  return actor
 }
 function collect(t,skip=false){
-boxes=[];visible=[];labels=[];hits=[]
+sails=[];boxes=[];visible=[];labels=[];hits=[]
 if(!hub){
  boxes.push(...passengers);labels.push(...passengerTags)
  const a=api.action()
@@ -481,7 +483,7 @@ if(!active||!sheet.hidden||document.activeElement.tagName==='INPUT')f=d=0
 if(!hub){vy-=20*dt;up=Math.max(0,up+vy*dt);if(!up)vy=0}
 if(now-last>60||jump){
 let dx=d*Math.cos(look)+f*Math.sin(look),dz=d*Math.sin(look)-f*Math.cos(look)
-send(hub?{type:'input',scene:api.sceneMode(),dx,dz,r:f||d?Math.atan2(dx,dz):my?.R||0,j:jump,run}:{type:'input',scene:api.sceneMode(),park:window.park?.packet,port:api.port.mode,ride:api.ride(),seat:api.action()?.seat??-1,x:api.p.x,y:api.sceneMode()===2||api.port.mode?api.p.y:up,z:api.p.z,r:api.port.mode?api.port.r:api.action()?.r??api.walkingPose().r,m:api.port.mode?Math.abs(api.port.walk):api.walkingPose().m})
+send(hub?{type:'input',scene:api.sceneMode(),dx,dz,r:f||d?Math.atan2(dx,dz):my?.R||0,j:jump,run}:{type:'input',scene:api.sceneMode(),park:window.park?.packet,port:api.port.mode,ride:api.ride(),seat:api.action()?.seat??-1,x:api.p.x,y:api.sceneMode()>=2||api.port.mode?api.p.y:up,z:api.p.z,r:api.drop()?Math.PI-api.yaw():api.port.mode?api.port.r:api.action()?.r??api.walkingPose().r,m:api.port.mode?Math.abs(api.port.walk):api.walkingPose().m})
 jump=false;last=now}
 if(hub&&my){
 view??=viewport(canvas);collect(now*.001)
@@ -514,8 +516,9 @@ const apiView={prepare,notify:toast,
  setTimeout(()=>{if(pending?.cb===cb){pending=null;cb(false)}},5000)},
  get hub(){return hub},get block(){return !sheet.hidden},get enabled(){return !!(online&&my&&!hub&&api.zone()>=0)},get zoom(){return online?api.zoom:0},tick,customize,solo:disconnect,
 gl(scene,cam,f,skip){
+drawCanopies(scene,[])
 if(window.festival?.active||(!this.enabled&&!f.seat&&!f.port)||f.focus||f.watch){if(scene.userData.social)batch(scene,[]);hideTags();return}
-scene.userData.social=true;collect(f.t,skip);batch(scene,boxes);cam.updateMatrixWorld()
+scene.userData.social=true;collect(f.t,skip);drawCanopies(scene,sails);batch(scene,boxes);cam.updateMatrixWorld()
 mark((x,y,z)=>{let v=new T.Vector3(x,y,z).applyMatrix4(cam.matrixWorldInverse),d=-v.z;v.applyMatrix4(cam.projectionMatrix);return [(1+v.x)*f.W/2,(1-v.y)*f.H/2,d]})},
 cpu(ctx,list,project,f,skip){
 if(window.festival?.active||(!this.enabled&&!f.seat&&!f.port)||f.focus||f.watch){hideTags();return}
