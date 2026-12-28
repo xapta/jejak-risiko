@@ -1,9 +1,9 @@
-import {rig,simulator} from './src/games/fishing/index.js'
-let tackle=null,bucketView=null
+import {rig,simulator,marketStall,fishMarket} from './src/games/fishing/index.js'
+let market=null,tackle=null,bucketView=null
 // Bab VI. Semua posisi dalam meter, +X mengarah ke laut.
 import {figure} from './figures.js'
 const {sin,cos,PI}=Math,clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
-const labels=['Kapal pesiar','','Speedboat · Memancing','Jet ski','Teropong','Kios Pak Bahari']
+const labels=['Kapal pesiar','','Speedboat · Memancing','Jet ski','Teropong','Kios Pak Bahari · Timbang ikan']
 const stations=[0,-24,24,28,-29,-19]
 const suit={skin:'#b87948',shirt:'#ee9227',hair:1,face:0,pants:'#173455',shoes:'#273246'}
 const blue='#113a58',white='#fff6de',teal='#18a297',amber='#ffae36'
@@ -90,7 +90,7 @@ function wave(x,z,time){
  return surge(x,z,time)+.055+(.045+.955*k*k*(3-2*k))*(2.4*sin(.114*x+.035*z+1.05*t)+1.04*sin(.068*x-.155*z+1.4*t)+.42*sin(.28*x+.19*z+1.95*t))
 }
 export function openSea(scene){
- const showGear=rig(scene)
+ const showGear=rig(scene),displayScale=marketStall(scene)
  const geo=new T.PlaneGeometry(2,2,192,192),p=geo.attributes.position
  // Kisi rapat dekat kamera, jarang di cakrawala.
  const stretch=a=>a*(72+360*a*a)
@@ -135,6 +135,7 @@ export function openSea(scene){
  water.frustumCulled=false;scene.add(water)
  return (cam,time,night)=>{
   water.position.set(Math.round(cam.position.x),0,Math.round(cam.position.z))
+  displayScale(market?.reading)
   showGear(tackle?.data,bucketView)
   const storm=accident(time)
   if(storm&&storm.age<15){
@@ -260,11 +261,14 @@ export function harbor(){
  fish=a.fish.filter(valid);bucket=Array.isArray(a.bucket)?a.bucket.filter(valid):[]
  if(bucket.length&&[a.resume?.x,a.resume?.z,a.resume?.r].every(Number.isFinite))resume=a.resume
  money=a.money}}catch{}
- const save=()=>{try{localStorage.setItem('aruna.port',JSON.stringify({fish,money,bucket,resume}))}catch{}}
- const value=()=>fish.reduce((sum,a)=>sum+a.value,0)
- function sell(){
-  let paid=value();money+=paid;fish=[];save();return paid
- }
+ const save=()=>{try{localStorage.setItem('aruna.port',JSON.stringify({fish,money,bucket,resume}));return true}catch{return false}}
+ market=fishMarket(()=>fish,()=>money,(original,total)=>{
+  if(original!==fish||!fish.length||!Number.isSafeInteger(total)||total<=0)return false
+  const previous=money
+  money+=total;fish=[]
+  if(!save()){money=previous;fish=original;return false}
+  return true
+ })
  const distance=()=>Math.hypot(x-66,z-24)
  const moored=()=>distance()<3.4&&Math.abs(velocity)<2
  function showCount(){
@@ -314,6 +318,7 @@ export function harbor(){
  function stop(){
   if(!mode)return
   if(mode===3&&bucket.length){resume={x,z,r};save()}
+  if(mode===6){market.close();document.body.classList.remove("weighing")}
   bucketView=null;mode=0;drive();$('seaHUD').hidden=true;$('mask').hidden=true
   document.body.classList.remove('atSea','angler','scopeMode')
  }
@@ -332,6 +337,7 @@ export function harbor(){
   $('optics').hidden=n!==4
   document.body.classList.add('atSea')
 
+  if(mode===6){$('seaHUD').hidden=true;market.open();document.body.classList.add('weighing')}
   if(n===4)document.body.classList.add('scopeMode')
   if(n===0)$('seaFade').animate?.([{opacity:1},{opacity:0}],{duration:600})
  }
@@ -370,6 +376,7 @@ export function harbor(){
   if(Math.hypot(p.x-56,p.z+24)<4)fright=5
   fright=Math.max(0,fright-dt)
   if(!mode)return
+  if(mode===6){market.tick(dt,beep);return}
   age+=dt
   const {f,d,e,zoom}=controls
   let msg='',s=voyage(t)
@@ -442,6 +449,7 @@ export function harbor(){
  }
  function camera(p){
   if(!mode)return null
+  if(mode===6)return market.camera()
   if(mode===5)return {x:58,y:2,z:-29,angle:PI/2+r,slope:tilt,fov}
   if(mode===3&&tackle.data)return tackle.camera()
   let a=r
@@ -486,7 +494,7 @@ export function harbor(){
    if(!rot)add(52,1,z+.58,.75,.69,.72,'#b97745')
    if(mode!==3+i)craft(add,3+i,65,.78+.08*sin(t*3),24+i*4,0)
   }
-  figure(add,{x:52,y:.2,z:-19,r:-PI/2,o:{...suit,shirt:teal}},t)
+  figure(add,{x:54.1,y:.18,z:-19.82,r:-PI/2,o:{...suit,shirt:teal}},t)
   add(57,1,-29,.19,2,.19,blue);add(57,2,-29,1.2,.4,.42,blue)
   for(let j=0;j<5;j++){
    const h=fright?sin(PI*fright/5):0,X=56+h*10,Z=-24+j*.56,Y=.42+h*6
@@ -510,7 +518,7 @@ export function harbor(){
   }
   if(m!==5)figure(add,q,t)
  }
- return {get closed(){return accident(t)?.remaining||0},look,toggleView,get hideSelf(){return mode===1&&hidden},deckZoom(v){range=clamp(range+v,2,6)},start,stop,tick,camera,scenery,actor,sell,value,labels,stations,
+ return {get closed(){return accident(t)?.remaining||0},look,toggleView,get hideSelf(){return mode===6||mode===1&&hidden},deckZoom(v){range=clamp(range+v,2,6)},start,stop,tick,camera,scenery,actor,labels,stations,
   anchor,drive,back,get mode(){return mode},get night(){return night},
   get money(){return money},get fish(){return fish},get walk(){return walking},
   get r(){return mode===1?r+voyage(t).r:r},
