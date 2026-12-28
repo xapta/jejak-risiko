@@ -1,9 +1,5 @@
-import {engineN,viewN} from '../games/nusantara/rules.js'
-import {posts,findPost} from '../core/catalog.js'
-import {congklak} from '../games/congklak/rules.js'
-import {tambang} from '../games/tambang/rules.js'
-const engines={congklak,tambang}
-for(const post of posts)engines[post.key]??=engineN(post)
+import {paintball} from '../games/paintball/rules.js'
+import {findPost} from '../core/catalog.js'
 function notify(p,packet){try{p.s.send(JSON.stringify({type:'arena',...packet}))}catch{}}
 function eligible(p,post,now){
  return post&&p.zone===post.zone&&!p.play&&!p.park&&!p.pair&&!p.port&&!p.scene&&p.ride<0&&!(p.seat>=0)&&!(p.eatUntil>now)&&
@@ -11,7 +7,7 @@ function eligible(p,post,now){
 }
 function snapshot(a,now){
  a.sent=now
- a.players.forEach((p,seat)=>notify(p,{op:'state',key:a.post.key,id:a.id,seat,now,state:viewN(a.state,seat),
+ a.players.forEach((p,seat)=>notify(p,{op:'state',key:a.post.key,id:a.id,seat,now,state:{...a.state,marks:a.state.marks.slice(-5)},
   players:a.players.map(b=>({id:b.id,o:b.o}))}))
 }
 function clearArena(a){
@@ -26,9 +22,9 @@ export function leaveArena(p,reason='Pemain meninggalkan arena.'){
 }
 function advanceArena(a,now){
  if(!a.state)return
- const changed=engines[a.post.key].update(a.state,now)
+ const changed=paintball.update(a.state,now)
  if(a.state.winner!==null){snapshot(a,now);clearArena(a);return}
- if(changed&&(!['balance','force'].includes(a.post.family)||now-a.sent>=95))snapshot(a,now)
+ if(changed&&now-a.sent>=55)snapshot(a,now)
 }
 export function arenaMessage(p,m,now){
  const room=p.room,post=findPost(p.zone,m.key)
@@ -45,7 +41,7 @@ export function arenaMessage(p,m,now){
   }
   p.arena=a;a.players.push(p);p.arenaSeq=0
   if(a.players.length===1)return notify(p,{op:'wait',id:a.id,until:a.until,now})
-  a.state=engines[post.key].init(now,crypto.getRandomValues(new Uint8Array(1))[0]%2)
+  a.state=paintball.init(now)
   snapshot(a,now);return
  }
  const a=p.arena
@@ -54,12 +50,9 @@ export function arenaMessage(p,m,now){
  if(m.op!=='input'||!a.state||!Number.isSafeInteger(m.seq)||m.seq<=p.arenaSeq)return
  p.arenaSeq=m.seq
  if(!a.players.every(b=>eligible(b,a.post,now)))return leaveArena(p,'Di luar pos permainan.')
- advanceArena(a,now)
- if(!p.arena)return
- if(engines[a.post.key].input(a.state,a.players.indexOf(p),m,now)){
-  snapshot(a,now)
-  if(a.state.winner!==null)clearArena(a)
- }
+ if(now-(p.lastPaint||0)<22)return
+ p.lastPaint=now
+ paintball.input(a.state,a.players.indexOf(p),m,now)
 }
 export function arenaTick(p,now){
  const a=p.arena
