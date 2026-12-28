@@ -1,10 +1,22 @@
 # Festival Nusantara • Jejak Risiko Aruna
 
-**Rilis pertama** mencakup dua permainan 3D, masing-masing untuk satu pemain melawan NPC atau dua pemain manusia. Daftar 30 permainan di bawah adalah peta pengembangan. Hanya permainan bertanda **aktif** yang memiliki kode dan pos. Nilai diskusi, koin, dan peringkat kompetisi lama tetap terpisah.
+Setiap bab memiliki tiga pos permainan 3D. Pilih lawan NPC atau duel dua pemain daring. Permainan beregu diadaptasi menjadi duel singkat. Nilai diskusi, koin, dan peringkat kompetisi tetap terpisah.
+
+## Wahana Aruna
+
+Buka **Tantangan** di bab terkait dan pilih **Naik**, atau dekati papan wahana dan tekan E. Tekan C atau **Kamera** untuk berganti sudut pandang. Tekan Esc atau **Turun** untuk mengakhiri perjalanan lebih awal.
+
+| Bab | Wahana | Aktivitas |
+|---|---|---|
+| IV · Alun-Alun Aruna | Bianglala 30 m | Satu putaran dalam 60 detik. Kabin tetap tegak saat roda berputar. |
+| VIII · Lembah Aruna | Paralayang | Terbang selama 36 detik. Tahan A/D, tombol panah atau tombol layar untuk melewati enam cincin. |
+| IX · Taman Sakura | Roller coaster 5 km | Kelilingi taman selama 180 detik. Lihat jarak tempuh dari kursi atau ikuti tiga gerbong dari luar. |
+
+[Park.js](src/core/Park.js) mengatur posisi penumpang, kendali, dan kamera. [track.js](src/core/track.js) menjumlahkan panjang 5.000 segmen tiga dimensi lalu menormalkan lintasan tertutup menjadi 5.000 unit dengan skala satu meter per unit. Pemain lain di bab dan ruang yang sama menerima waktu mulai serta simpangan kemudi. Klien menghitung ulang posisi dari lintasan bersama.
 
 ## Masuk ke arena
 
-Buka [Aruna](https://jejak-risiko-aruna.vercel.app/) di browser WebGL 2. Pilih **Bab II → Sekolah Merdeka** atau **Bab IV → Alun-Alun Aruna**. Tekan **Tantangan → Festival Nusantara** untuk berpindah ke pos, atau dekati papan bertuliskan Festival Nusantara hingga kurang dari 4 meter. Tekan E atau ketuk tombol Mainkan. Untuk duel, kedua orang masuk melalui Avatar & Multiplayer dengan profil berbeda, kode ruang yang sama, bab yang sama, lalu pilih Daring di pos yang sama dalam 45 detik. Pemain kedua bisa memakai profil tamu bila tersedia. Esc atau Keluar mengembalikan kendali ke peta.
+Buka [Aruna](https://jejak-risiko-aruna.vercel.app/) di browser WebGL 2. Pilih salah satu dari sepuluh bab. Tekan **Tantangan → Festival Nusantara** untuk berpindah ke pos, atau dekati papan bertuliskan Festival Nusantara hingga kurang dari 4 meter. Tekan E atau ketuk tombol Mainkan. Untuk duel, kedua orang masuk melalui Avatar & Multiplayer dengan profil berbeda, kode ruang yang sama, bab yang sama, lalu pilih Daring di pos yang sama dalam 45 detik. Pemain kedua bisa memakai profil tamu bila tersedia. Esc atau Keluar mengembalikan kendali ke peta.
 
 | Pos aktif | Lokasi (x,z) | Kontrol dan tujuan |
 |---|---|---|
@@ -68,14 +80,14 @@ Server menyimpan keadaan pertandingan dalam memori. Saat keluar, berpindah wilay
 
 ## Peta 30 permainan
 
-Tiap wilayah mendapat tiga rancangan pos. Nomor mengacu pada daftar permintaan. Bentuk permainan disesuaikan untuk web. Aturan lokal dapat berbeda.
+Tiap wilayah mendapat tiga pos. Nomor mengacu pada daftar permintaan. Bentuk permainan disesuaikan untuk web. Aturan lokal dapat berbeda.
 
 | Bab | Wilayah | Pos 1 | Pos 2 | Pos 3 |
 |---|---|---|---|---|
 | I | Bandara Aruna | 5 Gasing | 13 Yoyo Tradisional | 23 Hompimpa & Suit |
-| II | Sekolah Merdeka | **1 Congklak (aktif)** | 2 Engklek | 11 Lompat Tali |
+| II | Sekolah Merdeka | **1 Congklak** | 2 Engklek | 11 Lompat Tali |
 | III | Kebun Binatang | 14 Petak Umpet | 15 Ular Naga Panjang | 24 Cublak-Cublak Suweng |
-| IV | Alun-Alun Aruna | **9 Tarik Tambang (aktif)** | 10 Balap Karung | 16 Kubuk / Panjat Pinang |
+| IV | Alun-Alun Aruna | **9 Tarik Tambang** | 10 Balap Karung | 16 Kubuk / Panjat Pinang |
 | V | Terminal Aruna | 4 Bakiak | 20 Adu Kemiri | 26 Lari Tempurung Kelapa |
 | VI | Pelabuhan Niaga | 19 Sepak Takraw | 25 Pukul Bantal | 29 Gebug Bantal / Dorong Bambu |
 | VII | Pasar Buah | 6 Kelereng | 12 Bekel | 28 Dam-Daman |
@@ -93,7 +105,7 @@ Tiap wilayah mendapat tiga rancangan pos. Nomor mengacu pada daftar permintaan. 
 | Team/Tag | 7 jaga garis, 8 rebut benteng, 14 cari pemain, 15 ikuti kepala ular, 27 teruskan sinyal | Peran tim, zona, pergantian peran dan NPC pengisi. Untuk 14 dan 27, batasi data yang dibagikan per pemain. |
 | Aiming/Projectile | 6 arahkan gundu, 17 kendalikan benang, 18 pukul kayu, 20 bidik kemiri, 21 bidik sasaran | Arah, tenaga, tumbukan, lintasan dan jarak sasaran. |
 
-Untuk menambah pos kedua di satu bab, ubah findPost menjadi pencarian pos terdekat dan validasi pos berdasarkan ID di server. Batasi katalog hingga lima pos per bab. Tambahkan modul ke daftar pemuat dan mesin aturan ke registri server. Untuk lebih dari dua peserta per pertandingan, ganti kapasitas dua, indeks lawan 1−seat, serta syarat mulai dengan konfigurasi peserta dan tim. Hompimpa untuk urutan awal atau pemecah seri masih dalam rancangan. Duel suit Duo lama tetap fitur terpisah.
+[Katalog](src/core/catalog.js) menentukan tiga pos per bab. [Pabrik plugin](src/games/nusantara/index.js) membuat kelas MiniGame sesuai pos untuk 28 permainan tambahan. [Aturan bersama](src/games/nusantara/rules.js) menangani ritme, keseimbangan, pilihan serentak, bidikan, ingatan dan Dam-Daman. Contohnya, Gobak Sodor memakai tiga jalur dan pergantian penjaga, sedangkan Kuda Bisik memakai ingatan urutan simbol. Hompimpa menjadi babak pembuka Suit. Untuk menambah pos, daftarkan kunci, koordinat, dan aturan. Batasi hingga lima pos per bab.
 
 ## Kontrak modul
 
@@ -106,7 +118,7 @@ Untuk menambah pos kedua di satu bab, ubah findPost menjadi pencarian pos terdek
 | syncState(state) | Memasang keadaan terbaru setelah pemeriksaan identitas dan revisi. |
 | cleanup() | Melepas listener, grup, geometri, tekstur dan material. |
 
-Kedua plugin mewarisi MiniGame. Plugin juga mendefinisikan camera(aspect) untuk posisi kamera dan titik pandang lokal. Kelas GameManager menginterpolasi posisi serta orientasi pada awal dan akhir permainan. Berkas rules.js per permainan hanya memuat aturan murni dan keputusan NPC, tanpa DOM atau Three.js.
+Semua plugin mewarisi MiniGame. Plugin juga mendefinisikan camera(aspect) untuk posisi kamera dan titik pandang lokal. Kelas GameManager menginterpolasi posisi serta orientasi pada awal dan akhir permainan. Berkas rules.js per permainan hanya memuat aturan murni dan keputusan NPC, tanpa DOM atau Three.js.
 
 ### Varian yang diterapkan
 
