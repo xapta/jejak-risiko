@@ -2,7 +2,7 @@ import {entrance} from './src/games/school/index.js'
 import {openSea} from './harbor.js'
 import {posts} from './src/core/catalog.js'
 import {covers as dockCovers} from './src/games/paintball/rules.js'
-import {traveller,outfitFor,footwork} from './cakrawala.js'
+import {traveller,outfitFor,footwork,npcFeet} from './cakrawala.js'
 import {panorama,landscape} from './horizon.js'
 // Kota Aruna. Satuan dunia dalam meter.
 import * as T from './three.module.min.js'
@@ -312,7 +312,7 @@ shadow.visible=!seat
 if(cape){cape.visible=!seat;cape.rotation.x=.08+.35*abs(stride)+.036*sin(t*3)}
 body.position.y=(seat?-.36:0)+.009*beat+.042*abs(stride)
 body.rotation.x=reading?.07:seat?.055:abs(stride)*.08
-head.rotation.y=.09*sin(t+a.i)
+head.rotation.y=.09*sin(t+a.i)+(camera?0:a.glance||0)
 head.rotation.x=reading?.34+.04*beat:.035*sin(t*2)+.055*(speaking||talking?1:0)*sin(t*4)
 eyes.forEach(o=>o.scale.y=sin(t*2+a.i)>.991?.1:1)
 mouth.scale.y=speaking||talking&&beat>0?.012+.009*abs(sin(t*14)):.005
@@ -331,6 +331,7 @@ leg.rotation.x=seat?-1.60:-s*.73*stride
 knee.rotation.x=seat?1.54:.06+Math.max(0,stride*s)*.75}
 body.rotation.y=0
 if(a.i===-1&&!camera&&!seat)footwork(rigData,a.phase,a.blend,a.m===2)
+if(a.i>=0&&!camera&&!pose)npcFeet(rigData,a.phase||0,a.blend||0)
 if(camera)root.rotation.y=-.08}
 let lastW=0,lastH=0
 const pins=new Map()
