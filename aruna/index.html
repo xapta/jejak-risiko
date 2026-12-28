@@ -30,6 +30,8 @@
 <section id=seatMenu hidden aria-label="Saat duduk"><button id=meal>Makan / Minum</button><button id=rise>Berdiri</button></section>
 <div id=mask hidden></div><div id=seaFade></div>
 <div id=seaHUD hidden><div id=seaTitle></div><div id=gauge hidden><i></i></div>
+<div hidden id=gear style="margin:7px 0 12px"><select id=lure aria-label="Umpan" style="background:#124558;color:white;padding:8px;border-radius:8px"><option value="0">Udang · cepat</option><option value="1">Cumi · kakap</option><option value="2">Jig · tuna</option></select> <select id=castLength aria-label="Jarak lempar" style="background:#124558;color:white;padding:8px;border-radius:8px"><option value="6">6 m</option><option value="10">10 m</option><option value="14">14 m</option></select></div>
+<button id=fishBoat hidden>Memancing</button><button id=drive hidden>Kemudi</button>
 <button id=reel>Tarik · E</button><span id=optics><button id=far>−</button><button id=closer>+</button></span>
 <button id=deckView hidden>POV mata</button> <button id=ashore>Ke dermaga</button></div>
 <section hidden id=shopHUD><strong>KKMP • Toko Koperasi</strong><button id=browse>Belanja</button> <button id=exitStore>Keluar</button></section>
@@ -579,25 +581,29 @@ function paintDock(post){
  p.set(post.x-1.7,0,post.z);yaw=pi/2;closePanel();zoneGather()
 }
 function portMenu(){
- panel('BAB VI   /   DERMAGA TIMUR','Pelabuhan Niaga','<p>Laut 500.000 m² · Kapal pesiar berkeliling selama 2 menit 10 detik. Gunakan WASD atau stik untuk berjalan di dek. Geser layar untuk melihat sekeliling atau pilih POV mata. Kemudikan jet ski ke arah laut lepas dan lewati puncak ombak untuk mencetak rekor waktu melayang. Pelampung kuning menandai batas laut. Tekan Esc atau Ke dermaga untuk kembali.</p><article>'+port.fish.length+' ikan · '+port.money+' koin pelabuhan</article>')
+ panel('BAB VI   /   DERMAGA TIMUR','Pelabuhan Niaga','<p>Laut 500.000 m² · Kapal pesiar berkeliling selama 2 menit 10 detik. Gunakan WASD atau stik untuk berjalan di dek. Geser layar untuk melihat sekeliling atau pilih POV mata. Untuk memancing, naik speedboat dan pilih Memancing. Tahan Gulung hingga indikator mendekati batas hijau lalu lepaskan. Kemudikan jet ski ke arah laut lepas dan lewati puncak ombak untuk mencetak rekor waktu melayang. Pelampung kuning menandai batas laut. Tekan Esc atau Ke dermaga untuk kembali.</p><article>'+port.fish.length+' ikan · '+port.money+' koin pelabuhan</article>')
  if(window.festival?.post)btn('Paintball · Dermaga kontainer',()=>{paintDock(window.festival.post);window.festival.open()},true)
- grid(port.labels.map((name,i)=>[name,()=>portStart(i)]))
+ grid(port.labels.map((name,i)=>[name,()=>portStart(i)]).filter((_,i)=>i!==1))
  btn('Kembali',closePanel)
 }
 function portStart(i){
+ if(i===1)i=2
  if(i===0&&port.closed){
   panel('PELABUHAN NIAGA','Pelayaran dihentikan sementara','<p>Kapal pengganti bersandar dalam '+port.closed+' detik. Aktivitas lain tetap tersedia.</p>')
   btn('Aktivitas pelabuhan',portMenu,true);btn('Kembali',closePanel);return
  }
  stand();eating=null;watch=null;releaseControls();closePanel()
- p.set(i===1?58:56,0,port.stations[i]);yaw=pi/2
+ p.set(56,0,port.stations[i]);yaw=pi/2
  if(i===5){
-  panel('KIOS IKAN & SUVENIR','Pak Bahari','<p>'+(port.fish.length?'Saya tawar '+port.value()+' koin untuk seluruh tangkapanmu. Sepakat?':'Belum ada tangkapan. Coba memancing di ujung dermaga.')+'</p>'+port.fish.map(a=>'<article>'+a.name+' · '+a.rarity+' · '+a.kg+' kg · '+a.value+' koin</article>').join(''))
+  panel('KIOS IKAN & SUVENIR','Pak Bahari','<p>'+(port.fish.length?'Saya tawar '+port.value()+' koin untuk seluruh tangkapanmu. Sepakat?':'Belum ada tangkapan. Naik speedboat dan pilih Memancing.')+'</p>'+port.fish.map(a=>'<article>'+a.name+' · '+a.rarity+' · '+a.kg+' kg · '+a.value+' koin</article>').join(''))
   if(port.fish.length)btn('Jual semua ikan',()=>{let paid=port.sell();panel('TRANSAKSI SELESAI','+'+paid+' koin','<p>Saldo pelabuhan '+port.money+' koin.</p>');btn('Kembali',closePanel)},true)
   btn('Kembali',closePanel);return}
  port.start(i)
 }
 $('ashore').onclick=quitPort
+$('fishBoat').onclick=()=>{releaseControls();port.anchor()}
+$('drive').onclick=()=>{releaseControls();port.drive()}
+window.addEventListener('blur',()=>port.hold(false))
 $('reel').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);port.hold(true)}
 $('reel').onpointerup=$('reel').onpointercancel=$('reel').onlostpointercapture=()=>port.hold(false)
 $('closer').onclick=()=>port.zoom(4);$('far').onclick=()=>port.zoom(-4)
@@ -915,7 +921,7 @@ function nearbyAction(){
  if(ride||watch||zone<0||port.mode)return
  if(Math.hypot(p.x-site.kkmp.x,p.z-site.kkmp.front)<4.5){el.hidden=false;el.textContent=interactLabel()+'Masuk toko KKMP';el.onclick=enterShop;return}
  if(zone===7&&Math.hypot(p.x+14,p.z)<4.2){el.hidden=false;el.textContent=interactLabel()+'Flying fox · Naik ke puncak';el.onclick=startZip;return}
- if(zone===5)for(let [i,z] of port.stations.entries())if(Math.hypot(p.x-(i===5?52:56),p.z-z)<2.9){
+ if(zone===5)for(let [i,z] of port.stations.entries())if(i!==1&&Math.hypot(p.x-(i===5?52:56),p.z-z)<2.9){
  el.hidden=false;el.textContent=interactLabel()+port.labels[i];el.onclick=()=>portStart(i);return}
  let closest=Infinity,choice
  for(let q of seats){
