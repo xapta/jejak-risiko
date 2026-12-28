@@ -574,8 +574,13 @@ function quitPort(){
  const z=port.stations[port.mode-1];port.stop();releaseControls()
  p.set(54,0,z);yaw=pi/2
 }
+function paintDock(post){
+ endSpecial();quitPort();exitRide();stand();eating=null;watch=null;releaseControls()
+ p.set(post.x-1.7,0,post.z);yaw=pi/2;closePanel();zoneGather()
+}
 function portMenu(){
  panel('BAB VI   /   DERMAGA TIMUR','Pelabuhan Niaga','<p>Gunakan arah untuk berjalan di dek, mengemudi, atau mengarahkan teropong. Tekan Esc atau Ke dermaga untuk kembali.</p><article>'+port.fish.length+' ikan · '+port.money+' koin pelabuhan</article>')
+ if(window.festival?.post)btn('Paintball · Dermaga kontainer',()=>{paintDock(window.festival.post);window.festival.open()},true)
  grid(port.labels.map((name,i)=>[name,()=>portStart(i)]))
  btn('Kembali',closePanel)
 }
@@ -1012,15 +1017,10 @@ if(attraction&&window.park?.info)btn('Naik '+attraction.name+' · '+attraction.d
  endSpecial();quitPort();exitRide();stand();eating=null;watch=null;releaseControls()
  p.set(attraction.x,0,attraction.z+2.3);yaw=0;closePanel();zoneGather();window.park.start()
 },true)
-for(const {post} of window.festival?.entries||[])
-if(post&&post.zone===zone)btn('Arena '+post.title+' →',()=>{
- endSpecial();quitPort();exitRide();stand();eating=null;watch=null;releaseControls()
- p.set(post.x,0,post.z+2.6);yaw=0;closePanel();zoneGather()
-},true)
 if(zone===7)btn('Flying fox · Dari puncak air terjun',startZip,true)
 btn('Masuk toko KKMP · Belanja',enterShop,true)
 if(zone===7)btn('Jembatan Air Terjun · Ikuti jalur batu ke goa',()=>{track(0);closePanel();placeStart()},true)
-if(zone===5)btn('Aktivitas Pelabuhan · 6 pilihan',portMenu,true)
+if(zone===5)btn('Aktivitas Pelabuhan · Dermaga Timur',portMenu,true)
 if(zone!==0)btn('Terbang lintas bab · 10 wahana',flightMenu,true)
 if(vehicles.length)btn(zone===0?'Naik kendaraan · Terbang lintas bab':'Naik kendaraan · '+vehicles.length+' pilihan',zone===0?flightMenu:ridesMenu,true)
 if(zone===0)btn('Pantau Penerbangan · '+site.flights.length+' wahana',airshow,true)
@@ -1126,6 +1126,7 @@ let x=stop?stop.x:friend?friend.x+friend.side*1.36:24*(i%5-2)+(i%2?2.65:-2.65)
 let z=stop?stop.z:friend?friend.z+.36:24*(Math.floor(i/5)%5-2)+sin(time*.17+i*13)*9
 let cart=zone===3?site.carts[i-30]:null
 if(cart){x=cart.x+cart.nz*2.15+cart.nx*1.2;z=cart.z-cart.nx*2.15+cart.nz*1.2}
+else if(zone===5&&!stop&&!friend&&x>44&&z>36)x=43
 else if(zone===3&&!stop&&!friend&&!clearPath(x,z)){x=12*(i%4)-18;z=8+Math.sin(i+time*.12)*3}
 if(zone===4&&!stop&&!friend)z=24*(Math.floor(i/5)%5-2)+sin(time*.17+i*13)*4
 let dist=Math.hypot(p.x-x,p.z-z),priority=i===who?3:stop?2:cart?1.5:1
@@ -1176,7 +1177,7 @@ let draw=null
 if(document.documentElement){
 window.park=new Park({p,release:releaseControls,land:(x,z)=>{p.set(x,0,z);yaw=0},result:msg=>window.aruna.notify(msg),
  free:()=>$('veil').hidden&&!window.aruna?.block&&!window.aruna?.hub&&!window.festival?.active&&!sceneMode()&&!ride&&!watch&&!sitting&&!eating&&!port.mode&&zone>=0})
-window.festival=new GameManager({p,release:releaseControls,
+window.festival=new GameManager({p,visitDock:paintDock,release:releaseControls,
  free:()=>$('veil').hidden&&!window.park?.active&&!window.aruna?.block&&!window.aruna?.hub&&!sceneMode()&&!ride&&!watch&&!sitting&&!eating&&!port.mode&&zone>=0})
 
 const {social}=await import('./social.js')
