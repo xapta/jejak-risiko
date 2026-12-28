@@ -1,5 +1,5 @@
 import {rig,simulator,marketStall,fishMarket} from './src/games/fishing/index.js'
-let market=null,tackle=null,bucketView=null
+let distress=null,market=null,tackle=null,bucketView=null
 // Bab VI. Semua posisi dalam meter, +X mengarah ke laut.
 import {figure} from './figures.js'
 const {sin,cos,PI}=Math,clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
@@ -57,6 +57,9 @@ function rescueScene(add,s,t){
   add(d.x,wave(d.x,d.z,t)+.08,d.z,.29,.21,1+j%3*.5,'#976240',j+sin(t))
  }
  if(a<14)return
+ sarBoat(add,s,boat,t,a)
+}
+function sarBoat(add,s,boat,t,a){
  const b=local(add,boat.x,boat.y,boat.z,s.r)
  b(0,0,0,3.75,1,7.6,'#ed5615');b(0,.53,0,3.32,.14,7.15,white)
  b(0,.01,-3.85,2.55,.93,1.15,'#ff8020')
@@ -85,9 +88,15 @@ function rescueScene(add,s,t){
  }
 }
 
+// Ombak samping pada lokasi pemancing. Profil sama dengan vertex shader.
+function squall(x,z){
+ if(!distress)return 0
+ const d=distress
+ return d.height*Math.exp(-(((x-d.front)/4)**2+((z-d.z)/13)**2))
+}
 function wave(x,z,time){
  const t=waveClock(time),k=clamp((x-80)/210,0,1)
- return surge(x,z,time)+.055+(.045+.955*k*k*(3-2*k))*(2.4*sin(.114*x+.035*z+1.05*t)+1.04*sin(.068*x-.155*z+1.4*t)+.42*sin(.28*x+.19*z+1.95*t))
+ return squall(x,z)+surge(x,z,time)+.055+(.045+.955*k*k*(3-2*k))*(2.4*sin(.114*x+.035*z+1.05*t)+1.04*sin(.068*x-.155*z+1.4*t)+.42*sin(.28*x+.19*z+1.95*t))
 }
 export function openSea(scene){
  const showGear=rig(scene),displayScale=marketStall(scene)
@@ -95,10 +104,10 @@ export function openSea(scene){
  // Kisi rapat dekat kamera, jarang di cakrawala.
  const stretch=a=>a*(72+360*a*a)
  for(let j=0;j<p.count;j++)p.setXYZ(j,stretch(p.getX(j)),0,stretch(p.getY(j)))
- const u={breaker:{value:new T.Vector4()},across:{value:new T.Vector2()},clock:{value:0},dark:{value:0},mist:{value:scene.fog.color}}
+ const u={squall:{value:new T.Vector3()},breaker:{value:new T.Vector4()},across:{value:new T.Vector2()},clock:{value:0},dark:{value:0},mist:{value:scene.fog.color}}
  const water=new T.Mesh(geo,new T.ShaderMaterial({
   uniforms:u,side:T.DoubleSide,
-  vertexShader:`uniform vec4 breaker;uniform vec2 across;uniform float clock;varying vec3 v,N;varying float crest;
+  vertexShader:`uniform vec3 squall;uniform vec4 breaker;uniform vec2 across;uniform float clock;varying vec3 v,N;varying float crest;
   void main(){
    v=(modelMatrix*vec4(position,1.)).xyz;
    float k=.045+.955*smoothstep(80.,290.,v.x);
@@ -110,7 +119,10 @@ export function openSea(scene){
    float side=dot(offsetSea,across)-breaker.z;
    float along=dot(offsetSea,vec2(-across.y,across.x));
    float lift=breaker.w*exp(-side*side/64.-along*along/1764.);
-   v.y+=lift;crest+=lift;
+   vec2 stormDelta=(v.xz-squall.xy)/vec2(4.,13.);
+   float sideWave=squall.z*exp(-dot(stormDelta,stormDelta));
+   v.y+=lift+sideWave;crest+=lift+sideWave;
+   N.x+=sideWave*stormDelta.x*.5;
    N=normalize(N+vec3(across.x,0.,across.y)*lift*side/32.);
    gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
   }`,
@@ -137,6 +149,8 @@ export function openSea(scene){
   water.position.set(Math.round(cam.position.x),0,Math.round(cam.position.z))
   displayScale(market?.reading)
   showGear(tackle?.data,bucketView)
+  if(distress)u.squall.value.set(distress.front,distress.z,distress.height)
+  else u.squall.value.z=0
   const storm=accident(time)
   if(storm&&storm.age<15){
    u.breaker.value.set(storm.x,storm.z,storm.front,11*ease(0,2,storm.age)*(1-ease(10,15,storm.age)))
@@ -200,9 +214,9 @@ function vessel(add,s,night){
  }
  if(s.moored)add(60.5,1.33,4,7,.18,2.3,'#b78356',0,0,.32)
 }
-export function craft(add,m,x,y,z,r,t=0){
+export function craft(add,m,x,y,z,r,t=0,flip=0){
  const [pitch,roll]=attitude(x,z,r,t,1.6)
- const b=local(add,x,y,z,r,new T.Euler(pitch,r,roll*.65,"YXZ")),jet=m===4
+ const b=local(add,x,y,z,r,new T.Euler(pitch,r,roll*.65+flip,"YXZ")),jet=m===4
  b(0,-.45,0,jet?1.2:2.25,.52,jet?3:5,jet?'#ed4355':white)
  b(0,-.23,0,jet?1:2,.19,jet?2.8:4.9,jet?amber:teal)
  b(0,-.06,-.36,.83,.3,1.58,blue)
@@ -283,6 +297,7 @@ export function harbor(){
   $('ashore').textContent=moored()?'Turun di dermaga':home?'Kemudi manual':'Pandu pulang'
  }
  function back(){
+  if(distress)return false
   if(mode!==3)return true
   if(tackle.active){drive();return false}
   if(!moored()){home=!home;boatButton();return false}
@@ -304,19 +319,21 @@ export function harbor(){
   bucketView={pos,pitch,roll,r,time:t,types}
  }
  function drive(){
+  if(distress)return
   home=false;tackle.reset();held=pulse=false
   $('bucketCount').hidden=mode!==3;showCount()
   $('ashore').hidden=false;$('ashore').textContent='Ke dermaga';boatButton()
   $('fishBoat').hidden=mode!==3;map.hidden=mode!==3
  }
  function anchor(){
-  if(mode!==3||tackle.active)return
+  if(mode!==3||distress||tackle.active)return
   home=false;velocity=0;held=pulse=false
   if(x+sin(r)*15<65||x+sin(r)*15>1066||Math.abs(z+cos(r)*15)>250)r=x<560?PI/2:-PI/2
   map.hidden=$('fishBoat').hidden=true;tackle.ready()
  }
  function stop(){
   if(!mode)return
+  distress=null
   if(mode===3&&bucket.length){resume={x,z,r};save()}
   if(mode===6){market.close();document.body.classList.remove("weighing")}
   bucketView=null;mode=0;drive();$('seaHUD').hidden=true;$('mask').hidden=true
@@ -340,6 +357,69 @@ export function harbor(){
   if(mode===6){$('seaHUD').hidden=true;market.open();document.body.classList.add('weighing')}
   if(n===4)document.body.classList.add('scopeMode')
   if(n===0)$('seaFade').animate?.([{opacity:1},{opacity:0}],{duration:600})
+ }
+ // Satu undian saat umpan dilempar. Jangan memicu saat mengemudi atau di tambatan.
+ function capsize(beep){
+  distress={x,z,r:x<80?0:x>1055?PI:z>0?0:PI,age:0,front:x+16,height:0,flip:0}
+  velocity=0;home=held=pulse=false;tackle.reset();bucketView=null
+  document.body.classList.add('angler')
+  map.hidden=$('fishBoat').hidden=$('ashore').hidden=$('bucketCount').hidden=true
+  beep(310)
+ }
+ function evacuate(dt,p,beep){
+  const d=distress,a=d.age+=dt
+  d.front=x+8*(2-a)
+  d.height=4.3*ease(0,1,a)*(1-ease(2.3,3.6,a))
+  d.flip=PI*ease(1.55,3.15,a)
+  const fall=ease(1.8,3.65,a),lift=ease(11,13.6,a)
+  const drift=3.1*fall+.17*sin(a*2)*fall
+  const victim=place(d,drift,0)
+  const boat=place(d,6.2,-29*(1-ease(5,10.6,a))+1.6+7*ease(14,17.5,a))
+  boat.y=wave(boat.x,boat.z,t)+.48
+  d.boat=boat
+  const seat=place({...boat,r:d.r},.34,-1.65)
+  const water=wave(victim.x,victim.z,t)
+  const depth=1.14+.93*ease(4.4,6.3,a)-.96*ease(7.1,9.2,a)+.11*sin(a*5)
+  p.set(victim.x+(seat.x-victim.x)*lift,
+   (water+.84-(depth+.84)*fall+1.35*sin(PI*fall))*(1-lift)+(boat.y+1)*lift+1.32*sin(PI*lift),
+   victim.z+(seat.z-victim.z)*lift)
+  if(a>=7&&a-dt<7)beep(760)
+  $('seaTitle').textContent=a<1.8?'Awas! Ombak besar dari samping':a<3.7?'Speedboat terbalik!':a<5.7?'Terjatuh ke laut!':a<8?'Tenggelam · Sinyal darurat terkirim':a<11?'Tim SAR mendekat':a<13.6?'Tim SAR menarik Anda ke kapal':'Selamat! Tim SAR membawa Anda ke dermaga'
+  if(a>=17){
+   fish=fish.concat(bucket);bucket=[];resume=null;save()
+   return 'boatRescued'
+  }
+ }
+ function fishingRescueScene(add,p){
+  const d=distress,a=d.age,boat=d.boat
+  craft(add,3,x,wave(x,z,t)+.84-.99*ease(1.7,3.3,a),z,r,t,d.flip)
+  if(a>=5)sarBoat(add,d,boat,t,14+Math.min(9,a-5))
+  const seated=a<1.85||a>=13.6
+  figure(add,{x:p.x,y:p.y,z:p.z,r:a<1.85?r:d.r+PI/2,o:window.aruna.appearance||suit,e:seated?'sit':'wave',seat:seated,air:!seated&&a<3.7},t)
+  if(a>2&&a<12){
+   for(let j=0;j<18;j++){
+    const u=(a*1.7+j*.37)%1,rad=.36+.62*u
+    const X=p.x+cos(j*4)*rad,Z=p.z+sin(j*4)*rad
+    add(X,wave(X,Z,t)+.035+sin(u*PI)*(a<4?.8:.14),Z,.13,.08,.14,white)
+   }
+  }
+  if(a>=9.5&&a<13.6){
+   const hand=place({...boat,r:d.r},-1.46,-1.65)
+   const reach=ease(9.5,10.9,a)
+   const X=hand.x+(p.x-hand.x)*reach,Z=hand.z+(p.z-hand.z)*reach
+   const Y=(boat.y+1.25)*(1-reach)+(p.y+1.16)*reach+1.4*sin(reach*PI)
+   for(let j=0;j<16;j++){
+    const b=j*PI/8
+    add(X+.51*sin(b),Y,Z+.51*cos(b),.23,.14,.15,j%4<2?amber:white,b)
+   }
+  }
+ }
+ function fishingRescueCamera(p){
+  const d=distress,a=d.age,k=ease(2,5,a),pull=ease(8,12,a)
+  const eye=place({...d,x:p.x,z:p.z},-3.8+2.6*k,8.6-4*k+3*pull)
+  const height=Math.max(wave(eye.x,eye.z,t)+2.1,wave(p.x,p.z,t)+4.9-3*k+2*pull,p.y+2.2)
+  const dx=p.x-eye.x,dz=p.z-eye.z
+  return {...eye,y:height,angle:Math.atan2(dx,-dz),slope:(height-Math.max(p.y+.8,wave(p.x,p.z,t)+.16))/Math.hypot(dx,dz),fov:66}
  }
  function incident(s,p,beep){
   const a=s.age
@@ -380,6 +460,7 @@ export function harbor(){
   age+=dt
   const {f,d,e,zoom}=controls
   let msg='',s=voyage(t)
+  if(mode===3&&distress)return evacuate(dt,p,beep)
   if(mode===1&&(alarm||s.age!==undefined)){
    if(s.age===undefined||incident(s,p,beep))return 'rescued'
    return
@@ -398,7 +479,11 @@ export function harbor(){
    msg=s.moored?'Bersandar · berangkat '+s.seconds+' dtk':'Berlayar · kembali '+s.seconds+' dtk'
   }else if(mode===3&&tackle.active){
    y=wave(x,z,t)+.84;p.set(x,y,z)
+   const phase=tackle.data?.phase
    msg=tackle.tick(dt,held||pulse||!!e,beep,p,r,t,wave);pulse=false
+   if(phase==='Ready'&&tackle.data?.phase==='Casting'&&!moored()&&Math.random()<.12+.16*ease(80,350,x)){
+    capsize(beep);return evacuate(0,p,beep)
+   }
   }
   else if(mode===5){
    r=clamp(r+d*dt*1.05,-1.26,1.26)
@@ -451,6 +536,7 @@ export function harbor(){
   if(!mode)return null
   if(mode===6)return market.camera()
   if(mode===5)return {x:58,y:2,z:-29,angle:PI/2+r,slope:tilt,fov}
+  if(mode===3&&distress)return fishingRescueCamera(p)
   if(mode===3&&tackle.data)return tackle.camera()
   let a=r
   if(mode===1){
@@ -474,6 +560,7 @@ export function harbor(){
   const ship=voyage(t)
   if(ship.age===undefined||ship.age<19)vessel(add,ship,night)
   if(ship.age!==undefined)rescueScene(add,ship,t)
+  if(distress)fishingRescueScene(add,p)
   if(mode===3||mode===4||mode===1){
    function buoy(X,Z){
     if(Math.hypot(X-p.x,Z-p.z)>210)return
@@ -520,7 +607,7 @@ export function harbor(){
   }
   if(m!==5)figure(add,q,t)
  }
- return {get closed(){return accident(t)?.remaining||0},look,toggleView,get hideSelf(){return mode===6||mode===1&&hidden},deckZoom(v){range=clamp(range+v,2,6)},start,stop,tick,camera,scenery,actor,labels,stations,
+ return {get closed(){return accident(t)?.remaining||0},look,toggleView,get hideSelf(){return !!distress||mode===6||mode===1&&hidden},deckZoom(v){range=clamp(range+v,2,6)},start,stop,tick,camera,scenery,actor,labels,stations,
   anchor,drive,back,get mode(){return mode},get night(){return night},
   get money(){return money},get fish(){return fish},get walk(){return walking},
   get r(){return mode===1?r+voyage(t).r:r},
