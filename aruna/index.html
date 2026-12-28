@@ -585,6 +585,10 @@ function portMenu(){
  btn('Kembali',closePanel)
 }
 function portStart(i){
+ if(i===0&&port.closed){
+  panel('PELABUHAN NIAGA','Pelayaran dihentikan sementara','<p>Kapal pengganti bersandar dalam '+port.closed+' detik. Aktivitas lain tetap tersedia.</p>')
+  btn('Aktivitas pelabuhan',portMenu,true);btn('Kembali',closePanel);return
+ }
  stand();eating=null;watch=null;releaseControls();closePanel()
  p.set(i===1?58:56,0,port.stations[i]);yaw=pi/2
  if(i===5){
@@ -1197,7 +1201,13 @@ const step=$('veil').hidden&&!window.aruna?.block?dt:0
 let special=indoors?shopView(step):zip?glide(step):null
 let clock=window.aruna?.clock
 if(zone===5&&!indoors){
- port.tick(clock??time,window.aruna?.block?0:dt,p,{f:(keys.w||0)-(keys.s||0)||forward||(held.size?1:0),d:(keys.d||0)-(keys.a||0)||turn,...(port.mode===1?axes():{}),e:keys.e,zoom:(keys.q||0)-(keys.z||0)},beep)
+ const seaStatus=port.tick(clock??time,window.aruna?.block?0:dt,p,{f:(keys.w||0)-(keys.s||0)||forward||(held.size?1:0),d:(keys.d||0)-(keys.a||0)||turn,...(port.mode===1?axes():{}),e:keys.e,zoom:(keys.q||0)-(keys.z||0)},beep)
+ if(seaStatus==='rescued'){
+  quitPort();zoneGather()
+  $('seaFade').animate?.([{opacity:1},{opacity:0}],{duration:850})
+  panel('PELABUHAN NIAGA   /   TIM SAR','Evakuasi berhasil','<p>Tim SAR telah mengantar Anda kembali ke Dermaga Timur. Progres misi dan barang bawaan Anda tetap tersimpan.</p>')
+  btn('Lanjut menjelajah',closePanel,true)
+ }
  $('world').style.filter=port.night?'brightness(.71) saturate(.9) hue-rotate(9deg)':''
 }else $('world').style.filter='' 
 if(zone===9){if(clock!=null)for(let a of site.rail)a.clock=0;timetable(site.rail,clock??dt)}
