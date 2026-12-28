@@ -61,12 +61,12 @@ function attitude(x,z,r,t,span){
  return [pitch,roll]
 }
 export function voyage(t){
- const phase=t%272,moored=phase<12,u=moored?0:(phase-12)/260
- const a=2*PI*u,r=Math.atan2(982*sin(a),458*cos(a))
- const x=1049-982*cos(a),z=458*sin(a)
+ const phase=t%142,moored=phase<12,u=moored?0:(phase-12)/130
+ const a=2*PI*u,r=Math.atan2(485*sin(a),225*cos(a))
+ const x=552-485*cos(a),z=225*sin(a)
  const [pitch,roll]=attitude(x,z,r,t,10)
  const tilt=new T.Euler(.65*pitch,r,.45*roll,'YXZ')
- return {x,y:.85*wave(x,z,t),z,r,tilt,moored,seconds:Math.ceil((moored?12:272)-phase)}
+ return {x,y:.85*wave(x,z,t),z,r,tilt,moored,seconds:Math.ceil((moored?12:142)-phase)}
 }
 function local(add,x,y,z,r,tilt=new T.Euler(0,r,0,'YXZ')){
  const v=new T.Vector3()
@@ -80,11 +80,11 @@ function vessel(add,s,night){
  box(0,1,0,10,2,25,blue);box(0,1.98,0,10.2,.18,25.2,'#ce7140')
  box(0,2.23,0,10.4,.38,25.3,white);box(0,2.46,0,9.9,.16,24.9,'#d3a775')
  for(let i=0;i<3;i++){
-  box(0,3.64+2*i,-5,9-i,2,13-i*2,white)
-  box(0,4+2*i,-5,9.12-i,.73,13.12-i*2,'#245c76')
-  for(let j=-3;j<=3;j++)box(j,4+2*i,1.6-i,.1,.74,.1,white)
+  box(0,3.64+2*i,-4,6-i,2,10-i*2,white)
+  box(0,4+2*i,-4,6.12-i,.73,10.12-i*2,'#245c76')
+  for(let j=-3;j<=3;j++)box(j*(.96-.16*i),4+2*i,1.08-i,.1,.74,.1,white)
  }
- for(let j of [-7,-3]){
+ for(let j of [-5,-3]){
   box(0,9.7,j,2.2,2.5,2.2,'#df503c');box(0,11,j,2.4,.6,2.4,blue)
  }
  for(let d of [-1,1]){
@@ -94,9 +94,12 @@ function vessel(add,s,night){
    if(night)box(d*4.86,3.56,j,.2,.22,.22,'#fff6a2')
   }
   box(d*4.86,3.45,0,.12,.12,24,white)
-  box(d*4.63,5.3,-5,.83,.72,8,'#f37839')
+  box(d*3.17,6,-4,.7,.72,6,'#f37839')
  }
- box(0,3.45,12,.12+9.6,.12,.12,white)
+ for(const end of [-1,1]){
+  box(0,3.45,end*12,9.72,.12,.12,white)
+  for(let j=-4;j<=4;j+=2)box(j,3,end*12,.1,1,.1,white)
+ }
  if(s.moored)add(60.5,1.33,4,7,.18,2.3,'#b78356',0,0,.32)
 }
 export function craft(add,m,x,y,z,r,t=0){
@@ -113,25 +116,39 @@ export function harbor(){
  const map=document.createElement('canvas')
  map.width=400;map.height=200;map.hidden=true
  map.style.cssText='display:block;width:min(148px,38vw);height:auto;margin:0 auto 6px;border-radius:9px;border:1px solid #9eeada88'
- map.setAttribute('aria-label','Peta laut 2 km². Kapal putih, posisi Anda kuning, dermaga di kiri.')
+ map.setAttribute('aria-label','Peta laut 500.000 m². Kapal putih, posisi Anda kuning, dermaga di kiri.')
  $('seaTitle').after(map)
  const ctx=map.getContext('2d')
  function chart(p,s,direction){
   const c=ctx
   c.fillStyle='#0e405b';c.fillRect(0,0,400,200)
-  c.fillStyle='#17647b';c.fillRect(0,0,46,200)
+  c.fillStyle='#17647b';c.fillRect(0,0,93,200)
   c.strokeStyle='#a1f9fd33';c.lineWidth=1
   c.beginPath()
   for(let i=0;i<=400;i+=50){c.moveTo(i,0);c.lineTo(i,200);c.moveTo(0,i);c.lineTo(400,i)}
   c.stroke()
-  c.strokeStyle='#7adcca';c.lineWidth=2;c.beginPath();c.ellipse(197,100,191,88,0,0,PI*2);c.stroke()
+  c.strokeStyle='#7adcca';c.lineWidth=2;c.beginPath();c.ellipse(194.568,100,188.18,86.4,0,0,PI*2);c.stroke()
   c.fillStyle='#f3b772';c.fillRect(0,88,10,24)
-  c.fillStyle='#fff';c.font='bold 22px sans-serif';c.fillText('2 km²',314,28)
-  c.beginPath();c.arc(6+(s.x-66)*.194,100+s.z*.192,7,0,2*PI);c.fill()
-  c.save();c.translate(6+(p.x-66)*.194,100+p.z*.192);c.rotate(-direction)
+  c.fillStyle='#fff';c.font='bold 22px sans-serif';c.fillText('500.000 m²',264,28)
+  c.beginPath();c.arc(6+(s.x-66)*.388,100+s.z*.384,7,0,2*PI);c.fill()
+  c.save();c.translate(6+(p.x-66)*.388,100+p.z*.384);c.rotate(-direction)
   c.fillStyle='#ffcf50';c.strokeStyle='#122a42';c.beginPath();c.moveTo(0,14);c.lineTo(-10,-10);c.lineTo(0,-6);c.lineTo(10,-10);c.closePath();c.fill();c.stroke();c.restore()
  }
 
+ // Arah pandang relatif terhadap kapal, terpisah dari arah langkah.
+ let orbit=0,pitch=.25,first=false,hidden=false,range=4
+ const cabin=(u,v,pad)=>Math.abs(u)<3.06+pad&&v>-9.06-pad&&v<1.06+pad
+ function look(dx,dy){
+  if(mode!==1)return
+  orbit-=dx*.007
+  pitch=clamp(pitch+dy*.005,-.65,1.04)
+ }
+ function toggleView(){
+  first=!first
+  pitch=first?.04:.25
+  $('deckView').textContent=first?'Lihat karakter':'POV mata'
+ }
+ $('deckView').onclick=toggleView
  let heave=0,camY=0,air=0,best=0
  let mode=0,age=0,r=0,velocity=0,phase='',stress=0,take=0,held=false,wait=0,tilt=-.09,fov=30
  let x=0,z=0,y=0,t=0,night=false,walking=0,fish=[],money=0,fright=0
@@ -149,6 +166,8 @@ export function harbor(){
  }
  function start(n){
   stop();heave=camY=air=best=0;mode=n+1;age=0;velocity=0;r=0;fov=30;tilt=-.09
+  first=hidden=false;orbit=0;range=4;pitch=.25
+  $('deckView').hidden=n!==0;$('deckView').textContent='POV mata'
   lastDown=false;walking=0;x=n===0?0:n===1?58:72;z=n===0?6:stations[n];y=0
   if(n===2||n===3){r=PI/2;let s=voyage(t);if(Math.hypot(x-s.x,z-s.z)<17){x=90;z=48}}
   phase='Casting';wait=2+Math.random()*3;stress=.38;take=0
@@ -205,10 +224,16 @@ export function harbor(){
   const {f,d,e,zoom}=controls
   let msg='',s=voyage(t)
   if(mode===1){
-   r+=d*dt*2
-   x=clamp(x+sin(r)*f*dt*4,-4.35,4.35);z=clamp(z+cos(r)*f*dt*4,2.45,11.4)
+   orbit+=zoom*dt*1.85
+   const dx=sin(orbit)*f-cos(orbit)*d,dz=cos(orbit)*f+sin(orbit)*d
+   const ox=x,oz=z,step=dt*(controls.run?5.1:3.2)
+   const X=clamp(x+dx*step,-4.4,4.4),Z=clamp(z+dz*step,-11.5,11.5)
+   if(!cabin(X,z,.36))x=X
+   if(!cabin(x,Z,.36))z=Z
+   walking=Math.hypot(x-ox,z-oz)>.0001?(controls.run?2:1):0
+   if(walking)r=Math.atan2(x-ox,z-oz)
+   else if(first)r=orbit
    const deck=new T.Vector3(x,2.56,z).applyEuler(s.tilt);p.set(s.x+deck.x,s.y+deck.y,s.z+deck.z)
-   walking=f
    msg=s.moored?'Bersandar · berangkat '+s.seconds+' dtk':'Berlayar · kembali '+s.seconds+' dtk'
   }else if(mode===2)msg=fishing(dt,held||!!e,beep)
   else if(mode===5){
@@ -218,7 +243,7 @@ export function harbor(){
   }else{
    velocity+=((mode===4?29:18)*f-velocity)*Math.min(1,dt*3)
    r-=d*dt*(mode===4?1.95:1.35)
-   const X=clamp(x+sin(r)*velocity*dt,66,2066),Z=clamp(z+cos(r)*velocity*dt,-500,500)
+   const X=clamp(x+sin(r)*velocity*dt,66,1066),Z=clamp(z+cos(r)*velocity*dt,-250,250)
    if(Math.hypot(X-104,Z+28)<6||Math.hypot(X-s.x,Z-s.z)<15&&Math.hypot(X-s.x,Z-s.z)<=Math.hypot(x-s.x,z-s.z))velocity*=-.35
    else{x=X;z=Z}
    const surface=wave(x,z,t)+.84,old=y
@@ -229,12 +254,12 @@ export function harbor(){
     air=0
    }else air+=dt
    p.set(x,y,z)
-   const edge=Math.min(2066-x,x-66,500-Math.abs(z))
+   const edge=Math.min(1066-x,x-66,250-Math.abs(z))
    msg=labels[mode-1]+' · '+Math.round(Math.abs(velocity)*3.6)+' km/j · '+(edge<5?'Batas laut · belok':air>.25?'Melayang '+air.toFixed(1)+' dtk':x<290?'Menuju ombak besar':best?'Rekor udara '+best.toFixed(1)+' dtk':'Ombak tinggi')
   }
   if([1,3,4].includes(mode)){
    camY+=((p.y)-camY)*(1-Math.exp(-dt*4))
-   chart(p,s,mode===1?s.r:r)
+   chart(p,s,mode===1?s.r+orbit:r)
   }
   $('seaTitle').textContent=msg
  }
@@ -242,10 +267,22 @@ export function harbor(){
   if(!mode)return null
   if(mode===5)return {x:58,y:2,z:-29,angle:PI/2+r,slope:tilt,fov}
   if(mode===2)return {x:53,y:3.6,z:-16,angle:.70,slope:.27}
-  let a=mode===1?r+voyage(t).r:r
-  if(mode===1){let s=voyage(t);return {x:p.x+7*cos(s.r),y:Math.max(camY+5.4,p.y+4.4),z:p.z-7*sin(s.r),angle:s.r-PI/2,slope:.63}}
-  const range=8.4
-  return {x:p.x-range*sin(a),y:Math.max(camY+4.8,p.y+3.5,wave(p.x-range*sin(a),p.z-range*cos(a),t)+2.8),z:p.z-range*cos(a),angle:PI-a,slope:.33}
+  let a=r
+  if(mode===1){
+   const s=voyage(t),az=s.r+orbit
+   let dist=range
+   // Dekat dinding kabin, pindahkan kamera ke mata agar pandangan tidak tertutup.
+   for(let b=.1;b<=range;b+=.1){
+    if(cabin(x-b*sin(orbit),z-b*cos(orbit),.16)){dist=b-.1;break}
+   }
+   hidden=first||dist<1.15
+   if(hidden)return {x:p.x,y:p.y+1.64,z:p.z,angle:PI-az,slope:Math.tan(pitch),fov:76}
+   const h=dist*cos(pitch)
+   return {x:p.x-h*sin(az),y:p.y+1.35+Math.max(-.3,dist*sin(pitch)),z:p.z-h*cos(az),
+    angle:PI-az,slope:Math.max(-.3,dist*sin(pitch))/h,fov:65}
+  }
+  const chase=8.4
+  return {x:p.x-chase*sin(a),y:Math.max(camY+4.8,p.y+3.5,wave(p.x-chase*sin(a),p.z-chase*cos(a),t)+2.8),z:p.z-chase*cos(a),angle:PI-a,slope:.33}
  }
  function scenery(add,p){
   vessel(add,voyage(t),night)
@@ -255,8 +292,8 @@ export function harbor(){
     const Y=wave(X,Z,t)
     add(X,Y+.48,Z,1.3,1.25,1.3,amber);add(X,Y+1.5,Z,.28,1.2,.28,white);add(X,Y+2.3,Z,.58,.48,.58,'#ff5738')
    }
-   for(let j=0;j<=40;j++){buoy(66+50*j,-500);buoy(66+50*j,500)}
-   for(let j=-9;j<=9;j++){buoy(2066,j*50);if(Math.abs(j)>2)buoy(66,j*50)}
+   for(let j=0;j<=20;j++){buoy(66+50*j,-250);buoy(66+50*j,250)}
+   for(let j=-4;j<=4;j++){buoy(1066,j*50);if(Math.abs(j)>2)buoy(66,j*50)}
    if(mode!==1&&Math.abs(velocity)>5)for(let i=0;i<14;i++)for(const side of [-1,1]){
     const d=1.4+i*.55,b=side*(.55+.29*d),X=x-d*sin(r)+b*cos(r),Z=z-d*cos(r)-b*sin(r)
     add(X,wave(X,Z,t)+.11,Z,.23,.16+.12*sin(i+t*10),.73,'#baf8f1',r-side*.25)
@@ -291,7 +328,7 @@ export function harbor(){
   if(m===3||m===4){craft(add,m,q.x,q.y,q.z,q.r,t);q.e='sit';q.seat=true}
   if(m!==5)figure(add,q,t)
  }
- return {start,stop,tick,camera,scenery,actor,sell,value,labels,stations,
+ return {look,toggleView,get hideSelf(){return mode===1&&hidden},deckZoom(v){range=clamp(range+v,2,6)},start,stop,tick,camera,scenery,actor,sell,value,labels,stations,
   get phase(){return phase},get mode(){return mode},get night(){return night},
   get money(){return money},get fish(){return fish},get walk(){return walking},
   get r(){return mode===1?r+voyage(t).r:mode===2?PI/2:r},
