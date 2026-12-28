@@ -1,4 +1,3 @@
-export const posts=Array.from({length:10},(_,zone)=>({
- zone,key:'paintball-'+zone,title:'Paintball',x:zone===3?15:zone===7?12:-12,z:zone===3?14:zone===1?12:0
-}))
+// Pos masuk berada di sisi barat lapangan, di tepi Dermaga Timur.
+export const posts=[{zone:5,key:'paintball-5',title:'Paintball Kontainer',x:44.5,z:46,cx:54,cz:46}]
 export const findPost=(zone,key)=>posts.find(p=>p.zone===zone&&p.key===key)
