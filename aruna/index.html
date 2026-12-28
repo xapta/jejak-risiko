@@ -578,7 +578,7 @@ const port=harbor()
 function quitPort(){
  if(!port.mode)return
  const z=port.stations[port.mode-1];port.stop();releaseControls()
- p.set(z===-19?50:54,0,z);yaw=pi/2
+ p.set(z===-19?53.5:54,0,z);yaw=pi/2
 }
 function paintDock(post){
  endSpecial();quitPort();exitRide();stand();eating=null;watch=null;releaseControls()
@@ -597,7 +597,7 @@ function portStart(i){
   btn('Aktivitas pelabuhan',portMenu,true);btn('Kembali',closePanel);return
  }
  stand();eating=null;watch=null;releaseControls();closePanel()
- p.set(i===5?50:56,0,port.stations[i]);yaw=pi/2
+ p.set(i===5?53.5:56,0,port.stations[i]);yaw=pi/2
  port.start(i)
 }
 function leaveBoat(){
@@ -948,7 +948,7 @@ function nearbyAction(){
  if(ride||watch||zone<0||port.mode)return
  if(Math.hypot(p.x-site.kkmp.x,p.z-site.kkmp.front)<4.5){el.hidden=false;el.textContent=interactLabel()+'Masuk toko KKMP';el.onclick=enterShop;return}
  if(zone===7&&Math.hypot(p.x+14,p.z)<4.2){el.hidden=false;el.textContent=interactLabel()+'Flying fox · Naik ke puncak';el.onclick=startZip;return}
- if(zone===5)for(let [i,z] of port.stations.entries())if(i!==1&&Math.hypot(p.x-(i===5?52:56),p.z-z)<2.9){
+ if(zone===5)for(let [i,z] of port.stations.entries())if(i!==1&&Math.hypot(p.x-(i===5?55:56),p.z-z)<2.9){
  el.hidden=false;el.textContent=interactLabel()+port.labels[i];el.onclick=()=>portStart(i);return}
  let closest=Infinity,choice
  for(let q of seats){
