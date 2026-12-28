@@ -34,6 +34,7 @@ export function layout(i,r){
 district=r;seed=913+31*(i+1)
 site=i<0?null:venue(i)
 if(i===8)for(const x of [-2.7,2.7])site.walls.push({x,z:-34,w:.45,d:.45})
+if(i===5)site.walls.push({x:50,z:20.5,w:4.2,d:2})
 if(i===5)site.walls.push({x:57,z:-19,w:2.8,d:5.6})
 if(i===5)for(const [x,z,w,d] of dockCovers)site.walls.push({x:posts[0].cx+x,z:posts[0].cz+z,w,d})
 }
