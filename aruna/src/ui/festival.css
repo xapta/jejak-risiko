@@ -13,13 +13,6 @@ body.festivalOn #social *,body.festivalOn #pad *{pointer-events:none!important;v
 .festBottom{bottom:max(14px,env(safe-area-inset-bottom))}
 .festControls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:9px}
 .festControls:empty{display:none}
-.festHoles{display:grid;gap:5px;grid-template-columns:repeat(7,1fr);width:100%}
-#festival .festHoles button{padding:3px;min-width:0;font-variant-numeric:tabular-nums}
-.festEnergy{background:#081e2e;border-radius:6px;overflow:hidden;height:7px;width:100%}
-.festEnergy div{height:100%;background:linear-gradient(90deg,#ffcb79,#6af3cf);transition:width .12s}
-#festival .festEnergy~button{flex:1;min-height:53px;font-size:17px}
-@media(max-width:560px){.festBottom{padding:10px 7px;font-size:13px}.festHoles{gap:3px}#festival .festHoles button{font-size:12px;line-height:1.1}.festHead strong{max-width:66%}}
-@media(max-height:490px){.festBottom,.festHead{padding:4px 7px;font-size:12px}.festHead{top:3px}.festBottom{bottom:3px}.festControls{margin-top:3px;gap:3px}#festival button,#festival .festEnergy~button{min-height:34px;padding:5px 10px}}
 body.inPlaza #festPlay,body:has(#veil:not([hidden])) #festPlay,body:has(#sheet:not([hidden])) #festPlay{display:none!important}
 #parkHud{position:fixed;inset:0;pointer-events:none;z-index:22;color:#fff6da;font:600 15px/1.35 system-ui;text-align:center}
 #parkHud [hidden]{display:none!important}
@@ -33,6 +26,12 @@ body.inPlaza #festPlay,body:has(#veil:not([hidden])) #festPlay,body:has(#sheet:n
 body.parkOn>:not(#world):not(#parkHud),body.parkOn #social *,body.parkOn #pad *{visibility:hidden!important;pointer-events:none!important}
 body.inPlaza #parkHud,body:has(#veil:not([hidden])) #parkHud,body:has(#sheet:not([hidden])) #parkHud,body.festivalOn #parkHud{display:none}
 @media(max-height:480px){#parkHud>div{left:8px;transform:none;width:245px;padding:7px}#parkHud button{padding:8px}#parkHud strong{font-size:16px}}
-.festTrack{flex:0 0 94%;position:relative;height:12px;border-radius:10px;background:#527788;margin:6px auto 10px}
-.festTrack i,.festTrack b{position:absolute;transform:translateX(-50%);top:0;height:100%;background:#ffbd50;border-radius:8px;width:13%}
-.festTrack b{height:22px;top:-5px;background:#fff;width:5px;box-shadow:0 1px 6px #163449}
+.pbPad{width:78px;height:78px;border-radius:50%;position:relative;touch-action:none;background:radial-gradient(#338c96,#0d293e);border:2px solid #94edda;flex:none}
+.pbPad:before{content:'✥';position:absolute;inset:0;display:grid;place-items:center;font-size:52px;opacity:.4}
+.pbPad i{position:absolute;left:calc(50% - 14px);top:calc(50% - 14px);width:28px;height:28px;border-radius:50%;background:#8dffe0;box-shadow:0 0 15px #67d4de}
+#festival .pbRow{flex-wrap:nowrap;align-items:center;justify-content:space-around;gap:5px}
+#festival .pbRow button{touch-action:none;padding:6px 10px;min-width:0;user-select:none}
+#festival .pbRow .pbFire{background:#ffcd67;min-height:62px;border-radius:30px}
+#festival .pbRow .pbFire:active{background:white}
+@media(max-width:560px){.festBottom{padding:8px;font-size:13px}.festHead strong{max-width:68%}#festival .pbRow button{font-size:12px;padding:6px}}
+@media(max-height:510px){.pbPad{width:54px;height:54px}#festival .pbRow .pbFire{min-height:40px}.festBottom:has(.pbRow){background:transparent;border:0;box-shadow:none;width:97vw;bottom:0}.festBottom:has(.pbRow) .festStatus{background:#102737ea;padding:3px;border-radius:10px}.pbRow .pbPad{margin-right:auto}}
