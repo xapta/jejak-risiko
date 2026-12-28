@@ -1312,10 +1312,10 @@ let special=jumpView?jumpView:indoors?shopView(step):zip?glide(step):null
 let clock=window.aruna?.clock
 if(zone===5&&!indoors){
  const seaStatus=port.tick(clock??time,window.aruna?.block?0:dt,p,{f:(keys.w||0)-(keys.s||0)||forward||(held.size?1:0),d:(keys.d||0)-(keys.a||0)||turn,...(port.mode===1?axes():{}),e:keys.e,zoom:(keys.q||0)-(keys.z||0)},beep)
- if(seaStatus==='rescued'){
+ if(seaStatus==='rescued'||seaStatus==='boatRescued'){
   quitPort();zoneGather()
   $('seaFade').animate?.([{opacity:1},{opacity:0}],{duration:850})
-  panel('PELABUHAN NIAGA   /   TIM SAR','Evakuasi berhasil','<p>Tim SAR telah mengantar Anda kembali ke Dermaga Timur. Progres misi dan barang bawaan Anda tetap tersimpan.</p>')
+  panel('PELABUHAN NIAGA   /   TIM SAR','Evakuasi berhasil',seaStatus==='boatRescued'?'<p>Speedboat terbalik saat memancing. Tim SAR menyelamatkan Anda dan membawa ember ke Dermaga Timur. Ikan yang sudah tertangkap bisa ditimbang di kios Pak Bahari.</p>':'<p>Tim SAR telah mengantar Anda kembali ke Dermaga Timur. Progres misi dan barang bawaan Anda tetap tersimpan.</p>')
   btn('Lanjut menjelajah',closePanel,true)
  }
  $('world').style.filter=port.night?'brightness(.71) saturate(.9) hue-rotate(9deg)':''
