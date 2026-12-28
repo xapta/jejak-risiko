@@ -1,9 +1,22 @@
 import * as T from '../../../three.module.min.js'
 import {traveller,motion} from '../../../cakrawala.js'
 import {MiniGame,button,mesh,box} from '../../core/GameManager.js'
-import {paintball} from './rules.js'
+import {paintball,covers} from './rules.js'
 const ink=[0x10f7ce,0xff526a],gold=0xffc34b,navy=0x10263d,altitude=.17
 const ring=(g,c,x,y,z,r)=>{const o=mesh(g,new T.TorusGeometry(r,.058,6,40),c,x,y,z);o.rotation.x=Math.PI/2;return o}
+// Jarak bebas sepanjang sinar di bidang arena. Ukuran sama dengan simulasi.
+function clearance(x,z,dx,dz,max,pad){
+ for(const [cx,cz,w,d] of covers){
+  let lo=0,hi=max
+  for(const [offset,dir,r] of [[cx-x,dx,w/2+pad],[cz-z,dz,d/2+pad]]){
+   if(Math.abs(dir)<1e-6){if(Math.abs(offset)>r)hi=-1;continue}
+   const a=(offset-r)/dir,b=(offset+r)/dir
+   lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b))
+  }
+  if(lo<=hi)max=lo
+ }
+ return max
+}
 function field(game){
  const g=game.root;g.position.y=altitude
  for(const side of [-1,1])ring(g,ink[+(side>0)],7*side,.035,0,1.32)
@@ -50,47 +63,94 @@ export default class Paint extends MiniGame{
   shoot.onpointerdown=e=>{shoot.setPointerCapture(e.pointerId);this.trigger=this.pulse=true}
   shoot.onlostpointercapture=()=>this.trigger=false
   window.addEventListener('keyup',e=>this.keys.delete(e.key.toLowerCase()),{signal})
-  window.addEventListener('blur',()=>{this.keys.clear();this.trigger=this.pulse=false;this.cursor=null;this.x=this.z=0},{signal})
+  window.addEventListener('blur',()=>{this.keys.clear();this.trigger=this.pulse=false;this.x=this.z=0},{signal})
   const c=document.getElementById('world')
-  const aim=e=>{
-   const b=c.getBoundingClientRect()
-   this.cursor=new T.Vector2(2*(e.clientX-b.left)/b.width-1,1-2*(e.clientY-b.top)/b.height)
-  }
-  c.addEventListener('pointerdown',e=>{if(this.finished)return;c.setPointerCapture(e.pointerId);aim(e);this.click=this.pulse=true},{signal})
-  c.addEventListener('pointermove',e=>{if(this.click)aim(e)},{signal})
-  c.addEventListener('lostpointercapture',()=>{this.click=false;if(!this.pulse)this.cursor=null},{signal})
-  this.ray=new T.Raycaster();this.plane=new T.Plane(new T.Vector3(0,1,0),-altitude-1.2)
-  this.ui.title.textContent='Paintball  /  '+(i?'Anda merah':'Anda toska')+' vs '+players[1-i].o.name
+  this.yaw=s.p[i].angle;this.manual=false;this.range=3;this.zoom=0;this.kick=0
+  this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  this.ui.hud.classList.add('pbLive')
+  const overlay=this.overlay=document.createElement('div')
+  overlay.className='pbLens'
+  overlay.innerHTML='<div class="pbSight"></div><div class="pbLife"></div>'
+  this.ui.hud.append(overlay)
+  this.lock=button(overlay,'Bidik otomatis',()=>this.toggleAim())
+  this.lock.className='pbLock'
+  this.ui.title.textContent=(i?'Merah':'Toska')+'  /  '+players[1-i].o.name
+  c.addEventListener('pointerdown',e=>{
+   if(this.finished||this.pointer!=null)return
+   this.pointer=e.pointerId;c.setPointerCapture(e.pointerId);this.startX=this.prev=e.clientX
+   if(e.pointerType==='mouse'&&e.button===0)this.click=this.pulse=true
+  },{signal})
+  c.addEventListener('pointermove',e=>{
+   if(this.pointer!==e.pointerId)return
+   if(!this.manual&&Math.abs(e.clientX-this.startX)<6)return
+   if(!this.manual)this.toggleAim()
+   this.yaw-=(e.clientX-this.prev)*3.3/Math.min(innerWidth,850);this.prev=e.clientX
+  },{signal})
+  c.addEventListener('lostpointercapture',e=>{
+   if(this.pointer===e.pointerId){this.pointer=null;this.click=false}
+  },{signal})
+  window.addEventListener('blur',()=>{this.click=false;this.pointer=null},{signal})
  }
- cleanup(){this.ui.controls.classList.remove('pbRow');super.cleanup()}
+ toggleAim(){
+  this.manual=!this.manual
+  this.lock.textContent=this.manual?'Manual · Kunci lawan':'Bidik otomatis'
+ }
+ clearLens(){
+  this.overlay?.remove();this.ui.hud.classList.remove('pbLive');this.ui.controls.classList.remove('pbRow')
+ }
+ cleanup(){this.clearLens();super.cleanup()}
  key(k){
   this.keys.add(k)
+  if(k==='f')this.toggleAim()
   if(k==='shift')this.dash=true
   if(k==='r')this.reload=true
   if(k===' ')this.pulse=true
  }
  camera(aspect){
-  const d=Math.max(innerHeight<510?39:32,27/aspect)
-  return [[0,altitude+.87*d,.49*d],[0,altitude,0]]
+  const p=this.units[this.seat].rig.root.position,q=this.units[1-this.seat].rig.root.position
+  const fx=Math.sin(this.yaw),fz=Math.cos(this.yaw),side=aspect<.85?.54:.84
+  const back=(aspect<.85?3.55:2.95)-this.zoom*.48
+  const dx=-fx*back-fz*side,dz=-fz*back+fx*side
+  const len=Math.hypot(dx,dz)
+  const safe=clearance(p.x,p.z,dx/len,dz/len,len,.18)
+  this.range=Math.min(safe,this.range+(len-this.range)*this.smooth)
+  const f=this.range/len
+  const self=this.units[this.seat]
+  self.rig.root.visible=this.range>1.22
+  const dist=Math.max(1.1,Math.hypot(q.x-p.x,q.z-p.z))
+  const reach=clearance(p.x,p.z,fx,fz,this.manual?9:dist,.09)
+  this.overlay.classList.toggle('blocked',!this.manual&&reach<dist-.1)
+  const bounce=this.reduced?0:this.kick*.045
+  this.fov=(aspect<.85?69:56)-this.zoom*6+(this.reduced?0:this.kick*1.4)
+  return [[p.x+dx*f,altitude+1.58+.68*f+bounce,p.z+dz*f],
+   [p.x+fx*reach,altitude+1.25,p.z+fz*reach]]
  }
  control(now,p){
   const pressed=(a,b)=>+(this.keys.has(a)||this.keys.has(b))
-  const dx=this.x+pressed('d','arrowright')-pressed('a','arrowleft')
-  const dz=this.z+pressed('s','arrowdown')-pressed('w','arrowup')
-  let angle=null
-  if(this.cursor){
-   this.ray.setFromCamera(this.cursor,this.manager.camera)
-   const v=this.ray.ray.intersectPlane(this.plane,new T.Vector3())
-   if(v){this.root.worldToLocal(v);angle=Math.atan2(v.x-p.x,v.z-p.z)}
-  }
+  const right=this.x+pressed('d','arrowright')-pressed('a','arrowleft')
+  const forward=-this.z+pressed('w','arrowup')-pressed('s','arrowdown')
+  const fx=Math.sin(this.yaw),fz=Math.cos(this.yaw)
+  const dx=forward*fx-right*fz,dz=forward*fz+right*fx
+  const angle=this.manual?Math.atan2(fx,fz):null
   this.handleInput({dx,dz,angle,fire:!!(this.trigger||this.pulse||this.click||this.keys.has(' ')),dash:this.dash,reload:this.reload})
   this.dash=this.reload=this.pulse=false
-  if(!this.click)this.cursor=null
   this.last=now
  }
  update(dt){
   if(this.finished)return
   const s=this.state,i=this.seat,now=this.manager.now(),p=s.p[i],q=s.p[1-i]
+  this.smooth=1-Math.exp(-dt*9)
+  if(!this.manual){
+   const diff=Math.atan2(q.x-p.x,q.z-p.z)-this.yaw
+   this.yaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*19))
+  }
+  this.zoom+=((this.trigger||this.click||this.keys.has(' ')?1:0)-this.zoom)*this.smooth
+  this.kick=Math.max(0,this.kick-dt*6)
+  if(p.next>now&&p.next!==this.shot){this.shot=p.next;this.kick=1}
+  if(this.health>p.hp&&!this.reduced)this.overlay.animate?.([{boxShadow:'inset 0 0 100px #ff254aaf'},{boxShadow:'inset 0 0 0 transparent'}],{duration:360})
+  this.health=p.hp
+  const life=this.overlay.querySelector('.pbLife'),hp='♥ '.repeat(p.hp)+'  '+p.ammo+'/9'
+  if(life.textContent!==hp)life.textContent=hp
   if(now>=s.at&&s.winner===null&&now-this.last>=52)this.control(now,p)
   if(!this.manager.network&&now>=s.at){
    if(!this.brain||now>=this.brain){
@@ -108,9 +168,9 @@ export default class Paint extends MiniGame{
    motion(rig,{x,z,r:a.angle,m:a.dx||a.dz?2:0,scale:1.15},t)
    for(const {arm,elbow} of rig.arms){arm.rotation.x=-1.1;elbow.rotation.x=-.51}
    tool.position.z=now<a.next-210?-.16:0
-   hoop.position.set(x,.06,z);halo.position.set(x,.08,z);halo.visible=now<a.shield||j===i
+   hoop.position.set(x,.06,z);halo.position.set(x,.08,z);hoop.visible=j!==i;halo.visible=j!==i&&now<a.shield
    halo.material.color.set(now<a.shield?gold:0xffffff)
-   hp.forEach((bar,n)=>{bar.position.set(x+(n-1)*.43,2.6,z);bar.material.color.set(n<a.hp?ink[j]:navy)})
+   hp.forEach((bar,n)=>{bar.visible=j!==i;bar.position.set(x-(n-1)*.32*Math.cos(this.yaw),2.25,z+(n-1)*.32*Math.sin(this.yaw));bar.rotation.y=this.yaw;bar.scale.set(.72,.66,.32);bar.material.color.set(n<a.hp?ink[j]:navy)})
   })
   this.pool.forEach((o,j)=>{
    const b=s.balls[j];o.visible=!!b;if(!b)return
@@ -123,11 +183,11 @@ export default class Paint extends MiniGame{
    o.scale.setScalar((a.hit?.66:.34)*(1+pop));o.material.color.set(ink[a.i])
   })
   const status=s.winner!==null?(s.winner<0?'Seri':s.winner===i?'Anda menang!':'Lawan menang')+' · '+s.score[i]+' – '+s.score[1-i]:
-   now<s.at?'Bersiap · '+Math.ceil((s.at-now)/1000)+' · Tahan Tembak untuk bidik otomatis':
+   now<s.at?'Bersiap · '+Math.ceil((s.at-now)/1000)+' · Geser untuk membidik':
    'Anda '+s.score[i]+' – '+s.score[1-i]+' lawan  •  '+Math.ceil(Math.max(0,s.end-now)/1000)+' dtk  •  '+(p.boost>now?'3 arah '+Math.ceil((p.boost-now)/1000)+' dtk':p.shield>now?'Perisai':this.pickup.visible?'Rebut emas!':'Cat '+p.ammo+'/9')
   if(this.ui.status.textContent!==status)this.ui.status.textContent=status
   this.dodge.disabled=p.dash>now
   this.clip.textContent=p.reload?'Mengisi…':'Isi · '+p.ammo
-  if(s.winner!==null) this.ui.controls.classList.remove('pbRow')
+  if(s.winner!==null)this.clearLens()
  }
 }
