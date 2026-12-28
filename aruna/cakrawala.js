@@ -152,6 +152,10 @@ export function motion(r,p,t){
   arm.rotation.set(s*stride*.68-.05,0,s*(air?1.46:.05))
   elbow.rotation.set(-.14-.55*abs(stride),0,0)
   if(sit){arm.rotation.x=-.39;elbow.rotation.x=-.84}
+  if(p.rod!=null){
+   arm.rotation.x=-.78-.2*p.rod;arm.rotation.z=s===1?-.56:.04
+   elbow.rotation.x=-1.04+(s===1?.22*sin(t*12):0)
+  }
   if(p.e==='cheer'||dance||wave&&s===-1){arm.rotation.z=s*(dance?1.6+.63*sin(t*6):2.34);elbow.rotation.z=s*.46*sin(t*9)}
   if(p.duet==='five'){
    const lift=Math.min(1,Math.max(0,Math.min(t-.33,1.85-t)*2))
