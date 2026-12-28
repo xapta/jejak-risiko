@@ -1,3 +1,5 @@
+import {posts} from './src/core/catalog.js'
+import {covers as dockCovers} from './src/games/paintball/rules.js'
 import {traveller,outfitFor,footwork} from './cakrawala.js'
 import {panorama,landscape} from './horizon.js'
 // Kota Aruna. Satuan dunia dalam meter.
@@ -29,6 +31,7 @@ export let site=null
 export function layout(i,r){
 district=r;seed=913+31*(i+1)
 site=i<0?null:venue(i)
+if(i===5)for(const [x,z,w,d] of dockCovers)site.walls.push({x:posts[0].cx+x,z:posts[0].cz+z,w,d})
 }
 export function clearPath(x,z,camera=false){
 if(camera&&site?.fleet.some(b=>abs(b.x-x)<b.w/2+.25&&abs(b.z-z)<b.d/2+.25))return false
