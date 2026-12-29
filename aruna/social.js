@@ -280,9 +280,10 @@ if(p&&!m.to){p.bubble=m.text;p.until=Date.now()+4800}
 if(logbox.hidden)toast((m.to?'Bisik · ':'')+m.name+' · '+m.text)}
 if(m.type==='emote'&&peers[m.id]&&!muted.has(m.id)){let p=peers[m.id];p.e=m.e;p.exp=Date.now()+3500;if(m.to===me)toast(p.o.name+' menyapamu')}
 if(m.type==='busy'&&api.action()?.seat===m.seat){api.stand();toast('Tempat ini sudah terisi')}
+if(m.type==='gift')toast(m.from+' berbagi 1 porsi '+api.foodName(m.n))
 if(m.type==='receipt'){
  profile.food=m.food
- if(pending&&pending.rev===m.rev&&pending.n===m.n){let cb=pending.cb;pending=null;cb(m.ok)}}
+ if(pending&&pending.rev===m.rev&&pending.n===m.n){let cb=pending.cb;pending=null;cb(m.ok,m.customer)}}
 if(m.type==='state'){
 if(m.now){let diff=m.now-performance.now()-offsetMs;offsetMs+=Math.abs(diff)>500?diff:diff*.05}
 let change=R.g!==m.round.g;R=m.round
@@ -507,7 +508,9 @@ const apiView={prepare,notify:toast,
  get departure(){return online&&my?.zone===api.zone()&&my.ride===api.ride()&&my.depart?my.depart/1000:null},taken:id=>online&&Object.values(peers).some(q=>q!==my&&q.zone===api.zone()&&q.seat===id),
  get clock(){return online&&offsetMs?(performance.now()+offsetMs)/1000:null},
  get wallet(){return online?profile.food:null},
+ nearbyFood(){return Object.values(peers).filter(q=>q.id!==me&&q.zone===api.zone()&&!q.scene&&!q.port&&!q.park&&q.ride<0&&Math.hypot(q.X-api.p.x,q.Z-api.p.z)<=6).map(q=>({id:q.id,name:q.o.name}))},
  trade(m,cb){
+ if(pending)return cb(false)
  if(!online||ws?.readyState!==1)return cb(false)
  pending={...m,cb}
  send({type:'zone',z:api.zone()})
