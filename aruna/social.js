@@ -1,11 +1,13 @@
 import {airborne,drawCanopies} from './src/core/Drop.js'
-import {shopInterior,zipCourse,glider,riders,figure,viewport,batch,stage,software} from './figures.js'
-import {names,titles,games,costs,clamp,portals,dist} from './rules.js'
+import {shopInterior,zipCourse,glider,riders,figure,viewport,batch,software} from './figures.js'
+import {titles,costs,clamp,dist} from './rules.js'
 import * as T from './three.module.min.js'
 export function social(api){
 let offsetMs=0,pending,arenaVersion=0
 const $=id=>document.getElementById(id)
-let hub=false,ws,online=false,joining=false,me,room='ARUNA',profile={owns:[],badges:[],high:0,wins:0,coins:0},peers={},R={g:0,t:0},my,editing=false,viewing=false,view,preview,look=0,pitch=.49,zoom=8,jump=false,up=0,vy=0,last=0,ts=0,tagIndex=0,tags=[],muted=new Set(),whisper='',currentZone=-2,showBoard=false,drag,portal=-1
+const STORY=10
+const placeName=z=>z===STORY?"Mode cerita":z<0?"Peta bab":"Bab "+(z+1)
+let ws,online=false,joining=false,me,room='ARUNA',profile={owns:[],badges:[],high:0,wins:0,coins:0},peers={},R={g:0,t:0},my,editing=false,viewing=false,preview,up=0,vy=0,last=0,ts=0,tagIndex=0,tags=[],muted=new Set(),whisper='',currentZone=null,showBoard=false,drag
 const base={skin:'#dc976b',shirt:'#086a78',pants:'#182340',shoes:'#302639',hair:0,face:0,back:1,trail:1,badge:0,name:'Ahmad'}
 function read(k,d){try{return JSON.parse(localStorage.getItem('aruna.'+k))??d}catch{return d}}
 function save(k,v){try{localStorage.setItem('aruna.'+k,JSON.stringify(v))}catch{}}
@@ -17,7 +19,6 @@ room=read('room',room)
 const el=(tag,parent,text,cls)=>{let e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;parent.append(e);return e}
 const btn=(parent,label,fn,cls)=>{let b=el('button',parent,label,cls);b.onclick=fn;return b}
 const row=p=>el('div',p,undefined,'row')
-let canvas=el('canvas',document.body);canvas.id='plaza';canvas.hidden=true
 let root=el('div',document.body);root.id='social'
 root.innerHTML='<div id="tags"></div><div id="live" hidden></div><div id="dock" class="dock"></div><button hidden id="leap">↑ Lompat</button><div id="rankbox" class="window" hidden></div><div id="logbox" class="window" hidden><button class="close" id="endlog">×</button><h2 id="channel">Obrolan</h2><div id="log"></div><form id="sendchat"><input id="message" placeholder="Tulis pesan…" maxlength="140" autocomplete="off" required><button>Kirim</button></form></div><div id="sheet" class="window" hidden></div><div hidden id="pop"></div>'
 let sheet=$('sheet'),dock=$('dock'),live=$('live'),rank=$('rankbox'),logbox=$('logbox'),pop=$('pop'),timer
@@ -62,10 +63,10 @@ pairBox.id='duet';pairBox.hidden=true;pairBox.ariaLabel='Interaksi berdua'
 const actions={five:['Tos','Sambut dengan kilau emas'],dance:['Tari bersama','Gerakan serempak selama 8 detik'],suit:['Suit','Batu, kertas, gunting · raih 2 kemenangan'],ball:['Bola cahaya','Tangkap bergantian sampai 10 kali']}
 const nowServer=()=>offsetMs?performance.now()+offsetMs:Date.now()
 let duo=null,bar,desc,catchBtn,clockText,picks
-function available(p){return p&&!p.play&&p.zone===currentZone&&p.zone>=-1&&!p.port&&!p.scene&&!(p.ride>=0)&&!(p.seat>=0)&&!(p.food>=0)&&!p.air}
+function available(p){return p&&!p.play&&p.zone===currentZone&&p.zone>=0&&!p.port&&!p.scene&&!(p.ride>=0)&&!(p.seat>=0)&&!(p.food>=0)&&!p.air}
 function pairMenu(p){
  const near=my&&p.zone===my.zone?dist(my,p.x,p.z):Infinity
- const zone=p.zone===-1?'Plaza Awan':p.zone<0?'Peta bab':'Bab '+(p.zone+1)
+ const zone=placeName(p.zone)
  el('div',sheet,'MAIN BERDUA   /   '+zone+(near<Infinity?' · '+near.toFixed(1)+' m':''),'eyebrow')
  if(muted.has(p.id))return el('p',sheet,'Bunyikan pemain untuk bertukar ajakan.')
  if(duo)return el('p',sheet,'Selesaikan interaksi yang sedang aktif terlebih dahulu.')
@@ -92,7 +93,7 @@ function receivePair(d){
  }
  if(d.stage!=='ask')duos.set(d.id,d)
  if(i<0||!other)return
- if(d.stage==='ask'&&i===1&&(!api.free()&&!hub||!sheet.hidden&&!viewing)){
+ if(d.stage==='ask'&&i===1&&(!api.free()||!sheet.hidden&&!viewing)){
   send({type:'duo',op:'stop',id:d.id});return
  }
  if(d.stage==='ask'&&i===1&&viewing)close()
@@ -197,10 +198,10 @@ btn(r,muted.has(p.id)?'Bunyikan':'Bisukan',()=>{if(muted.has(p.id))muted.delete(
 function people(){
 open('Pemain daring · '+Object.keys(peers).length)
 el('p',sheet,'Pilih nama teman dalam jarak 6 m untuk tos, tari bersama, suit atau lempar tangkap bola cahaya.')
-for(let p of order().sort((a,b)=>(a.zone===currentZone?0:1)-(b.zone===currentZone?0:1))){let b=btn(sheet,p.o.name+(p.id===me?' · Anda':''),()=>person(p),'person');el('span',b,(p.zone===-1?'Plaza':p.zone<0?'Peta':'Bab '+(p.zone+1))+(p!==my&&my&&my.zone===p.zone?' · '+dist(my,p.x,p.z).toFixed(1)+' m':''))}
+for(let p of order().sort((a,b)=>(a.zone===currentZone?0:1)-(b.zone===currentZone?0:1))){let b=btn(sheet,p.o.name+(p.id===me?' · Anda':''),()=>person(p),'person');el('span',b,(placeName(p.zone))+(p!==my&&my&&my.zone===p.zone?' · '+dist(my,p.x,p.z).toFixed(1)+' m':''))}
 let r=row(sheet),input=el('input',r);input.value=room;input.maxLength=16;input.ariaLabel='Kode ruang'
-btn(r,'Pindah ruang',()=>connect(input.value,hub))
-btn(sheet,'Keluar dari multiplayer',()=>{disconnect();close();if(hub)back();toast('Mode solo')})}
+btn(r,'Pindah ruang',()=>connect(input.value))
+btn(sheet,'Keluar dari multiplayer',()=>{disconnect();close();toast('Mode solo')})}
 function emote(e,to){send({type:'emote',e,to});close()}
 function gestures(){open('Ekspresi');let r=row(sheet)
 ;['Sapa','Tari','Sorak','Duduk'].forEach((s,i)=>btn(r,s,()=>emote(['wave','dance','cheer','sit'][i])))}
@@ -237,28 +238,36 @@ let pr=row(sheet)
 for(let i=0;i<3;i++){let group=el('div',pr);btn(group,'Set '+(i+1),()=>{if(!presets[i])return toast('Simpan set terlebih dahulu');draft={...presets[i],name:draft.name};customize(true)})
 btn(group,'Simpan',()=>{presets[i]={...draft};save('presets',presets);toast('Set '+(i+1)+' disimpan')})}
 let actions=row(sheet)
-function apply(plaza){
+function apply(destination){
 let name=draft.name.trim()
 if(!name)return toast('Masukkan nama tampilan')
 let code=roomCode($('roomInput').value)
 outfit={...draft,name};if(!guest)save('outfit',outfit)
 if(joining)return toast('Sedang menghubungkan…')
-if(!online||code!==room)connect(code,plaza)
-else{send({type:'outfit',o:outfit});close();if(plaza)enterHub()}}
-btn(actions,online?'Terapkan':'Gabung & masuk plaza',()=>apply(!online||hub),'primary')
-if(!hub)btn(actions,online?'Ke plaza':'Gabung di peta bab',()=>apply(online))
-el('p',sheet,'Gunakan nama panggilan. Ruang dengan kode yang sama berbagi obrolan. Rekor terikat pada peramban. Nama dan avatar terbaik tampil di papan ruang. Kode ruang dapat dipakai siapa pun yang mengetahuinya.')}
+if(!online||code!==room)connect(code,destination)
+else{send({type:'outfit',o:outfit});close();navigate(destination)}}
+if(online)btn(actions,'Terapkan',()=>apply(),'primary')
+btn(actions,'Gabung di mode cerita',()=>apply('story'),online?'':'primary')
+btn(actions,'Gabung di peta bab',()=>apply('chapters'))
+el('p',sheet,'Pakai kode ruang yang sama untuk bertemu di dekat Balai Kota. Progres cerita tiap pemain disimpan di perangkat masing-masing.')
+el('p',sheet,'Siapa pun yang mengetahui kode ruang bisa masuk. Gunakan nama panggilan.')}
 function roomCode(v){return v.toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,16)||'ARUNA'}
 function disconnect(){
 arenaVersion=0
 duos.clear();duo=null;pairBox.hidden=true
 if(ws){ws.onclose=ws.onmessage=ws.onopen=null;ws.close();ws=null}
-online=joining=false;my=null;peers={};R={g:0};currentZone=-2;logbox.hidden=rank.hidden=true;$('log').replaceChildren();hideTags();tools()}
-function connect(code,plaza){
+online=joining=false;my=null;peers={};R={g:0};currentZone=null;logbox.hidden=rank.hidden=true;$('log').replaceChildren();hideTags();tools()}
+function navigate(destination){
+ if(destination==='story')api.story(Math.max(0,Object.keys(peers).indexOf(me)))
+ if(destination==='chapters')api.maps()
+ tools()
+}
+function connect(code,destination){
+let waiting=destination
 disconnect();room=roomCode(code);if(!guest)save('room',room);joining=true;toast('Menghubungkan ke '+room+'…')
 ws=new WebSocket('wss://aruna-bersama.kingxapta.workers.dev/')
-ws.onopen=()=>send({type:'join',room,secret,o:outfit})
-ws.onclose=e=>{disconnect();if(hub)back();toast(e.reason||'Ruang tidak tersambung. Coba lagi melalui Avatar.')}
+ws.onopen=()=>send({type:'join',room,secret,o:outfit,z:destination==='story'?STORY:-2})
+ws.onclose=e=>{disconnect();toast(e.reason||'Ruang tidak tersambung. Coba lagi melalui Avatar.')}
 ws.onmessage=e=>{
 let m=JSON.parse(e.data)
 if(m.type==='duo'){
@@ -269,10 +278,12 @@ if(m.type==='locked'&&duo?.id===m.id&&duo.round===m.round&&duo.stage==='play'){
  duo.locked=true;desc.textContent='Pilihan terkunci · Menunggu teman…';return
 }
 if(m.type==='arena'){window.festival?.syncState(m);return}
-if(m.type==='hello'){arenaVersion=m.festival||0;me=m.id;profile=m.profile;if(!guest)save('profile',profile);online=true;joining=false;close();if(plaza)enterHub();else if(api.zone()<0)api.maps();tools();toast('Terhubung · '+room)}
+if(m.type==='hello'){arenaVersion=m.festival||0;me=m.id;profile=m.profile;if(!guest)save('profile',profile);online=true;joining=false;close();tools();toast('Terhubung · '+room)}
 if(m.type==='roster'){past=m.past||[];let next={}
 for(let v of m.list)next[v.id]=Object.assign(peers[v.id]||{x:0,y:0,z:0,r:0,score:0,zone:-1},v)
-peers=next;my=peers[me];tools()}
+peers=next;my=peers[me]
+if(my&&waiting){const dest=waiting;waiting=null;navigate(dest)}
+tools()}
 if(m.type==='profile'){profile=m.profile;if(!guest)save('profile',profile);if(editing)customize(true)}
 if(m.type==='note'){log(m.text);toast(m.text)}
 if(m.type==='chat'&&!muted.has(m.id)){let p=peers[m.id];log(m.text,m.name+(m.to?' → '+(peers[m.to]?.o.name||'bisik'):''))
@@ -291,37 +302,17 @@ for(let [id,zone,x,y,z,r,speed,score,falls,step,play,end,air,drop,ride=-1,seat=-
 let p=peers[id];if(!p)continue
 if(change||p.zone!==zone||dist(p,x,z)>5||p.falls!==falls)Object.assign(p,{x,y,z,r})
 Object.assign(p,{zone,park,ride,seat,food,depart,port,scene,X:x,Y:y,Z:z,R:r,m:speed,score,falls,step,play,end,air,drop})}
-if(change){look=0;tools()}
+if(change)tools()
 if(!rank.hidden&&Date.now()-ts>700){ts=Date.now();board()}
 }}
 }
 profile=read('profile',profile)
-function back(){
-hub=false;canvas.hidden=live.hidden=true;document.body.classList.remove('inPlaza');close();hideTags();api.maps();tools()}
-function enterHub(){
-api.endSpecial()
-api.quitPort()
-api.stand();api.exitRide()
-api.close();api.release();hub=true;canvas.hidden=live.hidden=false;look=0;portal=-1
-document.body.classList.add('inPlaza');tools()}
-function start(g){
-if(!online)return customize()
-if(!hub)enterHub()
-if(R.g)return toast('Ronde sedang berjalan')
-if(currentZone!==-1){send({type:'zone',z:-1});currentZone=-1}
-send({type:'start',g});close()}
-const help=['Pilih gerbang atau buka Lomba.','Lompati 10 petak. Hindari palang merah, gunakan pelontar kuning.','Ambil kristal selama 75 detik. Lompat ke emas untuk nilai tiga kali lipat.','Hafalkan 6 warna, lalu injak berurutan. Lewati tengah untuk mengulang warna.','Tetap di dalam cincin bergerak yang makin kecil.']
-function events(){
-open('Pilih lomba','PLAZA AWAN   /   '+room)
-for(let i=1;i<=4;i++){
-btn(sheet,games[i],()=>start(i),'person');el('p',sheet,help[i])}
-el('p',sheet,'Mulai serentak dalam 6 detik untuk semua pemain di plaza. Dapatkan 10 koin dan gelar saat menuntaskan lintasan, meraih 3 nilai kristal, menyelesaikan memori atau bertahan 10 detik. Menang melawan pemain lain memberi 10 koin tambahan.')}
 function tools(){
 dock.replaceChildren()
 btn(dock,online?'Avatar':'Bersama',()=>customize())
 if(!online)return
-btn(dock,hub?'Peta bab':'Plaza',hub?back:enterHub)
-if(hub)btn(dock,'Lomba',events)
+if(api.zone()===STORY)btn(dock,'Peta bab',api.maps)
+else btn(dock,'Mode cerita',()=>navigate('story'))
 btn(dock,'Chat',()=>logbox.hidden?chat():logbox.hidden=true)
 btn(dock,'Duo · '+Object.keys(peers).length,people,'duoEntry').title='Daftar pemain dan aktivitas berdua'
 btn(dock,'Skor',()=>{close();logbox.hidden=true;rank.hidden=!rank.hidden;if(!rank.hidden)board()})
@@ -389,7 +380,7 @@ function actFigure(q,a,t){
 }
 function collect(t,skip=false){
 sails=[];boxes=[];visible=[];labels=[];hits=[]
-if(!hub){
+{
  boxes.push(...passengers);labels.push(...passengerTags)
  const a=api.action()
  if(api.sceneMode()&&(!online||!my))specialActor({o:outfit},true,t)
@@ -397,17 +388,9 @@ if(!hub){
  if(a&&a.seat<0&&(!online||!my))actFigure({o:outfit,x:api.p.x,z:api.p.z},a,t)
 }
 if(!online||!my)return
-let g=hub&&my.play?R.g:0
-if(hub){stage(add,g,R,t,my.drop)
-if(!g){
-(past.length?past:order(true).map(p=>({...p,bubble:''}))).slice(0,3).forEach((p,i)=>{
-let q={...p,x:[0,-2.55,2.55][i],y:1.8-i*.44,z:-5,r:0,m:0,e:'',air:false}
-figure(add,q,t,i===0&&!!R.champ);labels.push([q.x,q.y+2.45,-5,'#'+(i+1)+' '+p.o.name+' · '+p.high,p.id?p:null,p.id?null:()=>{showBoard=true;rank.hidden=false;board()}])})
-portals.forEach((x,i)=>labels.push([x,3.45,-11,games[i+1],null,()=>start(i+1)]))
-}}
 for(let p of Object.values(peers)){
-if((p===my?window.park?.active:p.park)||p.zone!==currentZone||hub&&p.play!==my.play||p===my&&skip&&!api.action()&&!api.sceneMode()||!hub&&p!==my&&!(p.ride>=0)&&Math.hypot(p.x-api.p.x,p.z-api.p.z)>(p.zone===5&&p.port?165:35))continue
-if(!hub){
+if((p===my?window.park?.active:p.park)||p.zone!==currentZone||p===my&&skip&&!api.action()&&!api.sceneMode()||p!==my&&!(p.ride>=0)&&Math.hypot(p.x-api.p.x,p.z-api.p.z)>(p.zone===5&&p.port?165:35))continue
+{
  if(specialActor(p,p===my,t))continue
  const id=p===my?api.ride():p.ride,b=api.vehicle(id)
  if(b)continue
@@ -423,7 +406,7 @@ if(!hub){
  labels.push([q.x,2.28,q.z,p.o.name,p]);visible.push([q,p]);continue
  }}
 if(p.exp<Date.now()||p.m&&p.e==='sit')p.e=''
-let q=p===my&&!hub?{...p,x:api.p.x,z:api.p.z,y:up,air:up>0,...api.walkingPose()}:p
+let q=p===my?{...p,x:api.p.x,z:api.p.z,y:up,air:up>0,...api.walkingPose()}:p
 q=pairPose(q)
 figure(add,q,q.duet?q.beat:t,R.champ===p.id)
 visible.push([q,p]);labels.push([q.x,q.y+2.37,q.z,(q.sign?q.sign+' · ':q.duet?'✦ ':'')+(R.champ===p.id?'♛ ':'')+p.o.name+(p.o.badge?' · '+titles[p.o.badge]:''),p])}
@@ -435,37 +418,25 @@ for(let [q,p] of visible)if(p!==my){
 let [x,y,d]=project(q.x,q.y,q.z),[,top]=project(q.x,q.y+2.1,q.z)
 if(d>.3)hits.push({x,y,top,p,d})}
 for(let i=tagIndex;i<tags.length;i++)tags[i].hidden=true}
-function hud(){
-if(!my)return
-let g=my.play?R.g:0,m=Math.ceil(R.duration-R.t)
-let msg=!g?(R.g?'Ronde berlangsung · '+m+' dtk lagi':help[0]):R.t<0?'Mulai dalam '+Math.ceil(-R.t)+' · '+help[g]:my.end?'Selesai · '+my.end.toFixed(2)+' dtk':g===1?Math.floor(my.step*10)+'% · '+R.t.toFixed(1)+' dtk · Jatuh '+my.falls:g===2?'Nilai kristal '+my.step:g===3?(R.t<5?'Ingat · '+(names[R.lit-1]||'Mulai!'):'Urutan '+my.step+'/6 · Salah '+my.falls):my.step?my.step+' detik aman':'Bergeraklah di dalam cincin untuk mulai mencetak poin'
-live.textContent=games[g]+' · '+room+'   /   '+(g&&R.t>=0?m+' dtk · '+my.score+' poin':profile.coins+' koin')
-el('div',live,msg,'muted')
-if(!g&&!R.g)el('div',live,matchMedia('(pointer:coarse)').matches?'Geser layar untuk memutar kamera':'WASD · Spasi lompat · Shift lari · Geser kamera','muted')
-if(g===3)el('div',live,'Kiri merah · Depan toska · Kanan kuning · Belakang ungu','muted')
-if(!duo&&!g&&!R.g){let i=portals.findIndex(x=>dist(my,x,-11)<1.85)
-if(i!==portal&&i>=0)events();portal=i}}
-function leap(){if(hub)jump=true;else if(up===0)vy=8}
+function leap(){if(up===0)vy=8}
 $('leap').onpointerdown=leap
 window.addEventListener('keydown',e=>{
 if(e.target.matches('input,select,textarea')||!sheet.hidden){if(e.key==='Escape'){close();logbox.hidden=true;e.target.blur()}e.stopImmediatePropagation();return}
 if(!online||!api.free())return
 if(e.code==='Space'&&!e.repeat)leap()
-if(hub&&['e','m','r'].includes(e.key.toLowerCase())){e.stopImmediatePropagation();if(e.key.toLowerCase()==='m')back();else if(e.key.toLowerCase()==='e')events()}
 },true)
-for(let c of [canvas,$('world')]){
-c.addEventListener('pointerdown',e=>{if(!online||window.festival?.active||window.park?.active)return;drag=[e.clientX,e.clientY,look,pitch];c.setPointerCapture(e.pointerId)})
-c.addEventListener('pointermove',e=>{if(hub&&drag){look=drag[2]+(drag[0]-e.clientX)*.006;pitch=clamp(drag[3]+(e.clientY-drag[1])*.005,.14,1.22)}})
+for(let c of [$('world')]){
+c.addEventListener('pointerdown',e=>{if(!online||api.zone()<0||window.festival?.active||window.park?.active)return;drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)})
 c.addEventListener('pointerup',e=>{
 if(drag&&Math.hypot(drag[0]-e.clientX,drag[1]-e.clientY)<7){
 let hit=hits.sort((a,b)=>a.d-b.d).find(a=>Math.abs(e.clientX-a.x)<Math.max(15,(a.y-a.top)*.3)&&e.clientY>=a.top&&e.clientY<=a.y)
 if(hit)person(hit.p)}
 drag=null})
-c.addEventListener('wheel',e=>{if(!online||window.festival?.active||window.park?.active)return;if(hub)zoom=clamp(zoom+Math.sign(e.deltaY),4,15);else api.zoom=clamp((api.zoom||4.65)+Math.sign(e.deltaY)*.5,2.4,8)})}
+c.addEventListener('wheel',e=>{if(!online||api.zone()<0||window.festival?.active||window.park?.active)return;api.zoom=clamp((api.zoom||4.65)+Math.sign(e.deltaY)*.5,2.4,8)})}
 let lastTick=performance.now(),hudTime=0
 function tick(now){
 let dt=Math.min(.1,(now-lastTick)/1000);lastTick=now
-let active=hub||api.zone()>=0&&api.free()
+let active=api.zone()>=0&&api.free()
 updatePair(active)
 dock.hidden=!active;$('leap').hidden=!online||!active||api.ride()>=0||!!api.action()
 if(!active){hideTags();logbox.hidden=rank.hidden=true;hits=[]}
@@ -473,30 +444,22 @@ if(!sheet.hidden&&(editing||viewing)){
 preview??=viewport(pic);let parts=[];figure((...v)=>parts.push(v),{x:0,y:0,z:0,r:Math.sin(now*.001)*1.55,o:draft,m:0,air:false},now*.001,false)
 preview(parts,0,1,0,0,2.52,.15)}
 if(!online)return
-let zone=hub?-1:api.zone()>=0&& !api.atlas()?api.zone():-2
-if(zone!==currentZone&&zone>=-2){currentZone=zone;send({type:'zone',z:zone});hideTags();up=vy=0}
+let zone=api.atlas()?-2:api.zone()
+if(zone!==currentZone&&zone>=-2){currentZone=zone;tools();send({type:'zone',z:zone});hideTags();up=vy=0}
 for(let p of Object.values(peers))if(p.X!=null){
 let a=1-Math.exp(-dt*18)
 p.x+=(p.X-p.x)*a;p.y+=(p.Y-p.y)*a;p.z+=(p.Z-p.z)*a
 p.r+=Math.atan2(Math.sin(p.R-p.r),Math.cos(p.R-p.r))*a}
-let {f,d,run}=api.controls()
-if(!active||!sheet.hidden||document.activeElement.tagName==='INPUT')f=d=0
-if(!hub){vy-=20*dt;up=Math.max(0,up+vy*dt);if(!up)vy=0}
-if(now-last>60||jump){
-let dx=d*Math.cos(look)+f*Math.sin(look),dz=d*Math.sin(look)-f*Math.cos(look)
-send(hub?{type:'input',scene:api.sceneMode(),dx,dz,r:f||d?Math.atan2(dx,dz):my?.R||0,j:jump,run}:{type:'input',scene:api.sceneMode(),park:window.park?.packet,port:api.port.mode,ride:api.ride(),seat:api.action()?.seat??-1,x:api.p.x,y:api.sceneMode()>=2||api.port.mode?api.p.y:up,z:api.p.z,r:api.drop()?Math.PI-api.yaw():api.port.mode?api.port.r:api.action()?.r??api.walkingPose().r,m:api.port.mode?Math.abs(api.port.walk):api.walkingPose().m})
-jump=false;last=now}
-if(hub&&my){
-view??=viewport(canvas);collect(now*.001)
-let g=my.play?R.g:0,high=g===3||g===4
-let project=view(boxes,my.x,1.06+my.y*.55,my.z,look,high?zoom+2:zoom,high?Math.min(1.34,pitch+.47):pitch,!my.play)
-if(project)mark(project)
-if(now-hudTime>140){hudTime=now;hud()}}}
-const apiView={prepare,notify:toast,
+vy-=20*dt;up=Math.max(0,up+vy*dt);if(!up)vy=0
+if(now-last>60&&zone>=0){
+send({type:'input',scene:api.sceneMode(),park:window.park?.packet,port:api.port.mode,ride:api.ride(),seat:api.action()?.seat??-1,x:api.p.x,y:api.sceneMode()>=2||api.port.mode?api.p.y:up,z:api.p.z,r:api.drop()?Math.PI-api.yaw():api.port.mode?api.port.r:api.action()?.r??api.walkingPose().r,m:api.port.mode?Math.abs(api.port.walk):api.walkingPose().m})
+last=now}
+}
+const apiView={prepare,notify:toast,get connected(){return online},joinStory:()=>navigate("story"),
  parkPeers(){return online?Object.values(peers).filter(p=>p!==my&&p.zone===currentZone&&p.park).map(p=>[p.id,p]):[]},
 
  get roomName(){return room},
- get arenaReady(){return !!(online&&my&&arenaVersion===2&&!duo&&!hub)},
+ get arenaReady(){return !!(online&&my&&arenaVersion===2&&!duo)},
  arenaSend(m){
   if(m.op==='join'){
    send({type:'zone',z:api.zone()})
@@ -517,7 +480,7 @@ const apiView={prepare,notify:toast,
  send({type:'input',scene:api.sceneMode(),seat:api.action()?.seat??-1,x:api.p.x,z:api.p.z,r:api.action()?.r??Math.PI-api.yaw()})
  send({type:'food',...m})
  setTimeout(()=>{if(pending?.cb===cb){pending=null;cb(false)}},5000)},
- get hub(){return hub},get block(){return !sheet.hidden},get enabled(){return !!(online&&my&&!hub&&api.zone()>=0)},get zoom(){return online?api.zoom:0},tick,customize,solo:disconnect,
+ get block(){return !sheet.hidden},get enabled(){return !!(online&&my&&api.zone()>=0&&!api.atlas())},get zoom(){return online?api.zoom:0},tick,customize,solo:disconnect,
 gl(scene,cam,f,skip){
 drawCanopies(scene,[])
 if(window.festival?.active||(!this.enabled&&!f.seat&&!f.port)||f.focus||f.watch){if(scene.userData.social)batch(scene,[]);hideTags();return}

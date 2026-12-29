@@ -672,7 +672,7 @@ b.style.setProperty('--col',i%2?'100%':'0%')
 b.style.setProperty('--row',(25*Math.floor(i/2))+'%')
 b.innerHTML='<div class="art" aria-hidden="true"></div><small>BAB '+roman+'　·　HLM. '+page+'</small><div class="chapter">'+title+'</div><div class="caption">'+district+' <span>'+score(i)+'/8</span></div><div class="bar"><div style="width:'+score(i)*12.5+'%"></div></div>'
 $('lineup').append(b)})
-let storyBtn=btn('Mode cerita',campaign);storyBtn.className='campaign';$('vistaActions').append(storyBtn)
+let storyBtn=btn('Mode cerita',()=>window.aruna?.connected?window.aruna.joinStory():campaign());storyBtn.className='campaign';$('vistaActions').append(storyBtn)
 if(zone>=0)btn('Kembali ke '+regions[zone][3],closePanel,true)
 if(!stored)append('<p>Progres hanya tersedia selama halaman ini terbuka.</p>')}
 let watch=null
@@ -1167,11 +1167,17 @@ function rebuild(i){endSpecial();quitPort();stand();eating=null;exitRide();
 watch=null
 if(zone===i&&draw)return
 zone=i;draw?.dispose?.();for(let a of actors){a.pin=0;a.pose=""};layout(i,regions[i]);vehicles=i===0?site.flights:i===4?site.fleet:i===9?site.rail.flatMap(a=>a.cars):[];draw=createWorld($('world'))}
-function campaign(){
+function campaign(slot=null){
 preload().catch(()=>{})
-window.aruna?.solo()
+if(slot===null)window.aruna?.solo()
 rebuild(-1);document.body.className='';$('menu').innerHTML='☰ Ponsel <span id=count></span>';$('residents').textContent='Warga'
-$('hint').innerHTML=oldHint;reset();gather();home()}
+$('hint').innerHTML=oldHint
+if(slot===null){reset();gather();home();return}
+if(!S.started){S.started=true;snapshot()}
+closePanel();releaseControls();hud()
+p.set([-.55,.55,-1.7,1.7,-2.85,2.85][slot%6],0,12+Math.floor(slot/6)*1.85)
+yaw=0;gather()
+}
 const oldHint=$('hint').innerHTML
 function enter(i){
 rebuild(i);document.body.className='explore'
@@ -1448,22 +1454,22 @@ return {x:width*.5,y:height*(beside?.355:.445),scale}
 let draw=null
 if(document.documentElement){
 window.park=new Park({p,release:releaseControls,land:(x,z)=>{p.set(x,0,z);yaw=0},result:msg=>window.aruna.notify(msg),
- free:()=>$('veil').hidden&&!window.aruna?.block&&!window.aruna?.hub&&!window.festival?.active&&!sceneMode()&&!ride&&!watch&&!sitting&&!eating&&!port.mode&&zone>=0})
+ free:()=>$('veil').hidden&&!window.aruna?.block&&!window.festival?.active&&!sceneMode()&&!ride&&!watch&&!sitting&&!eating&&!port.mode&&zone>=0})
 window.festival=new GameManager({p,visitDock:paintDock,release:releaseControls,
- free:()=>$('veil').hidden&&!window.park?.active&&!window.aruna?.block&&!window.aruna?.hub&&!sceneMode()&&!ride&&!watch&&!sitting&&!eating&&!port.mode&&zone>=0})
+ free:()=>$('veil').hidden&&!window.park?.active&&!window.aruna?.block&&!sceneMode()&&!ride&&!watch&&!sitting&&!eating&&!port.mode&&zone>=0})
 
 const {social}=await import('./social.js')
-window.aruna=social({p,foodName,drop:()=>drop,sceneMode,endSpecial,zip:()=>zip,port,quitPort,action,stand,exitRide,seatAt:id=>seats[id],ride:()=>ride?.id??-1,vehicle:id=>id>=20?site?.skyFleet[id-20]:vehicles[id],yaw:()=>yaw,zone:()=>zone,atlas:()=>$('card').className==='atlas',release:releaseControls,close:closePanel,maps:atlas,free:()=>$('veil').hidden,
+window.aruna=social({p,foodName,drop:()=>drop,sceneMode,endSpecial,zip:()=>zip,port,quitPort,action,stand,exitRide,seatAt:id=>seats[id],ride:()=>ride?.id??-1,vehicle:id=>id>=20?site?.skyFleet[id-20]:vehicles[id],yaw:()=>yaw,story:campaign,zone:()=>visitRoom||loadingHouse?-2:zone<0?10:zone,atlas:()=>$('card').className==='atlas',release:releaseControls,close:closePanel,maps:atlas,free:()=>$('veil').hidden,
 controls:axes,walkingPose})}
 const needs=document.documentElement?vitals(()=>supplies(),msg=>window.aruna.notify(msg)):null
 atlas()
 function frame(t){let dt=Math.min(.09,(t-prev)/1000);prev=t;time+=dt
-if(visitRoom||loadingHouse){visitFrame(dt);return requestAnimationFrame(frame)}
+if(visitRoom||loadingHouse){window.aruna?.tick(t);visitFrame(dt);return requestAnimationFrame(frame)}
 window.aruna?.tick(t)
-needs?.tick(dt,!!(zone>=0&&$('veil').hidden&&!window.aruna?.hub&&!window.aruna?.block&&!window.park?.active&&!window.festival?.active&&!sceneMode()&&!port.mode&&!ride&&!watch&&!eating&&!schoolClass&&!kartRace),gait.m,!!sitting)
+needs?.tick(dt,!!(zone>=0&&$('veil').hidden&&!window.aruna?.block&&!window.park?.active&&!window.festival?.active&&!sceneMode()&&!port.mode&&!ride&&!watch&&!eating&&!schoolClass&&!kartRace),gait.m,!!sitting)
 if(schoolClass){draw.race(schoolClass,dt);return requestAnimationFrame(frame)}
 if(kartRace){draw.race(kartRace,dt);return requestAnimationFrame(frame)}
-if(window.aruna?.hub||!draw||$("card").className==="atlas")return requestAnimationFrame(frame)
+if(!draw||$("card").className==="atlas")return requestAnimationFrame(frame)
 if($('veil').hidden&&!window.aruna?.block&&!window.festival?.active&&!window.park?.active){
 if(sitting){
  sitting.orbit+=dt*2*((keys.d||0)-(keys.a||0)||turn)
@@ -1507,7 +1513,7 @@ if(zone<0)gather();else zoneGather()
 homePrompt()
 if(watch&&(watch.x!==p.x||watch.z!==p.z||watch.yaw!==yaw||focus>=0))watch=null
 let angle=yaw+($('card').className==='cinema'&&!$('veil').hidden?.18*sin(time*.32):0)
-let offset=focus<0&&target&&clearPath(p.x+.68*cos(yaw),p.z+.68*sin(yaw))?.68:0
+let offset=!(zone<0&&window.aruna?.enabled)&&focus<0&&target&&clearPath(p.x+.68*cos(yaw),p.z+.68*sin(yaw))?.68:0
 let portraitFrame=focus<0?null:speakerFrame(innerWidth,innerHeight,$('card').getBoundingClientRect?.()??{left:0,top:innerHeight*.37})
 draw({W:innerWidth,H:innerHeight,portraitFrame,p,yaw:angle,offset,watch,store:indoors,port:zone===5||zone===7||indoors,seat:special|| (port.mode?port.camera(p):ride?rideCamera():actionCamera()),t:time,actors:window.festival?.active||watch||sceneMode()||port.mode===7?[]:window.park?.active||ride||sitting||eating||port.mode?actors.slice(1):actors,focus:focus>=0?actors[focus+1]:null,say:time<voiceEnd||!!window.speechSynthesis?.speaking,night:zone===5?port.night:zone<0&&period()===3})
 requestAnimationFrame(frame)}
