@@ -40,6 +40,18 @@
 <section hidden id=shopHUD><strong>KKMP • Toko Koperasi</strong><button id=browse>Belanja</button> <button id=exitStore>Keluar</button></section>
 <section hidden id=zipHUD><strong id=zipText></strong><button id=zipHit></button> <button id=zipExit>Ke jembatan</button></section>
 <button id=bag hidden>Tas</button><section id=ticket hidden><div hidden id=flight><div id=flightInfo></div><select id=destination aria-label="Terbang menuju peta"></select></div><small>PENUMPANG</small><strong id=rideName></strong><button id=cameraRide></button> <button hidden id=jumpAir>Terjun payung</button> <button id=leaveRide>Turun</button></section>
+<style>
+#homeDoor,#homeHUD{position:fixed;z-index:5;background:#102537ed;border:1px solid #ffffff40;color:#fff6dc;font:600 14px system-ui;box-shadow:0 5px 18px #0a182c44;border-radius:16px}
+#homeDoor{left:50%;transform:translateX(-50%);bottom:clamp(205px,36dvh,300px);padding:12px 16px;white-space:nowrap;background:#ffe0a6;color:#34210e}
+#homeHUD{display:none;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));padding:6px 7px 6px 14px;gap:18px;max-width:calc(100vw - 20px);align-items:center}
+#homeInfo{display:block;color:#b4d8d3;font-size:11px;margin-top:2px}
+#homeExit{padding:10px 14px;color:#2f1a0f;background:#ffe0a6;border-radius:11px;font:bold 13px system-ui}
+.visiting #homeHUD{display:flex}
+.visiting :is(header,footer,#job,#talk,#hint,#social,#weather,#tip,#extra,.shade,#homeDoor),body:has(#veil:not([hidden])) #homeDoor,#homeDoor[hidden]{display:none!important}
+@media(orientation:landscape) and (max-height:530px){#homeDoor{bottom:22%;font-size:12px;padding:10px 15px}}
+</style>
+<button hidden id=homeDoor></button>
+<div id=homeHUD><div><strong id=homeTitle></strong><small id=homeInfo></small></div><button id=homeExit>Keluar</button></div>
 <div id=veil hidden><div role=dialog aria-modal=true id=card></div></div>
 <script type=module>
 import {Park,rides as parkList} from './src/core/Park.js'
@@ -201,9 +213,73 @@ $('job').innerHTML='<small><b>'+(side()?'SAMPINGAN '+(S.side+1):S.ch===10?'EPILO
 $('weather').className=[5,9].includes(S.ch)?'rain':''
 document.querySelector('.shade').className='shade '+(period()===3?'night':period()===2?'late':'')
 $('tip').textContent='';save()}
+import {approach,entranceAt,interior,preload,regions as originNames} from './src/adat/Interior.js'
+import {styles as homeTypes,styleOf} from './src/adat/Nusantara.js'
+const houses=plots.filter(q=>q.home)
+const houseSteps=houses.map(approach)
+let visitRoom=null,loadingHouse=null
+function houseDirectory(){
+ panel('ARUNA  /  33 RUMAH','Rumah adat','<p>Titik emas di peta menandai tangga. Pilih rumah untuk menuju tangga, lalu ketuk Masuk. Geser layar untuk melihat sekeliling. Gunakan stik atau WASD untuk berjalan.</p>')
+ homeTypes.forEach((name,k)=>{
+  append('<h2>'+name+' · '+originNames[k]+'</h2>')
+  grid(houses.filter(q=>styleOf(q)===k).map(q=>['No. '+(houses.indexOf(q)+1)+' · '+q.name,()=>{
+   const a=approach(q)
+   closePanel();releaseControls();p.set(a.x,0,a.z);yaw=a.yaw;gather()
+  }]))
+ })
+ btn('Kembali',menu)
+}
+function homePrompt(){
+ const b=$('homeDoor')
+ const q=zone===-1&&$('veil').hidden&&!window.aruna?.block&&!visitRoom?entranceAt(houses,p):null
+ b.hidden=!q
+ if(q){
+  const label=interactLabel()+'Masuk · '+homeTypes[styleOf(q)]+' '+(houses.indexOf(q)+1)
+  if(b.textContent!==label)b.textContent=label
+ }
+}
+async function enterHome(){
+ const q=entranceAt(houses,p)
+ if(!q||zone!==-1||!$('veil').hidden||visitRoom||loadingHouse)return
+ releaseControls();loadingHouse=q
+ document.body.classList.add('visiting')
+ $('homeTitle').textContent=homeTypes[styleOf(q)]
+ $('homeDoor').hidden=true;$('homeInfo').textContent='Membuka pintu…'
+ try{
+  const images=await preload()
+  if(loadingHouse!==q)return
+  visitRoom=interior(q,period()===3,images,!!draw.race)
+  $('homeTitle').textContent=visitRoom.name+' · '+originNames[styleOf(q)]+' № '+(houses.indexOf(q)+1)
+  $('homeInfo').textContent='Geser untuk melihat sekeliling'
+  loadingHouse=null
+  beep(365)
+ }catch(e){
+  console.error(e)
+  if(loadingHouse===q){leaveHome();window.aruna?.notify('Interior belum termuat. Coba lagi.')}
+ }
+}
+function leaveHome(){
+ if(!visitRoom&&!loadingHouse)return
+ visitRoom?.dispose();visitRoom=null;loadingHouse=null
+ document.body.classList.remove('visiting')
+ $('homeTitle').textContent=''
+ releaseControls();gather();homePrompt()
+}
+function visitFrame(dt){
+ if(!visitRoom)return
+ const area=visitRoom.tick(dt,axes(),keys)
+ const info=area==='Masuk'?'Geser layar untuk melihat sekeliling':area
+ if($('homeInfo').textContent!==info)$('homeInfo').textContent=info
+ if(draw.race)draw.race(visitRoom.render,dt)
+ else visitRoom.render(null)
+}
+$('homeDoor').onclick=enterHome
+$('homeExit').onclick=leaveHome
+
 function menu(){if(zone>=0)return atlas();
 panel('PONSEL AHMAD　 /　 '+schedule().toUpperCase()+' '+stamp(clock()),sceneName(),'<p>'+(target?people[who][0]+' · '+target[2]:'Cerita selesai')+'</p>')
 btn('Peta bab',atlas)
+btn('Rumah adat · 33 lokasi',houseDirectory,true)
 if(target){btn('Langsung ke lokasi　→',jump,true);btn('Berkas bab • '+briefs[ch()][1],()=>dossier(menu))}
 if(side())btn('Jeda misi sampingan • kembali ke cerita',()=>{S.side=-1;S.delay=0;resume()})
 grid([['Misi sampingan · '+Object.values(S.done).filter(n=>n===2).length+'/20',sideMenu],['Kontak · 12 NPC',contacts],['Kondisi koperasi',stats],['Jurnal · '+S.history.length,journal],['Daftar bab',book],['Panduan',()=>help(menu)]])
@@ -450,6 +526,7 @@ for(let z=-24;z<=48;z+=24)c.fillRect(site.bend(z)-6,z-2,12,4)}
 c.fillStyle=zone===7?'#548446':'#3c5261';for(let q of site.walls)c.fillRect(q.x-q.w/2,q.z-q.d/2,q.w,q.d)
 }else{
 for(let q of plots){c.fillStyle=q.home?'#65778c':'#457b69';c.fillRect(q.x-7,q.z-7,14,14)}
+c.fillStyle='#ffc359';for(const a of houseSteps){c.beginPath();c.arc(a.x,a.z,1.8,0,7);c.fill()}
 for(let n=-48;n<=48;n+=24){c.fillStyle='#b8cad5';c.fillRect(n-1.6,-66,3.2,132);c.fillRect(-66,n-1.6,132,3.2)}
 }
 for(let a of actors.slice(1)){c.fillStyle=a.i<12?'#f7f5ea':'#b9ceab';c.beginPath();c.arc(a.x,a.z,a.i<12?1.3:.62,0,7);c.fill()}
@@ -479,6 +556,11 @@ document.addEventListener('visibilitychange',save)
 $('map').onclick=$('menu').onclick=menu;$('reset').onclick=reset
 const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowRight:'d',ArrowLeft:'a'}[e.key]||e.key.toLowerCase())
 onkeydown=e=>{if(!$('veil').hidden)return;keys[key(e)]=1
+if(visitRoom||loadingHouse){
+ if(!e.repeat&&(e.key==='Escape'||key(e)==='e'))leaveHome()
+ return
+}
+if(zone===-1&&key(e)==='e'&&!$('homeDoor').hidden){if(!e.repeat)enterHome();return}
 if(ride?.b.span&&key(e)==='p'&&!e.repeat){jumpAir();return}
 if(drop){if(!e.repeat&&key(e)==='e')drop.call();return}
 if(sceneMode()&&e.key==='Escape'){endSpecial();return}
@@ -519,7 +601,7 @@ $('pad').oncontextmenu=e=>e.preventDefault()
 onkeyup=e=>keys[key(e)]=0;onblur=releaseControls
 document.addEventListener('visibilitychange',releaseControls)
 $('world').onpointerdown=e=>{if(window.festival?.active||window.park?.active)return;if(!drag){drag={id:e.pointerId,x:e.clientX,y:e.clientY};$('world').setPointerCapture(e.pointerId)}}
-$('world').onpointermove=e=>{if(drag?.id===e.pointerId){if(port.mode===1)port.look(e.clientX-drag.x,e.clientY-drag.y);else if(sitting){sitting.orbit+=(e.clientX-drag.x)*.009;sitting.pitch=Math.max(-.56,Math.min(.68,sitting.pitch+(e.clientY-drag.y)*.006))}
+$('world').onpointermove=e=>{if(drag?.id===e.pointerId){if(visitRoom)visitRoom.look(e.clientX-drag.x,e.clientY-drag.y);else if(port.mode===1)port.look(e.clientX-drag.x,e.clientY-drag.y);else if(sitting){sitting.orbit+=(e.clientX-drag.x)*.009;sitting.pitch=Math.max(-.56,Math.min(.68,sitting.pitch+(e.clientY-drag.y)*.006))}
 else yaw+=(drag.x-e.clientX)*.005;drag.x=e.clientX;drag.y=e.clientY}}
 $('world').onpointerup=$('world').onpointercancel=$('world').onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
 // Arah pandang kamera terpisah dari arah langkah Ahmad.
@@ -1086,6 +1168,7 @@ watch=null
 if(zone===i&&draw)return
 zone=i;draw?.dispose?.();for(let a of actors){a.pin=0;a.pose=""};layout(i,regions[i]);vehicles=i===0?site.flights:i===4?site.fleet:i===9?site.rail.flatMap(a=>a.cars):[];draw=createWorld($('world'))}
 function campaign(){
+preload().catch(()=>{})
 window.aruna?.solo()
 rebuild(-1);document.body.className='';$('menu').innerHTML='☰ Ponsel <span id=count></span>';$('residents').textContent='Warga'
 $('hint').innerHTML=oldHint;reset();gather();home()}
@@ -1375,6 +1458,7 @@ controls:axes,walkingPose})}
 const needs=document.documentElement?vitals(()=>supplies(),msg=>window.aruna.notify(msg)):null
 atlas()
 function frame(t){let dt=Math.min(.09,(t-prev)/1000);prev=t;time+=dt
+if(visitRoom||loadingHouse){visitFrame(dt);return requestAnimationFrame(frame)}
 window.aruna?.tick(t)
 needs?.tick(dt,!!(zone>=0&&$('veil').hidden&&!window.aruna?.hub&&!window.aruna?.block&&!window.park?.active&&!window.festival?.active&&!sceneMode()&&!port.mode&&!ride&&!watch&&!eating&&!schoolClass&&!kartRace),gait.m,!!sitting)
 if(schoolClass){draw.race(schoolClass,dt);return requestAnimationFrame(frame)}
@@ -1420,6 +1504,7 @@ if(ride)followRide();else window.aruna?.prepare(time,0)
 if($('veil').hidden)radar()
 nearbyAction()
 if(zone<0)gather();else zoneGather()
+homePrompt()
 if(watch&&(watch.x!==p.x||watch.z!==p.z||watch.yaw!==yaw||focus>=0))watch=null
 let angle=yaw+($('card').className==='cinema'&&!$('veil').hidden?.18*sin(time*.32):0)
 let offset=focus<0&&target&&clearPath(p.x+.68*cos(yaw),p.z+.68*sin(yaw))?.68:0
