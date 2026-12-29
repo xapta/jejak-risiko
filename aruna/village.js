@@ -6,7 +6,8 @@ import {traveller,outfitFor,footwork,npcFeet} from './cakrawala.js'
 import {panorama,landscape} from './horizon.js'
 // Kota Aruna. Satuan dunia dalam meter.
 import * as T from './three.module.min.js'
-import {ruralCanvas,frontage} from './rural.js'
+import {kampung} from './src/adat/Nusantara.js'
+import {ruralCanvas} from './rural.js'
 const pi=Math.PI,{sin,cos,abs}=Math
 let seed=913
 const random=()=> (seed=seed*16807%2147483647)/2147483647
@@ -137,7 +138,7 @@ tube('#15202b',x,r,s*d*.465,2*r,.3,2*r,root,pi/2)
 tube('#b3bfc1',x,r,s*(d*.465+.16),r,.05,r,root,pi/2)}
 }
 let falling=null
-const glass=new Map(),windows=[],flow={value:0}
+const homes=site?null:kampung(scene,plots),flow={value:0}
 if(site?.i===7){
 const strip=new T.PlaneGeometry(9,162,1,162)
 const pos=strip.attributes.position
@@ -202,12 +203,6 @@ for(let j=-52;j<=52;j++)block(depot.x+j*.18,4.95,depot.z+sign*2.775,.032,.04,len
 const asphalt=surface('#454d55','road',[30,30])
 block(0,-.15,0,208,.24,208,asphalt)
 const lit=new T.MeshBasicMaterial({color:0xffe3a1}),white='#e5e4d7',black='#203343',steel='#687985',gold='#cf9b52'
-function facade(q){
-if(!glass.has(q.kind)){
-let textures=[false,true].map(n=>{let t=new T.CanvasTexture(frontage(q,n));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})
-let m=new T.MeshStandardMaterial({map:textures[0],emissiveMap:textures[0],emissive:0xffffff,emissiveIntensity:.27,roughness:.24,metalness:.16})
-glass.set(q.kind,m);windows.push({m,textures})}
-return glass.get(q.kind)}
 // Trotoar utama bebas kendaraan di sepanjang sumbu utara–selatan.
 const granite=surface('#babad0','stone',[1,3])
 for(let z=-60;z<=60;z+=24){
@@ -243,22 +238,8 @@ if(!home){
 block(x,.1,z,13,.19,13,'#74945a');block(x,.16,z,7,.24,7,'#e4ddd1');block(x,.31,z,6.4,.04,6.4,'#60999f')
 tube(white,x,1.04,z,.65,2,.65);tube(white,x,2,z,2.5,.16,2.5)
 continue}
-block(x,h/2,z,w*2,h,w*2,facade(q))
-block(x,h+.12,z,13.24,.33,13.24,steel);block(x,h+.72,z,8,1.12,8,steel)
-for(let s of [-1,1]){
-block(x,4.42,z+s*6.55,13.9,.21,2.27,black);block(x+s*6.55,4.42,z,2.27,.21,13.9,black)
-block(x,4.31,z+s*7.58,13.82,.056,.055,lit);block(x+s*7.58,4.31,z,.055,.056,13.82,lit)
-for(let k of [-6.42,-3.25,3.25,6.42]){
-let tone=kind%3===1?'#bb9873':kind%3===0?'#dedbd1':steel
-block(x+k,h*.5,z+s*6.56,.23,h,.32,tone);block(x+s*6.56,h*.5,z+k,.32,h,.23,tone)}
-if(kind%2===0)for(let y=7.3;y<h;y+=3.01){
-block(x,y,z+s*6.58,13.45,.17,.55,white);block(x+s*6.58,y,z,.55,.17,13.45,white)}
+block(x,.018,z,13.65,.026,13.65,'#79654e')
 }
-}
-for(let k=0;k<65;k++){
-let a=k*2.4,h=25+random()*82,d=100+random()*42
-let X=sin(a)*d,Z=cos(a)*d
-block(X,h/2,Z,14,h,15,facade(plots[k%plots.length]));block(X,h+.5,Z,11,1,12,steel)}
 for(let {x,z,h,palm} of trees){
 block(x,.22,z,1.16,.42,1.18,steel);block(x,.44,z,1.06,.055,1.08,'#38352c')
 tube('#695346',x,h*.37,z,.19,h*.74,.19)
@@ -385,11 +366,11 @@ let range=window.aruna?.zoom||(W<H?4.74:4.08),X=p.x+cos(yaw)*f.offset,Z=p.z+sin(
 for(let b=.4;b<range+.04;b+=.18)if(!clearPath(X-b*sin(yaw),Z+b*cos(yaw),true)){range=Math.max(.32,b-.25);break}
 nearWall=range<1.8;cam.position.set(X-range*sin(yaw),1.83+range*.088,Z+range*cos(yaw))
 let view=site?.i===7&&Math.abs(p.x+13.5)<4&&p.z>=-37&&p.z<-18?Math.max(0,cos(yaw))*Math.min(1,(p.z+37)/10):0
-cam.fov+=27*view
-cam.lookAt(X+3*sin(yaw),view?1.43+2.73*view:site?.i===0?2.53:site?.i===3?2.94:site?.i===9?2.52:site?.i===2?2.15:1.43,Z-3*cos(yaw))}
+cam.fov+=27*view+(site?0:10)
+cam.lookAt(X+3*sin(yaw),view?1.43+2.73*view:site?.i===0?2.53:site?.i===3?2.94:site?.i===9?2.52:site?.i===2?2.15:site?1.43:2.47,Z-3*cos(yaw))}
 cam.updateProjectionMatrix()
 window.festival?.update(cam);window.park?.update(cam,scene);paintSky(t,cam,night);if(sea){scene.fog.density=.006;sea(cam,window.aruna?.clock??t,night)}seasons(t,cam,night||!!f.store)
-for(let {m,textures} of windows){m.map=m.emissiveMap=textures[night?1:0];m.emissiveIntensity=night?.78:.28}
+homes?.light(night)
 light.position.set(cam.position.x-29,f.store?121:48,cam.position.z+20);light.target.position.copy(cam.position)
 light.intensity=night?.62:2.03;skyLight.intensity=night?1.03:2.03
 skyLight.color.set(night?0x91caff:0xfffbf6);skyLight.groundColor.set(night?0x515182:0xafa6b9)
@@ -411,6 +392,6 @@ draw.race=(race,dt)=>{
 }
 draw.dispose=()=>{
 scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()})
-windows.forEach(w=>w.textures.forEach(t=>t.dispose()));light.shadow.dispose();render.dispose()}
+homes?.dispose();light.shadow.dispose();render.dispose()}
 return draw
 }

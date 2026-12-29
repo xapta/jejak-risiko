@@ -44,10 +44,24 @@ export function landscape(scene,site,city,block,orb,tube){
  const i=site?.i??10,clock={value:0},summer=i===8
  let seed=1979+i*313
  const random=()=>((seed=seed*16807%2147483647)/2147483647)
- const meadow=[2,3,7,8].includes(i),urban=[0,1,3,4,5,6,9,10].includes(i)
+ const meadow=[2,3,7,8].includes(i),urban=[0,1,3,4,5,6,9].includes(i)
  const obj=new T.Object3D(),col=new T.Color()
  function batch(geo,rows,wind=0,casts=false){
   if(!rows.length)return
+  // Cull dense vegetation by neighborhood on the story map.
+  if(!site && rows.length>500 && !rows.local){
+   const regions=new Map()
+   for(const row of rows){
+    const key=Math.floor(row[0]/48)+','+Math.floor(row[2]/48)
+    if(!regions.has(key))regions.set(key,[])
+    regions.get(key).push(row)
+   }
+   for(const subset of regions.values()){
+    subset.local=true
+    batch(geo,subset,wind,casts)
+   }
+   return
+  }
   let m=new T.MeshLambertMaterial({side:T.DoubleSide})
   if(wind){
    m.customProgramCacheKey=()=>String(wind)
@@ -100,12 +114,12 @@ export function landscape(scene,site,city,block,orb,tube){
    let a=j*2.4+x,k=j/19,r=h*(.36-.28*k),w=h*(.18+.11*random())
    const X=x+r*cos(a),Z=z+r*sin(a),Y=h*(.63+.37*k)+random()*.3
    canopy.push([X,Y,Z,w,w*.57,w*.93,colors[Math.floor(4*k)],a,.28*sin(j)])
-   for(let b=0;b<7;b++){
+   for(let b=0;b<(site?7:3);b++){
     let angle=2.4*b
     shrubs.push([X+w*cos(angle)*.9,Y+w*(random()-.5)*.72,Z+w*sin(angle)*.9,.38,.24,.31,colors[Math.min(3,Math.floor(4*k+random()*.7))],angle,.42])
    }
   }
-  field(x,z,2,64,true)
+  field(x,z,2,site?64:32,true)
  }
  if(meadow)for(let j=0;j<130;j++){
   let x=(random()-.5)*114,z=(random()-.5)*114

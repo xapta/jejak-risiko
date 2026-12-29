@@ -1,42 +1,5 @@
 import {cascade,poseAir,cartSign,poseZoo,kkmpFront,livery,terminalSign} from './venues.js'
-// Shared façade artwork for WebGL and perspective canvas.
-export function frontage(q,night=false){
-let {kind,h,name}=q,a=document.createElement('canvas'),w=a.width=512,H=a.height=Math.round(h*36),c=a.getContext('2d'),seed=kind*277+31
-let rand=()=> (seed=seed*16807%2147483647)/2147483647
-function rect(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
-function gradient(y,h,...colors){let g=c.createLinearGradient(0,y,0,y+h);colors.forEach((col,i)=>g.addColorStop(i/(colors.length-1),col));return g}
-let trim=['#cec4ac','#a26243','#27495c','#557180','#d8c3a2','#9c634e','#e4dfcf','#789196','#b6b5aa','#a88d66','#768796','#c5d1ce'][kind]
-let accent=['#253b4a','#683e2b','#0c4b6f','#243d50','#176358','#ab4d34','#255154','#14444b','#63513e','#243946','#232f40','#235648'][kind]
-let shop=H-155,rows=Math.max(2,Math.round(shop/110)),rh=shop/rows,cols=kind%3===0?8:12,cw=w/cols
-rect(0,0,w,H,gradient(0,H,...(night?['#304056','#102132','#142634']:['#4a7893','#92b6c7','#d2d7cf','#42566a'])))
-for(let j=0;j<20;j++){
-let u=j*33,y=shop*(.32+rand()*.6)
-rect(u,y,50,H-y,'#18304850')
-for(let k=y;k<shop;k+=20)rect(u,k,50,4,'#c4d9d622')}
-for(let r=0;r<rows;r++){
-let y=r*rh
-for(let j=0;j<cols;j++){
-let x=j*cw,lit=rand()<(night?.48:.12)
-rect(x,y,cw,rh,lit?gradient(y,rh,'#493932','#f7cf96','#846349'):rand()<.5?'#07304938':'#e6f4ff17')
-if(rand()<.42)rect(x+1,y+3,cw-3,rh*rand()*.6,lit?'#a68a68':'#bfd4d744')
-if(lit)rect(x+5,y+rh*.29,cw-10,2.6,'#fff9d8')
-rect(x,y,2,rh,'#142432');rect(x+2,y,1,rh,'#d0e3e6ad');rect(x,y+rh*.67,cw,2,'#203343a0')}
-rect(0,y,w,6,'#1e303e');rect(0,y+5,w,2,'#c0d4d6')
-if(kind%3!==2){rect(0,y+rh-16,w,16,trim);rect(0,y,w,8,'#18262765')}
-}
-for(let x=0;x<512;x+=kind%3?128:64){rect(x,0,kind%3?6:11,shop,trim);rect(x+6,0,3,shop,'#12263770')}
-rect(0,shop,w,155,gradient(shop,155,'#0a1724','#35434b','#805c39','#1a232b'))
-for(let i=0;i<12;i++){
-let x=i*43
-rect(x,shop+41,35,5,'#ffe3a5');rect(x,shop+49,29,4,'#fff2c94d')
-for(let j=0;j<4;j++)rect(x+4+rand()*11,shop+87+13*j,7+rand()*15,7,'#ffd590a0')
-rect(x,shop+40,4,119,'#18232b')}
-rect(209,shop+42,94,113,'#122433');rect(215,shop+49,82,106,'#73969c7d');rect(253,shop+49,5,106,'#192739')
-for(let x of [246,263])rect(x,shop+94,3,22,'#e7d8b8')
-rect(0,shop,w,40,accent);rect(0,shop+37,w,2,'#ffeac1')
-c.font='bold 24px Arial';c.textAlign='center';c.fillStyle='#fff8de';c.fillText(name,256,shop+28)
-for(let x of [0,117,382,498])rect(x,shop+40,14,118,trim)
-return a}
+import {styleOf,atlas} from './src/adat/Nusantara.js'
 // Proyeksi perspektif untuk perangkat yang tidak menyediakan WebGL 2.
 const {sin,cos,PI,abs}=Math
 export function ruralCanvas(canvas,plots,trees,style,site,clearPath){
@@ -62,7 +25,7 @@ oval(x,y,4+rand()*13,4+rand()*11,['#274b2e','#3a632e','#63812c','#8ca138'][Math.
 const grain=stamp(256,256,()=>{for(let i=0;i<24000;i++){c.fillStyle=i%2?'#1b240d19':'#ffe4a726';c.fillRect(rand()*256,rand()*256,rand()*3,1)}})
 let tile=c.createPattern(grain,'repeat')
 
-let fronts=new Map(),dark=false
+const fronts=site?[]:atlas(),shade=[];let dark=false
 const kkmpImage=site?kkmpFront():null
 function drawCoop(list){
 const {x,z,front,h,w}=site.kkmp
@@ -230,10 +193,18 @@ list.push([(corners[j][1]+corners[k][1])/2,()=>{poly(face,tone);if(j%2)poly(face
 if(y+h/2<eye)list.push([dist,()=>{poly(top,tone);poly(top,'#ffffff20')}])
 else if(y-h/2>eye)list.push([dist,()=>{poly(low,tone);poly(low,'#11223e44')}])
 }}
-function tower(q,list){
-let {x,z,h,w,kind}=q,idx=kind+(dark?12:0)
-if(!fronts.has(idx))fronts.set(idx,frontage(q,dark))
-let img=fronts.get(idx)
+function rumah(q,list){
+let {x,z,w}=q,idx=styleOf(q),h=[9.9,10.65,13.55,12.55,9.9,12.75][idx]
+let img=fronts[idx]
+if(!img)return
+if(dark){
+ if(!shade[idx]){
+  const n=document.createElement('canvas');n.width=n.height=512
+  const g=n.getContext('2d');g.filter='brightness(.54) saturate(.82)';g.drawImage(img,0,0)
+  shade[idx]=n
+ }
+ img=shade[idx]
+}
 for(let side of [0,1]){
 let pos=side?X-x:Z-z
 if(abs(pos)<=w)continue
@@ -254,8 +225,6 @@ let f=(u-left)/(right-left),inv=(1-f)/b[1]+f/e[1],k=F*inv
 let a=start+(end-start)*f/e[1]/inv
 let sw=Math.max(1,512*(end-start)*stride/((right-left)*e[1]*b[1]*inv*inv))
 c.drawImage(img,Math.min(511,Math.max(0,a*512)),0,sw,img.height,u,Y+(eye-h)*k,stride+1,h*k+1)}
-if(side)poly([proj(b,0),proj(e,0),proj(e,h),proj(b,h)],'#0b1a3242')
-for(let [h1,h2,col] of [[h,h+.23,'#465969'],[4.23,4.48,'#203140'],[4.18,4.23,'#ffe2a2']])poly([proj(b,h1),proj(e,h1),proj(e,h2),proj(b,h2)],col)
 }])}}
 function lamp(x,z,list){
 let p=pt(x,z),d=p[1];if(d<1||abs(p[0])>W*d/F*.52+2)return
@@ -321,6 +290,7 @@ if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
 let a=f.focus?0:f.seat?f.seat.angle:f.watch?.air?(f.watch.air.z<0?0:PI):f.yaw
 
 dark=f.night;eye=2.15
+if(!site&&!f.focus){F=H*.79;Y=H*.51}
 U=cos(a);V=sin(a)
 let reach=window.aruna?.zoom||4.65,cx=f.p.x+U*f.offset,cz=f.p.z+V*f.offset
 if(!f.focus)for(let k=.5;k<reach+.04;k+=.2)if(!clearPath(cx-V*k,cz+U*k,site?.i===7)){reach=k-.24;break}
@@ -344,12 +314,14 @@ let list=[]
 if(f.store){c.fillStyle='#fff1ce';c.fillRect(0,0,W,H)}
 else if(site)drawVenue(list);else{
 c.fillStyle=grad(0,0,0,Y,...(dark?['#122239','#2d4864','#876975']:['#72acdb','#c0d9eb','#ffe5c7']));c.fillRect(0,0,W,H)
-for(let layer=0;layer<2;layer++)for(let j=0;j<100;j++){
-let b=j*PI/50-a
-if(cos(b)<.25)continue
-let x=W*.5+F*Math.tan(b),w=.084*F/cos(b)**2,h=H*(.057+abs(sin(j*52+layer))*.16)*(1.45-layer*.66)
-c.fillStyle=dark?'#132b41':layer?'#698495':'#91a9b8';c.fillRect(x,Y-h,w,h+2)
-for(let y=Y-h+2;y<Y;y+=8){c.fillStyle=dark?'#fdd49788':'#c9d8db55';c.fillRect(x+2,y,w-4,2)}}
+for(let layer=0;layer<2;layer++){
+ const ridge=[[0,Y+2]]
+ for(let k=0;k<=48;k++){
+  const u=k/48,b=a+Math.atan((u-.5)*W/F)
+  ridge.push([u*W,Y-H*(.085+.035*cos(12*b)+.029*sin(22*b+layer*4)+.06*(1-layer))])
+ }
+ ridge.push([W,Y+2]);poly(ridge,dark?'#192d39':layer?'#668677':'#86a6a6')
+}
 c.fillStyle=grad(0,Y,0,H,'#797d85','#515967','#353a42');c.fillRect(0,Y,W,H)
 for(let q of plots){
 let {x,z,home}=q,[l,d]=pt(x,z);if(d< -16||abs(l)>Math.max(d,0)*W/F+26)continue
@@ -359,7 +331,7 @@ for(let j=-8;j<=8;j++){floor(x+j,z,.013,9,'#848b8d');floor(x,z+j,9,.013,'#848b8d
 for(let s of [-1,1]){
 floor(x+s*7.78,z,.105,7.8,'#ce9442');floor(x,z+s*7.78,7.8,.105,'#ce9442')
 for(let j=-8;j<=8;j++){floor(x+s*8.94,z+j,.065,.5,j%2?'#eef2df':'#39424c');floor(x+j,z+s*8.94,.5,.065,j%2?'#eef2df':'#39424c')}}}
-if(home){floor(x+1,z+1,7.1,7.3,'#1428343d');tower(q,list)}
+if(home){floor(x+1,z+1,7.1,7.3,'#1428343d');rumah(q,list)}
 else{floor(x,z,6,6,'#75924c');floor(x,z,3.7,3.7,'#e3d9c9');floor(x,z,3.35,3.35,'#6ca7b3')}
 for(let k of [-1,1])lamp(x+8.42*k,z-6*k,list)}
 for(let i=-48;i<=48;i+=24)for(let j=-48;j<=48;j+=24){
