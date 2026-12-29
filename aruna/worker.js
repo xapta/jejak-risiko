@@ -1,5 +1,5 @@
 import {arenaMessage,arenaTick,leaveArena} from './src/network/arena.js'
-import {step,fresh,games,titles,costs,clamp,dist,purse,tradeFood,checkout,stock,goods} from './rules.js'
+import {step,fresh,games,titles,costs,clamp,dist,purse,tradeFood,checkout,stock,goods,giveFood,serve} from './rules.js'
 const origin='https://jejak-risiko-aruna.vercel.app'
 export default {fetch(r,e){
 if(r.headers.get('Upgrade')!=='websocket')return new Response('Aruna • ruang daring')
@@ -151,6 +151,26 @@ let r=a.room;a.last=now
 if(m.type==="arena")return arenaMessage(a,m,now)
 if(m.type==="duo")return this.duo(a,m,now)
 if(m.type==='outfit'&&now-(a.styleTime||0)>500){a.styleTime=now;a.o=outfit(m.o,a.profile);this.roster(r)}
+if(m.type==='food'&&m.op){
+ const w=a.profile.food
+ let ok=false
+ if(m.op==='gift'){
+  const b=[...r.users].find(q=>q.id===m.to)
+  if(b&&a!==b&&a.zone>=0&&a.zone===b.zone&&!a.scene&&!b.scene&&!a.port&&!b.port&&
+     a.ride<0&&b.ride<0&&!a.park&&!b.park&&Math.abs(a.y-b.y)<2&&dist(a,b.x,b.z)<=6&&
+     now-(a.giftAt||0)>=750&&giveFood(w,b.profile.food,m.n,m.rev)){
+   ok=true;a.giftAt=now
+   this.db.put({[a.key]:a.profile,[b.key]:b.profile})
+   for(const q of [a,b])send(q.s,{type:'profile',profile:q.profile})
+   send(b.s,{type:'gift',n:m.n,from:a.o.name})
+  }
+ }else{
+  ok=serve(w,m,a,now)
+  if(ok&&m.op==='serve')this.save(a)
+ }
+ send(a.s,{type:'receipt',ok,rev:m.rev,n:m.n,food:w,customer:ok&&m.op==='open'?a.customer:null})
+ return
+}
 if(m.type==='food'){
  const ok=m.cart!==undefined?checkout(a.profile.food,m,a.zone,a.x,a.z,a.scene===1):(!m.eat||!(a.eatUntil>now)&&a.ride<0)&&tradeFood(a.profile.food,m,a.zone,a.x,a.z)
  if(ok){if(m.eat){a.eating=goods[m.n-20]?.[2]??m.n;a.eatUntil=now+4500}this.save(a)}
@@ -167,7 +187,7 @@ if(m.type==='emote'&&['wave','dance','cheer','sit'].includes(m.e)&&now-(a.wave||
 a.wave=now;this.cast(r,{type:'emote',id:a.id,e:m.e,to:clean(m.to,10)})}
 if(m.type==='zone'&&Number.isInteger(m.z)&&m.z>=-2&&m.z<10&&m.z!==a.zone){
 leaveArena(a);this.stopPair(a.pair,"Pindah lokasi.")
-a.zone=m.z;a.park=null;a.scene=0;a.port=0;a.ride=-1;a.depart=0;a.seat=-1;a.eatUntil=0;a.play=m.z===-1&&r.g>0&&now<r.start;spawn(a,r)}
+a.customer=null;a.zone=m.z;a.park=null;a.scene=0;a.port=0;a.ride=-1;a.depart=0;a.seat=-1;a.eatUntil=0;a.play=m.z===-1&&r.g>0&&now<r.start;spawn(a,r)}
 if(m.type==='start'&&!r.g&&a.zone===-1&&Number.isInteger(m.g)&&m.g>=1&&m.g<=4){
 r.g=m.g;r.start=now+6000;r.duration=[0,90,75,50,60][m.g];r.taken={};r.seq=Array.from({length:6},()=>1+Math.floor(Math.random()*4));r.next=10
 for(let b of r.users){b.play=false;b.score=0}
