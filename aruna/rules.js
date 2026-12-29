@@ -143,3 +143,35 @@ export function checkout(w,m,zone,x,z,indoors){
  w.rev++
  return true
 }
+
+// Satu porsi berpindah tanpa mengubah jenis barang atau saldo penerima.
+export function giveFood(from,to,n,rev){
+ if(!to||from===to||from.rev!==rev||!Number.isInteger(n)||n<0||n>=32)return false
+ const shop=n>=20,i=shop?n-20:n
+ if(shop&&goods[i]?.[2]==null)return false
+ const bag=shop?stock(from).items:from.bag
+ if(!(bag[i]>0))return false
+ const target=shop?stock(to).items:to.bag
+ bag[i]--;target[i]++;from.rev++;to.rev++
+ return true
+}
+
+// Gerobak menyediakan stok. Pemain mendapat upah per pesanan.
+export function serve(w,m,a,now){
+ const {n,rev,op}=m
+ if(a.zone!==3||a.scene||a.ride>=0||a.park||a.seat>=0||a.eatUntil>now||
+    !Number.isInteger(n)||n<0||n>=prices.length||w.rev!==rev||
+    !(dist(a,...cartSpot(n))<=6.3))return false
+ const last=a.customer
+ if(op==='open'){
+  if(last?.start>now-1000)return false
+  a.customer={n,qty:1+Math.floor(Math.random()*3),start:now,id:crypto.randomUUID()}
+  return true
+ }
+ if(op!=='serve'||!last||last.n!==n||last.id!==m.id||now-last.start<1500||now-last.start>45000)return false
+ a.customer=null
+ if(last.qty!==m.qty)return false
+ w.cash+=3+last.qty
+ w.rev++
+ return true
+}
