@@ -844,6 +844,70 @@ function flightInfo(){
 }
 $('destination').innerHTML='<option value="">Pilih tujuan</option>'+regions.map((r,i)=>'<option value="'+i+'">'+r[0]+' · '+r[3]+'</option>').join('')
 $('destination').onchange=e=>{if(e.target.value!=='')flightTo(+e.target.value);e.target.value=''}
+import {serve} from './rules.js'
+import {vitals} from './src/core/Bekal.js'
+function foodName(n){return n>=20?goods[n-20][0]:snacks[n]}
+const seller={ride:-1}
+function supplies(msg=''){
+ const net=window.aruna.wallet,w=wallet()
+ panel('BEKAL  /  '+w.cash+' KOIN','Tas & kondisi','<p>'+(msg||'Duduk atau diam 2 detik untuk memulihkan tenaga. Makan dan minum memulihkan hingga 55 poin masing-masing.')+'</p><div id=orderStatus role=status></div>')
+ const list=[]
+ w.bag.forEach((q,n)=>{if(q)list.push([n,q])})
+ stock(w).items.forEach((q,i)=>{if(q&&goods[i][2]!=null)list.push([20+i,q])})
+ if(!list.length)append('<p>Tas kosong. Beli bekal di KKMP atau gerobak Alun-Alun Aruna (Bab IV).</p>')
+ if(zone===3&&!sitting)btn('Jelajah gerobak · Beli atau kerja UMKM',snacksTour,true)
+ if(net&&list.length)btn('Berbagi bekal · 6 m',()=>share(list))
+ if(!net)append('<p>Masuk Multiplayer untuk berbagi bekal.</p>')
+ for(const [n,q] of list)btn((isDrink(goods[n-20]?.[2]??n)?'Minum ':'Makan ')+foodName(n)+' × '+q,()=>orderFood(n,true),true)
+ btn('Kembali',closePanel)
+}
+function share(list){
+ panel('BERBAGI BEKAL','Pilih teman','<p>Dekati teman dalam jarak 6 meter di peta dan ruang yang sama.</p>')
+ const peers=window.aruna.nearbyFood()
+ for(const peer of peers)btn(peer.name,()=>{
+  panel('BERBAGI BEKAL','Kirim satu porsi')
+  append('<p id=recipient></p>')
+  $('recipient').textContent='Untuk '+peer.name
+  const w=window.aruna.wallet
+  if(!w)return closePanel()
+  const rev=w.rev
+  for(const [n,q] of list)btn(foodName(n)+' · tersisa '+q,()=>{
+   closePanel()
+   window.aruna.trade({op:'gift',to:peer.id,n,rev},ok=>window.aruna.notify(ok?foodName(n)+' dikirim ke '+peer.name:'Gagal berbagi. Cek jarak, isi tas, dan koneksi.'))
+  },true)
+  btn('Batal',()=>supplies())
+ },true)
+ if(!peers.length)btn('Cari lagi',()=>share(list))
+ btn('Kembali',()=>supplies())
+}
+function sell(a,order){
+ const w=wallet(),n=a.n,net=window.aruna.wallet,token=++shopId
+ const m={n,rev:w.rev,op:order?'serve':'open',...order}
+ panel('KERJA SAMPINGAN  /  UMKM',snacks[n],'<p id=queue>Menghubungi gerobak…</p>')
+ function result(ok,c){
+  if(token!==shopId||!$('queue')||$('veil').hidden)return
+  if(!ok)return stall(a,'Pesanan belum berhasil. Periksa jumlah porsi, waktu, posisi, dan koneksi.')
+  if(order)return stall(a,'Pesanan tepat! Upah +'+(3+order.qty)+' koin masuk ke uang jajan.')
+  const customer=['Pak Budi','Kak Rian','Mas Dimas','Pak Hadi'][Math.floor(Math.random()*4)]
+  $('queue').textContent=customer+' memesan '+c.qty+' porsi '+snacks[n]+'. Siapkan dalam 45 detik. Stok dari gerobak.'
+  const buttons=[1,2,3].map(q=>btn('Sajikan '+q+' porsi',()=>sell(a,{qty:q,id:c.id}),true))
+  buttons.forEach(b=>b.disabled=true)
+  setTimeout(()=>buttons.forEach(b=>b.disabled=false),1550)
+  let left=45
+  const status=document.createElement('p');$('card').append(status)
+  const clock=setInterval(()=>{
+   if(!status.isConnected||$('veil').hidden)return clearInterval(clock)
+   status.textContent='Sisa waktu '+(--left)+' detik · Upah '+(3+c.qty)+' koin'
+   if(!left){clearInterval(clock);stall(a,'Pelanggan sudah pergi. Coba lagi.')}
+  },1000)
+  btn('Berhenti bekerja',()=>stall(a))
+ }
+ if(net)return window.aruna.trade(m,result)
+ const ok=serve(w,m,Object.assign(seller,{zone,x:p.x,z:p.z}),Date.now())
+ if(ok&&order)try{localStorage.setItem('aruna.food1',JSON.stringify(w))}catch{}
+ result(ok,seller.customer)
+}
+
 function wallet(){return window.aruna?.wallet||localFood}
 $('rise').onclick=stand
 $('meal').onclick=()=>{if(sitting&&!eating)snackBag()}
@@ -890,6 +954,7 @@ function orderFood(n,eat){
  if(!ok)return snackBag('Belum berhasil. Periksa isi tas, saldo, dan koneksi.')
  if(eat){
   closePanel();releaseControls();watch=null;v=0
+  needs?.consume(isDrink(goods[n-20]?.[2]??n))
   eating={item:n,n:goods[n-20]?.[2]??n,until:performance.now()+4500,r:sitting?.r??-yaw}
  }else stall(site.carts[n],'Dibeli · 1 porsi '+snacks[n]+' (−'+prices[n]+' koin)')}
  if(net)return window.aruna.trade(m,finish)
@@ -977,7 +1042,7 @@ function nearbyAction(){
  }
  if(sceneMode()){$('bag').hidden=true;return}
  let total=wallet().bag.reduce((a,b)=>a+b,0)+stock(wallet()).items.reduce((a,b)=>a+b,0)
- $('bag').hidden=!!(ride||eating||watch||zone<0||!total)
+ $('bag').hidden=true
  if(total)$('bag').textContent='Tas · '+total
  if(eating)return
 
@@ -1008,6 +1073,7 @@ function stall(a,msg=''){
  let stock=site.carts.filter(c=>w.bag[c.n]).map(c=>c.name+' × '+w.bag[c.n]).join(' · ')
  panel('BAB IV   /   '+(net?'DOMPET DARING':'DOMPET SOLO'),a.name,
  '<div class="receipt"><small>UANG JAJAN</small><h2>'+w.cash+' koin</h2><p>'+price+' koin per porsi　·　Punya '+w.bag[n]+' porsi</p></div><p role="status" id="orderStatus">'+(msg||'Nikmati sekarang atau simpan di tas. Uang jajan terpisah dari koin kompetisi.')+'</p>')
+ btn('Kerja UMKM · Layani pelanggan (+4–6 koin)',()=>sell(a))
  const buy=btn(w.cash>=price?'Beli 1 · −'+price+' koin':'Saldo kurang',()=>orderFood(n,false),true)
  buy.disabled=w.cash<price
  if(w.bag[n])btn(isDrink(n)?'Minum sekarang':'Makan sekarang',()=>orderFood(n,true))
@@ -1072,7 +1138,7 @@ p.set(-9.45,0,[-3,-21,23,-43,31][a.k]);yaw=a.z>p.z?pi:0;v=0
 watch={x:p.x,z:p.z,yaw,line:a};zoneGather()})
 btn('Kembali ke tantangan',board)}
 function snacksTour(){
-panel('BAB IV　 /　 ALUN-ALUN ARUNA','Jelajah Jajanan','<p>Pilih gerobak untuk langsung ke tepi jalan. Ketuk Beli di dekat gerobak. Ketuk Sapa untuk berdiskusi.</p>')
+panel('BAB IV　 /　 ALUN-ALUN ARUNA','Jelajah Jajanan','<p>Pilih gerobak untuk langsung ke tepi jalan. Ketuk Beli di dekat gerobak untuk belanja atau memilih Kerja UMKM. Ketuk Sapa untuk berdiskusi.</p>')
 for(let [side,dir] of ['Utara','Barat','Selatan','Timur'].entries()){
 append('<h2>'+dir+'</h2>')
 grid(site.carts.filter(a=>a.side===side).map(a=>[a.name+' · '+prices[a.n]+' koin',()=>{
@@ -1304,11 +1370,13 @@ window.festival=new GameManager({p,visitDock:paintDock,release:releaseControls,
  free:()=>$('veil').hidden&&!window.park?.active&&!window.aruna?.block&&!window.aruna?.hub&&!sceneMode()&&!ride&&!watch&&!sitting&&!eating&&!port.mode&&zone>=0})
 
 const {social}=await import('./social.js')
-window.aruna=social({p,drop:()=>drop,sceneMode,endSpecial,zip:()=>zip,port,quitPort,action,stand,exitRide,seatAt:id=>seats[id],ride:()=>ride?.id??-1,vehicle:id=>id>=20?site?.skyFleet[id-20]:vehicles[id],yaw:()=>yaw,zone:()=>zone,atlas:()=>$('card').className==='atlas',release:releaseControls,close:closePanel,maps:atlas,free:()=>$('veil').hidden,
+window.aruna=social({p,foodName,drop:()=>drop,sceneMode,endSpecial,zip:()=>zip,port,quitPort,action,stand,exitRide,seatAt:id=>seats[id],ride:()=>ride?.id??-1,vehicle:id=>id>=20?site?.skyFleet[id-20]:vehicles[id],yaw:()=>yaw,zone:()=>zone,atlas:()=>$('card').className==='atlas',release:releaseControls,close:closePanel,maps:atlas,free:()=>$('veil').hidden,
 controls:axes,walkingPose})}
+const needs=document.documentElement?vitals(()=>supplies(),msg=>window.aruna.notify(msg)):null
 atlas()
 function frame(t){let dt=Math.min(.09,(t-prev)/1000);prev=t;time+=dt
 window.aruna?.tick(t)
+needs?.tick(dt,!!(zone>=0&&$('veil').hidden&&!window.aruna?.hub&&!window.aruna?.block&&!window.park?.active&&!window.festival?.active&&!sceneMode()&&!port.mode&&!ride&&!watch&&!eating&&!schoolClass&&!kartRace),gait.m,!!sitting)
 if(schoolClass){draw.race(schoolClass,dt);return requestAnimationFrame(frame)}
 if(kartRace){draw.race(kartRace,dt);return requestAnimationFrame(frame)}
 if(window.aruna?.hub||!draw||$("card").className==="atlas")return requestAnimationFrame(frame)
